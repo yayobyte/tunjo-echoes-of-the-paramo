@@ -1,0 +1,223 @@
+"""
+Tunjo, the player character: movement physics and state machine.
+
+Movement model (all values in pixels and seconds):
+
+- Running: velocity *approaches* the target speed with a constant
+  acceleration, instead of jumping to it:
+      vx <- vx + clamp(target - vx, -a*dt, +a*dt)
+  Ground acceleration is high (snappy starts and stops); air acceleration
+  is lower, so a jump's arc can still be steered without feeling floaty.
+
+- Jump: we choose the jump HEIGHT h and derive the launch speed from
+  energy conservation:  v0 = sqrt(2 * g * h).
+  Designers think in tiles ("4 tiles high"), not in px/s.
+
+- Variable jump height: releasing Jump while still rising multiplies vy by
+  JUMP_CUT once, so a tap gives a short hop and a hold a full jump.
+
+- Gravity shaping: falling uses g * FALL_MULT (a faster, weightier fall),
+  and near the apex, while Jump is held, g * APEX_MULT (a short hang time
+  that makes landings easier to aim).
+
+- Coyote time: the jump still works for COYOTE seconds after walking off a
+  ledge. Jump buffer: a press up to BUFFER seconds before landing fires on
+  landing. Both forgive human timing.
+
+- Double jump: one extra air jump, only when the Condor Feather ability is
+  unlocked. It recharges on landing.
+
+States: idle, run, jump (rising), fall. The animation system (Phase 5)
+reads `state` and `facing`; `events` reports one-shot moments ("jump",
+"double_jump", "land") for future dust and sound effects.
+
+Tools / AI assistance: written with Claude Code (Claude Opus 5.5, Anthropic).
+"""
+
+from dataclasses import dataclass
+from math import sqrt
+
+import pygame
+
+from src.core.config import GOLD, GOLD_DARK, TILE
+from src.physics.body import Body
+
+
+@dataclass(frozen=True)
+class MoveTuning:
+    """Movement constants. All are initial values, to be tuned by playtest."""
+
+    run_speed: float = 230.0
+    ground_accel: float = 2600.0
+    ground_decel: float = 3400.0
+    air_accel: float = 1700.0
+    air_decel: float = 1100.0
+    gravity: float = 2000.0
+    fall_mult: float = 1.35
+    apex_mult: float = 0.6
+    apex_threshold: float = 70.0     # |vy| below this counts as "at the apex"
+    max_fall: float = 900.0
+    jump_height: float = 4.2 * TILE  # ~100 px: clears a 4-tile ledge
+    double_jump_height: float = 3.0 * TILE
+    jump_cut: float = 0.45
+    coyote: float = 0.10
+    buffer: float = 0.12
+    drop_through_time: float = 0.25
+
+    @property
+    def jump_speed(self):
+        """Launch speed for jump_height: v0 = sqrt(2 g h)."""
+        return sqrt(2 * self.gravity * self.jump_height)
+
+    @property
+    def double_jump_speed(self):
+        """Launch speed for double_jump_height."""
+        return sqrt(2 * self.gravity * self.double_jump_height)
+
+
+def approach(value, target, max_delta):
+    """Move value toward target by at most max_delta."""
+    if value < target:
+        return min(value + max_delta, target)
+    return max(value - max_delta, target)
+
+
+class Player:
+    """The player: a Body, input-driven movement and a small state machine."""
+
+    WIDTH, HEIGHT = 18, 40       # collision box in pixels (~0.75 x 1.7 tiles)
+
+    def __init__(self, spawn, tuning=None):
+        """Create Tunjo with its feet at spawn = (x, y) in room pixels."""
+        self.tuning = tuning or MoveTuning()
+        self.spawn = spawn
+        self.body = Body(0, 0, self.WIDTH, self.HEIGHT)
+        self.abilities = set()       # "double_jump" is added by the Condor Feather
+        self.facing = 1
+        self.state = "idle"
+        self.events = []
+        self.coyote_timer = 0.0
+        self.buffer_timer = 0.0
+        self.drop_timer = 0.0
+        self.air_jumps = 0
+        self.can_cut = False
+        self.sprite = self._make_placeholder()
+        self.respawn()
+
+    def respawn(self):
+        """Put Tunjo back at the spawn point, standing still."""
+        x, feet_y = self.spawn
+        self.body.teleport(x - self.WIDTH / 2, feet_y - self.HEIGHT)
+        self.state = "idle"
+
+    # -- simulation ----------------------------------------------------------
+
+    def step(self, dt, inp, grid):
+        """Advance one fixed physics step with the given StepInput."""
+        t = self.tuning
+        body = self.body
+        self.events = []
+
+        # Timers. The buffer remembers a press; coyote remembers the ground.
+        self.buffer_timer = t.buffer if inp.jump_pressed else self.buffer_timer - dt
+        if body.on_ground:
+            self.coyote_timer = t.coyote
+            self.air_jumps = 1 if "double_jump" in self.abilities else 0
+        else:
+            self.coyote_timer -= dt
+        self.drop_timer = max(0.0, self.drop_timer - dt)
+
+        # Horizontal: approach the target speed.
+        target = inp.move_x * t.run_speed
+        if body.on_ground:
+            rate = t.ground_accel if inp.move_x else t.ground_decel
+        else:
+            rate = t.air_accel if inp.move_x else t.air_decel
+        body.vx = approach(body.vx, target, rate * dt)
+        if inp.move_x > 0:
+            self.facing = 1
+        elif inp.move_x < 0:
+            self.facing = -1
+
+        # Jumping (buffered), dropping through one-way platforms, double jump.
+        if self.buffer_timer > 0:
+            if inp.down and body.on_ground and body.standing_on_oneway_only(grid):
+                self.drop_timer = t.drop_through_time
+                self.buffer_timer = 0.0
+            elif self.coyote_timer > 0:
+                self._launch(t.jump_speed, "jump")
+                self.coyote_timer = 0.0
+            elif self.air_jumps > 0:
+                self._launch(t.double_jump_speed, "double_jump")
+                self.air_jumps -= 1
+
+        # Variable jump height: cut the rise once when Jump is released.
+        if self.can_cut and body.vy < 0 and not inp.jump_held:
+            body.vy *= t.jump_cut
+            self.can_cut = False
+
+        # Gravity, shaped for a weighty fall and a short hang at the apex.
+        g = t.gravity
+        if body.vy > 0:
+            g *= t.fall_mult
+        elif abs(body.vy) < t.apex_threshold and inp.jump_held:
+            g *= t.apex_mult
+        body.vy = min(body.vy + g * dt, t.max_fall)
+
+        was_on_ground = body.on_ground
+        body.move(grid, dt, drop_through=self.drop_timer > 0)
+        if body.on_ground and not was_on_ground:
+            self.events.append("land")
+            self.can_cut = False
+
+        # Falling out of the room: back to the spawn (spikes/death in Phase 3).
+        if body.y > grid.pixel_size[1] + 2 * TILE:
+            self.respawn()
+
+        self._update_state()
+
+    def _launch(self, speed, event):
+        """Start a jump with the given upward speed."""
+        self.body.vy = -speed
+        self.buffer_timer = 0.0
+        self.can_cut = True
+        self.events.append(event)
+
+    def _update_state(self):
+        """Pick the state from contact and velocity."""
+        body = self.body
+        if body.on_ground:
+            self.state = "run" if abs(body.vx) > 5 else "idle"
+        else:
+            self.state = "jump" if body.vy < 0 else "fall"
+
+    # -- drawing -------------------------------------------------------------
+
+    def _make_placeholder(self):
+        """Code-drawn stand-in for the sprite: built once, reused per frame.
+
+        A gold slab with a darker rim and one eye, facing right. It is
+        mirrored with pygame.transform.flip when Tunjo faces left.
+        """
+        w, h = self.WIDTH + 4, self.HEIGHT
+        sprite = pygame.Surface((w, h), pygame.SRCALPHA)
+        sprite.fill(GOLD_DARK, (0, 2, w, h - 2))
+        sprite.fill(GOLD, (2, 4, w - 4, h - 8))
+        sprite.fill(GOLD_DARK, (6, 0, w - 12, 4))           # head notch
+        sprite.fill((40, 30, 20), (w - 8, 12, 3, 4))        # eye
+        sprite.fill(GOLD_DARK, (4, h - 14, w - 8, 2))       # belt line
+        flipped = pygame.transform.flip(sprite, True, False)
+        return {1: sprite.convert_alpha(), -1: flipped.convert_alpha()}
+
+    def render_position(self, alpha):
+        """Top-left position interpolated between the last two steps."""
+        body = self.body
+        x = body.prev_x + (body.x - body.prev_x) * alpha
+        y = body.prev_y + (body.y - body.prev_y) * alpha
+        return x - 2, y   # the sprite is 4 px wider than the collision box
+
+    def draw(self, surface, camera_offset, alpha):
+        """Blit the placeholder at its interpolated screen position."""
+        x, y = self.render_position(alpha)
+        ox, oy = camera_offset
+        surface.blit(self.sprite[self.facing], (round(x - ox), round(y - oy)))

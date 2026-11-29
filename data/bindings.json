@@ -1,0 +1,42 @@
+{
+  "_comment": "Default bindings. Keyboard keys use pygame key names. Controller buttons use SDL GameController names (Xbox layout): a, b, x, y, back, start, leftshoulder, rightshoulder, dpad_up, dpad_down, dpad_left, dpad_right. raw_buttons is only used for pads SDL does not recognize.",
+  "keyboard": {
+    "left": ["a", "left"],
+    "right": ["d", "right"],
+    "up": ["w", "up"],
+    "down": ["s", "down"],
+    "jump": ["space"],
+    "attack": ["j"],
+    "heal": ["k"],
+    "dash_reserved": ["l"],
+    "map": ["m", "tab"],
+    "pause": ["escape", "p"],
+    "confirm": ["return", "space"],
+    "back": ["escape"],
+    "debug": ["f3"]
+  },
+  "controller": {
+    "left": ["dpad_left"],
+    "right": ["dpad_right"],
+    "up": ["dpad_up"],
+    "down": ["dpad_down"],
+    "jump": ["a"],
+    "attack": ["x"],
+    "heal": ["y"],
+    "dash_reserved": ["rightshoulder"],
+    "map": ["back"],
+    "pause": ["start"],
+    "confirm": ["a"],
+    "back": ["b"]
+  },
+  "raw_buttons": {
+    "jump": [0],
+    "back": [1],
+    "attack": [2],
+    "heal": [3],
+    "map": [6],
+    "pause": [7],
+    "confirm": [0]
+  },
+  "stick_deadzone": 0.35
+}

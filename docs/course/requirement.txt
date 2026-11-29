@@ -1,0 +1,255 @@
+Proyecto Final de la asignatura: Diseño
+de Videojuego Interactivo
+Resultado de aprendizaje: • RAA1. Aplica conceptos de álgebra vectorial y
+transformaciones geométricas para representar
+objetos y procesar imágenes digitales en entornos
+bidimensionales. (RAP1, RAP3)
+• RAA2. Diseña e implementa algoritmos gráficos
+para la rasterización y representación eficiente de
+primitivas gráficas, curvas y superficies. (RAP1,
+RAP3, RAP5)
+• RAA3. Desarrolla interfaces gráficas interactivas,
+integrando eventos, controles de usuario y
+elementos visuales aplicados a soluciones
+computacionales. (RAP1, RAP2, RAP5)
+• RAA4. Implementa videojuegos funcionales como
+proyectos integradores, incorporando simulación
+física, animación y estructuras de control gráfico en
+tiempo real. (RAP1, RAP3, RAP4, RAP5, RAP7)
+• RAA5. Comunica, documenta y presenta
+desarrollos gráficos utilizando lenguaje técnico
+apropiado, argumentación estructurada y
+herramientas de soporte. (RAP8)
+• RAA6. Demuestra autonomía y pensamiento crítico
+en el aprendizaje e integración de herramientas y
+tecnologías gráficas emergentes, participando
+activamente en equipos de trabajo. (RAP9, RAP12)
+Valor de calificación: Entre 0.0 y 5.0
+Tiempo estimado de
+desarrollo:
+24 h
+Dinámica de la actividad: • Trabajo en equipo (máximo 2 estudiantes)
+• Elaboración del documento Game Design
+Document (GDD) para planificar el videojuego
+• Implementación funcional con Pygame
+• Presentación y demostración en clase
+Producto a entregar: • Documento GDD completo (en formato Word o
+PDF)
+• Código fuente funcional del videojuego
+• Video de presentación y ejecución del juego
+• Carpeta organizada del proyecto (código, assets,
+niveles, datos)
+Documentos de Apoyo: Plantilla GDD, guías de desarrollo con Pygame, ejemplos
+de interfaz, documentación oficial de Pygame, bibliotecas
+recomendada.
+Herramientas: Python, Pygame, editores gráficos (opcional), software de
+sonido, editores de sprites
+Instrumento de evaluación Rubrica de evaluación para talleres
+Fecha de apertura: Semana 12
+Fecha de cierre: Semana de parciales
+Descripción del Proyecto:
+Este proyecto final consiste en el desarrollo de un videojuego interactivo en 2D utilizando
+Python y la librería Pygame. Es una actividad integradora que tiene como objetivo aplicar
+los conocimientos adquiridos a lo largo del curso en programación gráfica, animaciones,
+lógica de juegos y manejo de interfaces. El videojuego debe estar diseñado a partir de un
+documento técnico (Game Design Document – GDD) que sirva como hoja de ruta para
+planificar todos los aspectos: narrativa, personajes, enemigos, niveles, mecánicas de
+juego, reglas, gráficos, sonidos, animaciones y sistema de navegación.
+Durante el desarrollo, se espera que los estudiantes implementen manualmente
+algoritmos gráficos estudiados en clase para generar movimiento, detección de colisiones
+y trazado de elementos visuales. También deberán desarrollar interfaces gráficas que
+incluyan menús, puntajes, ayudas, créditos y una lógica de navegación robusta. El
+resultado final será una experiencia jugable que demuestre el dominio de habilidades
+técnicas, creatividad en el diseño y capacidad de planificación y ejecución de un proyecto
+de software funcional.
+Objetivos:
+• Aplicar conocimientos de computación gráfica en un proyecto práctico de
+videojuego.
+• Diseñar narrativas, niveles, animaciones y mecánicas coherentes con los
+objetivos del jugador.
+• Implementar una arquitectura modular que permita gestionar sprites, escenas y
+estados del juego.
+• Desarrollar un sistema de navegación completo: menú, ayuda, créditos,
+puntajes.
+• Registrar puntajes o tiempos de forma persistente.
+Metodología:
+• Elaboración inicial del GDD (semana 12)
+• Desarrollo del prototipo funcional (semanas 13-14)
+• Integración de niveles, enemigos, mecánicas y audio (semana 15-16)
+• Pruebas, ajustes y presentación final (semana de finales)
+Entregables requeridos:
+• GDD completo (documento estructurado
+• Código fuente funcional (modular y documentado)
+• Carpeta del proyecto organizada (/src, /assets, /niveles, /data)
+• Video demostrativo (pantallas, jugabilidad y funciones principales)
+• Rúbrica diligenciada en autoevaluación (opcional)
+Rúbrica de Evaluación
+Criterio
+RAA
+Evaluad
+o
+Excelente
+(4.5 – 5.0)
+Bueno
+(4.0 – 4.4)
+Aceptable
+(3.0 – 3.9)
+Deficiente
+(0.0 – 2.9)
+Diseño del
+GDD y
+documentación
+RAA5
+Muy bien
+estructurado,
+claro,
+coherente,
+con narrativa
+técnica sólida
+Bien
+organizado
+con leves
+omisiones
+Presenta el
+contenido con
+errores
+Incompleto o
+ausente
+Implementació
+n de algoritmos
+gráficos
+RAA2
+Algoritmos de
+rasterización
+implementado
+s
+manualmente
+y funcionales
+Funcionales
+con
+pequeños
+errores
+Parcialmente
+implementado
+s
+No
+implementados
+o erróneos
+Uso de
+primitivas
+gráficas
+RAA2
+Primitivas bien
+representadas,
+variadas y
+precisas
+Uso
+adecuado
+con
+mejoras
+posibles
+Uso básico sin
+precisión
+gráfica
+No se
+evidencian
+primitivas
+Aplicación de
+animaciones RAA4
+Animaciones
+fluidas y
+sincronizadas,
+uso de
+estructuras
+gráficas
+Animacione
+s
+funcionales
+con detalles
+Poco fluidez o
+limitadas
+Sin
+animaciones
+Gestión de
+memoria y
+estructura
+RAA1
+Código
+modular,
+eficiente, con
+buena gestión
+de memoria
+Estructura
+clara con
+mínimos
+errores
+Código
+redundante o
+poco
+optimizado
+Desorganizació
+n o fugas de
+memoria
+Interfaz de
+usuario y
+navegación
+RAA3
+Navegación
+clara, menú
+completo,
+controles
+funcionales
+Funcional
+con
+mejoras
+posibles
+Básica o
+limitada
+Navegación
+deficiente o
+inoperativa
+Creatividad e
+innovación RAA4
+Propuesta
+original con
+mecánicas
+novedosas
+Ideas
+interesantes
+aunque
+conocidas
+Funcional pero
+poco
+innovador
+Sin
+diferenciación
+creativa
+Presentación y
+entrega final
+RAA5,
+RAA6
+Profesional,
+completa,
+entregada
+puntualmente
+con video
+explicativo
+Cumple
+requisitos
+mínimos
+Incompleta o
+poco clara
+No entregada o
+mal presentada
+Ponderación sugerida por criterio
+Criterio Peso (%)
+Diseño del GDD y documentación 20%
+Mecánicas de juego 20%
+Interfaz de usuario y navegación 15%
+Gráficos y sonido 10%
+Sistema de puntajes/tiempos 10%
+Creatividad e innovación 10%
+Entrega y presentación final 15%
+Total 100%
+Elaborado por:
+FRANCISCO ALEJANDRO MEDINA

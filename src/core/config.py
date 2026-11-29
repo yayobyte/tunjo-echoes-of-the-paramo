@@ -1,0 +1,41 @@
+"""
+Global constants: resolution, timing, tile size, paths and the base palette.
+
+Every module imports its numbers from here, so tuning the game never means
+hunting for magic numbers.
+
+Tools / AI assistance: written with Claude Code (Claude Opus 5.5, Anthropic).
+"""
+
+from pathlib import Path
+
+GAME_TITLE = "Tunjo: Echoes of the Páramo"
+
+# --- Display -----------------------------------------------------------------
+INTERNAL_W = 960          # internal resolution; pygame.SCALED scales it x2
+INTERNAL_H = 540          # to 1920x1080 on the ROG Ally X screen
+FPS_CAP = 120             # render cap; vsync usually limits it first
+
+# --- Timing ------------------------------------------------------------------
+PHYSICS_HZ = 120                  # fixed physics rate (steps per second)
+STEP = 1.0 / PHYSICS_HZ           # seconds per physics step
+MAX_FRAME_TIME = 0.25             # clamp after a hitch: avoids a "spiral of death"
+
+# --- World -------------------------------------------------------------------
+TILE = 24                 # tile size in pixels (40 x 22.5 tiles per screen)
+
+# --- Paths -------------------------------------------------------------------
+GAME_ROOT = Path(__file__).resolve().parents[2]
+DATA_DIR = GAME_ROOT / "data"
+BINDINGS_FILE = DATA_DIR / "bindings.json"
+
+# --- Palette (cold páramo + gold as the only warm accent) ---------------------
+SKY_TOP = (18, 28, 52)
+SKY_BOTTOM = (70, 104, 120)
+ROCK = (46, 58, 66)
+ROCK_EDGE = (92, 118, 104)        # mossy lip on exposed top edges
+PLANK = (120, 98, 70)
+GOLD = (232, 186, 74)
+GOLD_DARK = (150, 104, 38)
+MIST = (190, 205, 210)
+TEXT_DIM = (150, 170, 178)
