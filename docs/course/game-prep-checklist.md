@@ -21,8 +21,12 @@ Build plan: develop on the Mac; test on the ROG Ally X (Bazzite) as a goal, not 
 
 **On the Ally (Bazzite), only when you reach the last phase:** Desktop Mode, **distrobox** (preinstalled on Bazzite) to build the Linux executable, and Steam's *Add a Non-Steam Game*.
 
-### Your USD 5–10 budget
-Nothing paid is needed: art, code and levels are covered by Tripo, Blender, Tiled and the code itself. The one gap is **music**. The world is Andean-inspired (quena, charango, bombo, wind), and good free tracks in that style are hard to find. If you spend money, spend it on one month of an AI music service that grants usage rights on paid plans, or on a sound-effects generator. Check current prices and license terms before paying. Otherwise use CC0 tracks from Freesound or OpenGameArt and list them in the credits.
+### Music and sound: no extra spending
+Nothing paid is needed: art, code and levels are covered by Tripo, Blender, Tiled and the code itself. The gap was **music**: the world is Andean-inspired (quena, charango, bombo, wind), and good free tracks in that style are hard to find. Your existing **Artlist** membership covers it, so the old USD 5–10 music budget isn't needed:
+- **Music:** generate original tracks with Artlist's AI music generator. AI output on standard plans can be used commercially as part of a larger project.
+- **Don't use Artlist's stock catalog** (human-made music and sound effects) in the game: its license requires an Enterprise plan for games.
+- **Sound effects:** Artlist has no SFX generator, so use jsfxr and CC0 sounds from Freesound/OpenGameArt.
+- List every track in `CREDITS.md` as "generated with Artlist AI", and re-check Artlist's license before any commercial release.
 
 ---
 

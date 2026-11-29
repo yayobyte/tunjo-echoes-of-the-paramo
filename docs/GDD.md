@@ -109,9 +109,9 @@ The course budgets **24 hours**. A polished vertical slice with a 3D-to-sprite p
 | Fonts (Google Fonts, SIL OFL) | Free |
 | Tripo AI (3D models, rigging) | Existing personal membership; no extra cost |
 | Mixamo (extra animations, optional) | Free account |
-| Music (optional AI music subscription, 1 month) | USD 5–10 |
+| Artlist (AI music generation, Steam library art) | Existing personal membership (AI Suite); no extra cost |
 | Hardware (Mac for development, ROG Ally X for testing) | Already owned |
-| **Required total** | **USD 0** (USD 5–10 with optional music) |
+| **Required total** | **USD 0** |
 
 ---
 
@@ -315,7 +315,7 @@ The intended feel is a **painted canvas that breathes**: layered depth, constant
 ### 6.3 Music
 Andean-inspired instrumentation, mostly quiet and atmospheric: **quena** (flute), **charango**, soft **bombo** (drum) and wind.
 - One track for exploration, one for the caves, one for the Stone Condor fight; tracks crossfade when the area changes.
-- Sources: CC0 tracks (Freesound, OpenGameArt) or, optionally, music generated with a paid AI service whose license allows this use. Every track is credited.
+- Sources: original tracks generated with **Artlist's AI music generator** (existing membership). Its terms allow AI-generated output to be used commercially on standard plans, as part of a larger project like this game. Tracks from Artlist's **stock catalog** are not used: their license requires an Enterprise plan for games. CC0 tracks (Freesound, OpenGameArt) are the fallback. Every track is credited, including the AI generator used.
 - The game is fully playable with the sound off, because every audio cue has a visual cue too.
 
 ### 6.4 Sound ambience
@@ -469,7 +469,7 @@ At the end of each phase the game runs and can be shown. If time runs out, the l
 | Score formula weights | Check after a few full runs that time, gold and deaths all matter |
 | Whether the Lagoon Toad (optional) is included | Decide in Phase 3 depending on time left |
 | Title/UI font | Choose in Phase 4 from Google Fonts (OFL) |
-| Music source (CC0 vs. paid generation) | Decide in Phase 5 |
+| Music source | Artlist AI generation (see 6.3). Before any commercial release, re-check Artlist's current license for AI output used in games |
 | Delivery date | Fill in with the course calendar |
 
 ---
