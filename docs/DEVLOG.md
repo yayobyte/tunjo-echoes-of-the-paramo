@@ -746,6 +746,14 @@ After the closer camera, the author found Tunjo "pixeled".
 - **A map hint** in the Altar of Mist, on the walk from the west door to the altar: "{map}  Open the map", which shows an LB pill on a controller and "[Tab]" on a keyboard.
 - **Verified headless:** the three new hints show where expected after the condor; `action_names("map")` gives "LB / View"; the item message and the toast render without boxes; the condor, feather, rest and gate flows pass.
 
+**Fourth round:**
+- **A hint at the slopes' drop plank** (the one-way floor over the chasm, x 50–53), on two lines: "Hold {down}, press {jump} to drop." and "{map}  Open the map".
+- **The map screen** has no panel any more:
+  - the paused game, dimmed, shows behind;
+  - the map floats over a large dark backdrop that fades out toward its edges (`cards.soft_band` built at 1/8 size and smooth-scaled, cached globally), with the splash's ornament under the title, like the reward moments;
+  - it opens in 9 ms;
+  - the close hint reads "LB / B" on a controller.
+
 ---
 
 ## Not verified yet (needs a person, a real screen or the Ally)

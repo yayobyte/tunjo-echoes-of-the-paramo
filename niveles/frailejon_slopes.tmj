@@ -11,7 +11,7 @@
  "tilewidth": 24,
  "tileheight": 24,
  "nextlayerid": 3,
- "nextobjectid": 16,
+ "nextobjectid": 17,
  "properties": [
   {
    "name": "title",
@@ -4917,6 +4917,34 @@
        "name": "anchor_y",
        "type": "float",
        "value": 864
+      }
+     ]
+    },
+    {
+     "id": 16,
+     "name": "hint_drop_map",
+     "type": "hint",
+     "x": 1080,
+     "y": 768,
+     "width": 336,
+     "height": 192,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Hold {down}, press {jump} to drop.\n{map}  Open the map"
+      },
+      {
+       "name": "anchor_x",
+       "type": "float",
+       "value": 1248
+      },
+      {
+       "name": "anchor_y",
+       "type": "float",
+       "value": 960
       }
      ]
     }

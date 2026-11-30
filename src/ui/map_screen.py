@@ -19,6 +19,8 @@ What is drawn (all built ONCE when the screen opens, as one Surface):
   A door's map point is its position inside its room, scaled into the
   room's rectangle:  p = rect.xy + (door.xy / room_size) * rect.wh;
 - altars: a midpoint-circle ring, filled for the altar you last rested at;
+- behind it all, no panel: the paused game, dimmed, and a soft dark
+  backdrop that fades out toward its edges, like the reward moments;
 - fog seals: a small scanline-filled diamond, grey while sealed and gold
   once it has broken.
 Per frame only Tunjo's marker pulses (a pre-rendered disc and glow).
@@ -37,9 +39,21 @@ from src.raster.lines import bresenham
 from src.raster.paint import fill_disc_spans, fill_spans, plot
 from src.raster.scanline import polygon_spans
 from src.ui.menus import MenuScene
-from src.ui.widgets import TEXT, TEXT_DIM, blit_center, panel, text
+from src.ui.cards import soft_band
+from src.ui.splash import build_ornament
+from src.ui.widgets import TEXT, TEXT_DIM, blit_center, text
 
 CX = INTERNAL_W // 2
+BACKDROP = (900, 520)                       # design units of the soft dark backdrop
+
+
+def _backdrop():
+    """A large dark backdrop that fades out toward its edges, like the reward
+    moments: built small (1/8) with cards.soft_band and smooth-scaled up, so
+    it costs almost nothing and has no visible steps."""
+    w, h = BACKDROP[0] * S, BACKDROP[1] * S
+    small = soft_band(w // 8, h // 8, 235)
+    return pygame.transform.smoothscale(small, (w, h)).convert_alpha()
 AREA = pygame.Rect(110, 110, 740, 330)      # where the rooms are drawn
 ROOM_FILL = (44, 58, 70)
 ROOM_DIM = (110, 122, 130)
@@ -63,7 +77,7 @@ def rect_outline(surface, rect, color, dashed=False):
 class MapScene(MenuScene):
     """The map overlay. Map, Back or Pause closes it."""
 
-    hint_pairs = [("View / B", "M / Esc", "close")]
+    hint_pairs = [("LB / B", "M / Esc", "close")]
 
     def __init__(self, app, play, back_to=None):
         """play: the paused play scene (drawn behind; its state is read)."""
@@ -77,6 +91,8 @@ class MapScene(MenuScene):
         fill_disc_spans(self.marker, disc_spans(r, r, r), (255, 236, 180))
         self.marker = self.marker.convert_alpha()
         self.glow = app.assets.get("map_glow", lambda: make_glow(16 * S, GOLD, 1.0), "global")
+        self.backdrop = app.assets.get("map_backdrop", _backdrop, "global")
+        self.ornament = app.assets.get("map_ornament", lambda: build_ornament(300), "global")
 
     @staticmethod
     def _layout(world):
@@ -157,11 +173,12 @@ class MapScene(MenuScene):
             self.next_scene = self.back_to
 
     def draw_ui(self, ui, alpha):
-        """Frozen game, panel, the cached map and Tunjo's pulsing marker."""
+        """Frozen game, a soft dark backdrop (no frame), the title and its
+        ornament, the cached map and Tunjo's pulsing marker."""
         self.draw_backdrop(ui)
-        ui.fill((10, 13, 20), (CX - 396, 54, 792, 422))     # opaque: the map must read clearly
-        ui.blit(panel(self.app.assets, 800, 430), (CX - 400, 50))
-        blit_center(ui, text("Páramo de las Brumas", 34, GOLD), CX, 66)
+        ui.blit(self.backdrop, (CX - BACKDROP[0] / 2, 270 - BACKDROP[1] / 2))
+        blit_center(ui, text("Páramo de las Brumas", 34, GOLD), CX, 46)
+        blit_center(ui, self.ornament, CX, 82)
         ui.blit(self.image, (0, 0))
         body = self.play.player.body
         x, y = self.point_in_room(self.play.room.room_id, *body.center)

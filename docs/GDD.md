@@ -446,7 +446,8 @@ HIGH SCORES                           RESULTS
   - climbing the chasm with the feather;
   - the cracked ridge wall;
   - once the condor is freed, the double jump at the foot of the caves' climb and at the bottom and top of the slopes' shaft;
-  - the map ("LB / Tab: Open the map") at the Altar of Mist.
+  - the map ("LB / Tab: Open the map") at the Altar of Mist, and with the drop instruction at the slopes' drop plank.
+- **The map screen** has no panel: the paused game, dimmed, behind a soft dark backdrop that fades out toward its edges, with the title and a gold ornament, like the reward moments.
 - **The seal-breaking moment:** when the condor is freed, a reward card says the Fog Seal far away breaks. The first time Tunjo comes near the seal afterwards, it trembles, then bursts into fog, ash and gold, with a strong shake and a reward card. The map marks seals: grey while sealed, gold once broken.
 - **Splash:** a short course card before the title: the university and course names, "Final project · Unit 6" and the tools, on a gold-framed card over a night sky with stars, a páramo ridge and drifting fog. Its parts fade in one after another and the ornament grows from the center; everything is drawn by the game's own algorithms (`src/ui/splash.py`). Any button skips it.
 - **Options:** master, music and effects volume (0–10 bars, heard at once), fullscreen on/off, screen shake on/off. Saved when leaving.
