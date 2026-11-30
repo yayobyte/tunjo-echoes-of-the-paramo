@@ -41,20 +41,29 @@ Combat and health (Phase 3):
   Moving is not possible while channeling; taking damage cancels it and
   keeps the gourd. Heal must be released before the next one starts.
 
-States: idle, run, jump (rising), fall, heal, hurt, dead. The animation
-system (Phase 5) reads `state` and `facing`; `events` reports one-shot
-moments ("jump", "double_jump", "land", "attack", "pogo", "hurt", "heal")
-for dust and sound effects.
+States: idle, run, jump (rising), fall, heal, hurt, dead. `events`
+reports one-shot moments ("jump", "double_jump", "land", "attack", "pogo",
+"hurt", "heal"): the play scene turns them into sounds, dust, shake and
+hit-stop (src/world/feedback.py).
+
+Drawing (Phase 5): an AnimationSet (src/core/animation.py), from the packed
+sheet or the code-drawn placeholder (tunjo_art.py). animation() picks the
+name: "attack_<direction>" while a slash is visible, else the state, with
+the time spent in it. Two touches of game feel:
+- Squash and stretch: a jump stretches Tunjo (taller, thinner) and a
+  landing squashes him in proportion to the landing speed. `squash` then
+  decays back to 0 exponentially: squash <- squash * e^(-k dt).
+- Hit flash: a white silhouette for FLASH_TIME s when hurt, before the
+  invulnerability blink.
 
 Tools / AI assistance: written with Claude Code (Claude Opus 5.5, Anthropic).
 """
 
 from dataclasses import dataclass, replace
-from math import sqrt
+from math import exp, sqrt
 
-import pygame
-
-from src.core.config import GOLD, GOLD_DARK, TILE
+from src.core.animation import SQUASH_LEVELS
+from src.core.config import TILE
 from src.entities.combat import Slash
 from src.physics.body import Body
 
@@ -65,6 +74,9 @@ HURT_LOCK = 0.2          # s without control after a hit
 KNOCK_VX, KNOCK_VY = 260.0, -360.0
 HEAL_TIME = 0.8          # s holding Heal to use a gourd (GDD 4.2)
 HEAL_AMOUNT = 2
+FLASH_TIME = 0.08        # s of white hit flash
+SQUASH_DECAY = 13.0      # 1/s: how fast squash and stretch settle
+LAND_SQUASH_SPEED = 800  # px/s of landing speed that gives the full squash
 
 
 @dataclass(frozen=True)
@@ -135,14 +147,18 @@ class Player:
         self.dead = False
         self.safe_spot = None        # last safe ground (x, y): spikes send Tunjo here
         self.slash = Slash()
-        self.sprite = self._make_placeholder()
+        self.state_time = 0.0        # s in the current state (animation clock)
+        self.squash = 0.0            # +1 stretched .. -1 squashed
+        self.flash = 0.0
+        self.land_speed = 0.0        # vy just before the last landing
         self.respawn()
 
     def respawn(self):
         """Put Tunjo back at the spawn point, standing still."""
         x, feet_y = self.spawn
         self.body.teleport(x - self.WIDTH / 2, feet_y - self.HEIGHT)
-        self.state = "idle"
+        self.state, self.state_time = "idle", 0.0
+        self.squash = self.flash = 0.0
         self.slash.cancel()
         self.hurt_timer = self.heal_timer = 0.0
 
@@ -160,6 +176,7 @@ class Player:
             return False
         self.hp = max(0, self.hp - damage)
         self.invuln = INVULN
+        self.flash = FLASH_TIME
         self.hurt_timer = HURT_LOCK
         self.heal_timer = 0.0                     # healing is cancelled, gourd kept
         self.slash.cancel()
@@ -170,7 +187,7 @@ class Player:
         self.events.append("hurt")
         if self.hp == 0:
             self.dead = True
-            self.state = "dead"
+            self.state, self.state_time = "dead", 0.0
         return True
 
     def pogo(self):
@@ -198,6 +215,9 @@ class Player:
         self.events = []
         self.invuln = max(0.0, self.invuln - dt)
         self.hurt_timer = max(0.0, self.hurt_timer - dt)
+        self.flash = max(0.0, self.flash - dt)
+        self.squash *= exp(-SQUASH_DECAY * dt)
+        self.state_time += dt
         self.slash.update(dt)
         if self.dead:                     # no control: just fall and settle
             body.vx = approach(body.vx, 0.0, t.ground_decel * dt)
@@ -254,11 +274,13 @@ class Player:
             g *= t.apex_mult
         body.vy = min(body.vy + g * dt, t.max_fall)
 
-        was_on_ground = body.on_ground
+        was_on_ground, falling_speed = body.on_ground, body.vy
         body.move(grid, dt, drop_through=self.drop_timer > 0)
         if body.on_ground and not was_on_ground:
             self.events.append("land")
             self.can_cut = False
+            self.land_speed = falling_speed
+            self.squash = -min(1.0, falling_speed / LAND_SQUASH_SPEED)
 
         self._update_state()
 
@@ -303,56 +325,53 @@ class Player:
         self.body.vy = -speed
         self.buffer_timer = 0.0
         self.can_cut = True
+        self.squash = 1.0 if event == "jump" else 0.7
         self.events.append(event)
 
     def _update_state(self):
         """Pick the state from contact and velocity."""
         body = self.body
         if self.hurt_timer > 0:
-            self.state = "hurt"
+            state = "hurt"
         elif self.healing:
-            self.state = "heal"
+            state = "heal"
         elif body.on_ground:
-            self.state = "run" if abs(body.vx) > 5 else "idle"
+            state = "run" if abs(body.vx) > 5 else "idle"
         else:
-            self.state = "jump" if body.vy < 0 else "fall"
+            state = "jump" if body.vy < 0 else "fall"
+        if state != self.state:
+            self.state, self.state_time = state, 0.0
 
     # -- drawing -------------------------------------------------------------
 
-    def _make_placeholder(self):
-        """Code-drawn stand-in for the sprite: built once, reused per frame.
-
-        A gold slab with a darker rim and one eye, facing right. It is
-        mirrored with pygame.transform.flip when Tunjo faces left.
-        """
-        w, h = self.WIDTH + 4, self.HEIGHT
-        sprite = pygame.Surface((w, h), pygame.SRCALPHA)
-        sprite.fill(GOLD_DARK, (0, 2, w, h - 2))
-        sprite.fill(GOLD, (2, 4, w - 4, h - 8))
-        sprite.fill(GOLD_DARK, (6, 0, w - 12, 4))           # head notch
-        sprite.fill((40, 30, 20), (w - 8, 12, 3, 4))        # eye
-        sprite.fill(GOLD_DARK, (4, h - 14, w - 8, 2))       # belt line
-        flipped = pygame.transform.flip(sprite, True, False)
-        return {1: sprite.convert_alpha(), -1: flipped.convert_alpha()}
+    def animation(self):
+        """(animation name, seconds since it started) to draw now."""
+        if self.slash.visible:
+            return f"attack_{self.slash.direction}", self.slash.timer
+        return self.state, self.state_time
 
     def render_position(self, alpha):
-        """Top-left position interpolated between the last two steps."""
+        """Top-left of the collision box, interpolated between the last two
+        steps."""
         body = self.body
-        x = body.prev_x + (body.x - body.prev_x) * alpha
-        y = body.prev_y + (body.y - body.prev_y) * alpha
-        return x - 2, y   # the sprite is 4 px wider than the collision box
+        return (body.prev_x + (body.x - body.prev_x) * alpha,
+                body.prev_y + (body.y - body.prev_y) * alpha)
 
-    def draw(self, surface, camera_offset, alpha, slash_sprites):
-        """Blit the placeholder (blinking while invulnerable) and the slash."""
+    def draw(self, surface, camera_offset, alpha, anims, slash_sprites):
+        """The animation frame at the feet (white while flashing, blinking
+        while invulnerable, squashed or stretched), then the slash arc."""
         x, y = self.render_position(alpha)
         ox, oy = camera_offset
-        blink = self.invuln > 0 and int(self.invuln * 16) % 2 == 0
+        blink = self.flash <= 0 and self.invuln > 0 and int(self.invuln * 16) % 2 == 0
         if not blink:
-            surface.blit(self.sprite[self.facing], (round(x - ox), round(y - oy)))
+            name, t = self.animation()
+            anims.draw(surface, name, t, self.facing, (x + self.WIDTH / 2, y + self.HEIGHT),
+                       camera_offset, flash=self.flash > 0,
+                       squash=round(self.squash * SQUASH_LEVELS))
         if self.slash.visible:
             frames = slash_sprites[(self.slash.direction, self.slash.facing)]
             arc = frames[self.slash.frame()]
-            cx = x + 2 + self.WIDTH / 2
+            cx = x + self.WIDTH / 2
             cy = y + self.HEIGHT / 2
             surface.blit(arc, (round(cx - arc.get_width() / 2 - ox),
                                round(cy - arc.get_height() / 2 - oy)))

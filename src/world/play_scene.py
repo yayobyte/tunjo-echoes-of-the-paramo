@@ -32,6 +32,13 @@ freeze this scene (it gets no fixed_update while they are shown, so the run
 timer stops). Touching the temple gate shows a banner, then fades into the
 results screen; the save slot is deleted because the run is over.
 
+Feel and sound (Phase 5): after each physics step, the cues reported by
+Tunjo, the room and this scene are looked up in src/world/feedback.py and
+turned into a sound, screen shake and hit-stop. Hit-stop freezes the whole
+world (Tunjo, enemies, particles) for its duration. Dust puffs come from
+Tunjo's feet on jumps, landings and while running. The room's Tiled
+`music` property picks the music track (src/audio/mixer.py crossfades).
+
 Dev keys, active while the F3 overlay is visible:
     F4 toggle double jump     F5 respawn     F6 reload the room (after
     editing it in Tiled)      PageUp/PageDown cycle rooms
@@ -44,16 +51,20 @@ from math import sqrt
 
 import pygame
 
+from src.core.animation import load_animations
 from src.core.camera import Camera
 from src.core.config import INTERNAL_H, INTERNAL_W, TILE
 from src.core.progress import Progress
 from src.core.scene import Scene
 from src.entities.player import Player
 from src.entities.projectiles import ProjectilePool
+from src.entities.tunjo_art import make_tunjo
 from src.fx.glow import draw_glow, make_glow
 from src.fx.particles import ParticlePool
+from src.fx.shake import ScreenShake
 from src.ui.hud import Hud
 from src.world.biomes import get_biome
+from src.world.feedback import CUES
 from src.world.room_entities import RoomEntities, carve_walls
 from src.world.room_view import RoomView
 from src.world.world import door_side
@@ -64,6 +75,8 @@ RISE_MARGIN = 2.5 * TILE            # extra height when arriving from below
 DEATH_TIME = 1.2                    # seconds between falling and the fade
 FINISH_TIME = 3.0                   # seconds of the gate banner before the results
 ALTAR_OFFSET = 40                   # px beside the altar where Tunjo wakes
+RUN_DUST_EVERY = 0.16               # s between dust puffs while running fast
+RUN_DUST_SPEED = 150                # px/s: slower than this raises no dust
 
 
 class PlayScene(Scene):
@@ -86,6 +99,12 @@ class PlayScene(Scene):
         self.particles = ParticlePool()
         self.projectiles = ProjectilePool()
         self.hud = Hud()
+        self.shake = ScreenShake()
+        self.hitstop = 0.0
+        self.run_dust = 0.0
+        self.cues = []
+        self.player_anims = assets.get(("anim", "tunjo"),
+                                       lambda: load_animations("tunjo", make_tunjo), "global")
         self.player_glow = assets.get("player_glow",
                                       lambda: make_glow(46, (232, 186, 74), 0.35), "global")
         self.time = 0.0
@@ -175,8 +194,14 @@ class PlayScene(Scene):
 
     # -- life and death --------------------------------------------------------
 
+    @property
+    def music(self):
+        """The current room's track (its Tiled `music` property)."""
+        return self.room.props.get("music") if self.room else None
+
     def rest(self, altar):
         """Rest at an altar: heal, refill gourds, set the respawn point."""
+        self.cues.append("rest")
         self.progress.rest(self.room.room_id, altar.name)
         self.player.refill(self.progress.max_hp, self.progress.max_gourds)
         self.player.spawn = (altar.x + ALTAR_OFFSET, altar.y)
@@ -227,6 +252,44 @@ class PlayScene(Scene):
             elif name == "finished":
                 self.hud.show("The Sunken Temple Gate")
                 self.finish_timer = FINISH_TIME
+                self.cues.append("finish")
+
+    # -- feel and sound --------------------------------------------------------
+
+    def react(self):
+        """Apply this step's cues: sound, shake trauma, hit-stop."""
+        audio = self.app.audio
+        for name in self.cues:
+            cue = CUES.get(name)
+            if cue is None:
+                continue
+            if cue.sound and audio:
+                audio.play(cue.sound)
+            self.shake.add(cue.shake)
+            self.hitstop = max(self.hitstop, cue.hitstop)
+        self.cues.clear()
+
+    def kick_dust(self, dt):
+        """Dust from Tunjo's feet: jumps, landings (more when harder), runs."""
+        player, body = self.player, self.player.body
+        feet = (body.center[0], body.bottom - 2)
+        for event in player.events:
+            if event == "jump":
+                count = 4
+            elif event == "land":
+                count = 2 + int(min(6, player.land_speed / 140))
+            elif event == "double_jump":
+                for _ in range(6):
+                    self.particles.spawn("glint", feet[0], feet[1] - 6)
+                continue
+            else:
+                continue
+            for _ in range(count):
+                self.particles.spawn("dust", *feet)
+        self.run_dust -= dt
+        if body.on_ground and abs(body.vx) > RUN_DUST_SPEED and self.run_dust <= 0:
+            self.run_dust = RUN_DUST_EVERY
+            self.particles.spawn("dust", feet[0] - player.facing * 6, feet[1])
 
     # -- scene interface -----------------------------------------------------
 
@@ -278,16 +341,27 @@ class PlayScene(Scene):
         if self.fade > 0:                         # fading in: world frozen too
             self.fade = max(0.0, self.fade - dt / FADE_TIME)
             return
+        self.shake.update(dt)
+        if self.hitstop > 0:                      # a hit landed: the world holds still
+            self.hitstop -= dt
+            return
 
         player = self.player
         if not self.progress.finished:
             self.progress.time += dt
+        was_dead = player.dead
         player.step(dt, step_input, self.room.grid)
+        self.kick_dust(dt)
         self.handle_events(self.entities.update(dt, player, step_input))
 
         if player.body.y > self.room.grid.pixel_size[1] + 2 * TILE:   # fell out
             player.hurt(player.body.center[0])
             self.back_to_safe_ground()
+        # Tunjo's events last: the room may have hurt him or made him pogo.
+        self.cues.extend(self.entities.cues)
+        self.cues.extend(player.events)
+        if player.dead and not was_dead:
+            self.cues.append("death")
 
         if self.finish_timer is not None:
             self.finish_timer -= dt
@@ -302,11 +376,13 @@ class PlayScene(Scene):
             if door:
                 self.transition = ("door", door.props["target_room"],
                                    door.props["target_door"], player.body.vx)
+                self.cues.append("door")
         cx, cy = player.body.center
         self.camera.update(dt, cx, cy, player.facing)
         view = (self.camera.cx - INTERNAL_W / 2, self.camera.cy - INTERNAL_H / 2,
                 INTERNAL_W, INTERNAL_H)
         self.particles.update(dt, view)
+        self.react()
 
     def show_results(self):
         """The run is over: delete the save slot and show the results."""
@@ -318,8 +394,8 @@ class PlayScene(Scene):
 
     def draw(self, surface, alpha):
         """World layer (960x540): room back layers, props, creatures, Tunjo,
-        particles, front fog."""
-        offset = self.camera.offset(alpha)
+        particles, front fog. Screen shake moves the whole world layer."""
+        offset = self.shaken_offset(alpha)
         self.view.draw_back(surface, offset, self.time)
         if self.debug.visible:
             self.view.draw_markers(surface, offset)
@@ -330,9 +406,24 @@ class PlayScene(Scene):
         draw_glow(surface, self.player_glow, center, offset)
         if self.player.healing:                   # the gourd's light gathering
             draw_glow(surface, self.player_glow, center, offset)
-        self.player.draw(surface, offset, alpha, self.entities.sprites["slash"])
+        self.player.draw(surface, offset, alpha, self.player_anims,
+                         self.entities.sprites["slash"])
         self.particles.draw(surface, offset)
         self.view.draw_front(surface, offset, self.time)
+
+    def shaken_offset(self, alpha):
+        """The camera offset plus the shake (if enabled in Options), kept
+        inside the room so the shake never shows past its edges."""
+        ox, oy = self.camera.offset(alpha)
+        dx, dy = self.shake.offset(self.app.settings.screen_shake)
+        if not (dx or dy):
+            return ox, oy
+        room_w, room_h = self.room.grid.pixel_size
+        if room_w > INTERNAL_W:
+            dx = min(max(ox + dx, 0), room_w - INTERNAL_W) - ox
+        if room_h > INTERNAL_H:
+            dy = min(max(oy + dy, 0), room_h - INTERNAL_H) - oy
+        return ox + dx, oy + dy
 
     def draw_ui(self, ui, alpha):
         """UI layer (full resolution): prompts, HUD, then the fade over all."""
@@ -343,6 +434,20 @@ class PlayScene(Scene):
             # by (1 - fade): 0 = untouched, 1 = black.
             shade = round(255 * (1 - self.fade))
             ui.fill((shade, shade, shade), special_flags=pygame.BLEND_RGB_MULT)
+
+    def animation_sets(self):
+        """Tunjo's and the creatures' AnimationSets (sheet or placeholder)."""
+        sprites = self.entities.sprites
+        return [self.player_anims] + [sprites[k] for k in
+                                      ("moss_beetle", "fog_moth", "lagoon_toad", "stone_condor")]
+
+    def sprites_line(self):
+        """Which creatures use a packed sheet and which the placeholder."""
+        sets = self.animation_sets()
+        sheets = [a.describe() for a in sets if a.source == "sheet"]
+        placeholders = [a.name for a in sets if a.source != "sheet"]
+        return (f"sprites: sheets {', '.join(sheets) or '-'}  |  "
+                f"placeholders {', '.join(placeholders) or '-'}")
 
     def debug_lines(self):
         """Room, player, combat, memory and pool state for the overlay."""
@@ -367,5 +472,8 @@ class PlayScene(Scene):
             f"cache: global {stats['global'][0]} ({stats['global'][1]:.1f} MB), "
             f"room {stats['room'][0]} ({stats['room'][1]:.1f} MB)  "
             f"plants {len(self.view.decor.plants)}",
+            self.sprites_line(),
+            f"feel: shake={self.shake.trauma:.2f} hitstop={max(0.0, self.hitstop) * 1000:.0f} ms "
+            f"squash={p.squash:+.2f} anim={p.animation()[0]}",
             "F4 double jump  F5 respawn  F6 reload room  PgUp/PgDn rooms",
         ]

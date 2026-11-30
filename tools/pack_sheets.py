@@ -1,0 +1,167 @@
+"""
+Pack rendered frames into one sprite sheet + JSON the game reads.
+
+    .venv/bin/python tools/pack_sheets.py --in art_src/renders/tunjo \\
+        --out assets/sprites/tunjo --height 44
+
+Input: the folder written by tools/render_sprites.py, with one sub-folder
+of PNG frames per animation (idle/idle_0001.png ...) and meta.json (fps,
+anchor). Frames from any other tool work too: without meta.json the
+anchor is the bottom-center of the character, and --fps sets the speed.
+
+Output, in --out (named after the folder unless --name is given):
+    <name>.png    every frame, one row per animation
+    <name>.json   format "tunjo-sheet/1": frame rectangles, durations,
+                  loop flags, the anchor (feet) and a default hitbox
+The game loads assets/sprites/<name>/<name>.json at start-up instead of the
+code-drawn placeholder (src/core/animation.py); no code changes. The names
+it looks for: tunjo, moss_beetle, fog_moth, lagoon_toad, stone_condor.
+
+Steps:
+1. Crop: the union of every frame's opaque area (alpha > 0) is found and
+   all frames are cropped to it, so empty borders aren't stored and every
+   frame keeps the same size and the same anchor.
+2. Scale (--height): the frames are resized so the character is that many
+   pixels tall in the game (the world is 960x540; Tunjo's collision box is
+   40 px tall). Downscaling uses smoothscale (averaging), then alpha is cut
+   at 50 % so edges stay crisp over the pixel-art world.
+3. Pack: a grid, one row per animation, 1 px of padding between frames.
+4. Durations: 1 / fps per frame. Loop flags: everything loops except the
+   names in --once (by default: attacks, hurt, dead, land).
+5. Hitbox: the opaque area of the idle frames, relative to the frame (the
+   game uses its own collision boxes; this is reported for reference).
+
+Runs with the game's Python (pygame-ce, no window needed).
+
+Tools / AI assistance: written with Claude Code (Claude Opus 5.5, Anthropic).
+"""
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+import pygame
+
+FORMAT = "tunjo-sheet/1"
+ONCE = "attack,attack_side,attack_up,attack_down,hurt,dead,land"
+PADDING = 1
+
+
+def fail(message):
+    """Clear error, exit code 1."""
+    sys.exit(f"[pack_sheets] ERROR: {message}")
+
+
+def parse_args():
+    """Command-line options."""
+    parser = argparse.ArgumentParser(description="Pack sprite frames into a sheet + JSON.")
+    parser.add_argument("--in", dest="src", required=True, help="folder of rendered frames")
+    parser.add_argument("--out", required=True, help="output folder, e.g. assets/sprites/tunjo")
+    parser.add_argument("--name", help="sheet name (default: the --out folder's name)")
+    parser.add_argument("--height", type=int, help="character height in game pixels")
+    parser.add_argument("--fps", type=float, help="frames per second (default: meta.json or 12)")
+    parser.add_argument("--once", default=ONCE, help="animations that play once (comma-separated)")
+    parser.add_argument("--facing", choices=("right", "left"), default="right",
+                        help="which way the frames face (left: the game mirrors them)")
+    return parser.parse_args()
+
+
+def load_frames(src):
+    """{animation: [Surfaces]} from src/<animation>/*.png, and the meta dict."""
+    meta_path = src / "meta.json"
+    meta = json.loads(meta_path.read_text()) if meta_path.is_file() else {}
+    names = list(meta.get("actions", {})) or sorted(p.name for p in src.iterdir() if p.is_dir())
+    frames = {}
+    for name in names:
+        files = sorted((src / name).glob("*.png"))
+        if not files:
+            print(f"[pack_sheets] warning: {src / name} has no PNG frames; skipped")
+            continue
+        frames[name] = [pygame.image.load(str(f)) for f in files]
+    if not frames:
+        fail(f"no frames in {src} (expected sub-folders like idle/ with PNG files)")
+    sizes = {s.get_size() for anim in frames.values() for s in anim}
+    if len(sizes) > 1:
+        fail(f"frames have different sizes {sorted(sizes)}: render them with one camera "
+             f"(render_sprites.py does)")
+    return frames, meta
+
+
+def union_rect(surfaces):
+    """Smallest rectangle containing every opaque pixel of every surface."""
+    rects = [s.get_bounding_rect(min_alpha=1) for s in surfaces]
+    rects = [r for r in rects if r.width and r.height]
+    if not rects:
+        fail("every frame is fully transparent (is the camera pointed at the character?)")
+    return rects[0].unionall(rects[1:])
+
+
+def crisp_alpha(surface):
+    """Cut alpha at 50 %: soft edges from scaling become hard pixel edges."""
+    w, h = surface.get_size()
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = surface.get_at((x, y))
+            if a and a != 255:
+                surface.set_at((x, y), (r, g, b, 255 if a >= 128 else 0))
+    return surface
+
+
+def main():
+    """Crop, scale, pack and describe the frames."""
+    args = parse_args()
+    src, out = Path(args.src), Path(args.out)
+    if not src.is_dir():
+        fail(f"{src} is not a folder")
+    name = args.name or out.name
+    frames, meta = load_frames(src)
+    everything = [s for anim in frames.values() for s in anim]
+    crop = union_rect(everything)
+    frame_w, frame_h = everything[0].get_size()
+    ax, ay = meta.get("anchor", (crop.centerx, crop.bottom))
+    ax, ay = ax - crop.x, ay - crop.y                    # into cropped coordinates
+
+    scale = args.height / crop.height if args.height else 1.0
+    cell_w, cell_h = max(1, round(crop.width * scale)), max(1, round(crop.height * scale))
+    ax, ay = ax * scale, ay * scale
+
+    columns = max(len(anim) for anim in frames.values())
+    sheet = pygame.Surface((columns * (cell_w + PADDING), len(frames) * (cell_h + PADDING)),
+                           pygame.SRCALPHA)
+    fps = args.fps or float(meta.get("fps", 12))
+    once = {n.strip() for n in args.once.split(",") if n.strip()}
+    animations = {}
+    for row, (anim_name, surfaces) in enumerate(frames.items()):
+        entries = []
+        for col, surface in enumerate(surfaces):
+            cell = surface.subsurface(crop).copy()
+            if scale != 1.0:
+                cell = crisp_alpha(pygame.transform.smoothscale(cell, (cell_w, cell_h)))
+            x, y = col * (cell_w + PADDING), row * (cell_h + PADDING)
+            sheet.blit(cell, (x, y))
+            entries.append({"x": x, "y": y, "w": cell_w, "h": cell_h,
+                            "duration": round(1 / fps, 4)})
+        animations[anim_name] = {"loop": anim_name not in once, "frames": entries}
+
+    idle = frames.get("idle") or next(iter(frames.values()))
+    hit = union_rect([s.subsurface(crop) for s in idle])
+    hitbox = [round(hit.x * scale), round(hit.y * scale),
+              round(hit.width * scale), round(hit.height * scale)]
+
+    out.mkdir(parents=True, exist_ok=True)
+    pygame.image.save(sheet, str(out / f"{name}.png"))
+    data = {"format": FORMAT, "image": f"{name}.png", "fps": fps,
+            "facing": -1 if args.facing == "left" else 1,
+            "frame_size": [cell_w, cell_h], "anchor": [round(ax, 1), round(ay, 1)],
+            "hitbox": hitbox, "animations": animations}
+    (out / f"{name}.json").write_text(json.dumps(data, indent=2))
+    print(f"[pack_sheets] {name}: {len(everything)} frames of {cell_w}x{cell_h} "
+          f"(cropped from {frame_w}x{frame_h}, scale {scale:.3f}), "
+          f"{len(frames)} animations: {', '.join(frames)}")
+    print(f"[pack_sheets] wrote {out / (name + '.png')} and {out / (name + '.json')}; "
+          f"anchor {data['anchor']}")
+
+
+if __name__ == "__main__":
+    main()

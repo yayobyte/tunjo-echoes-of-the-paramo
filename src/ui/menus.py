@@ -19,6 +19,10 @@ Overlays (pause, map, options from pause, confirm) draw the scene below
 them first, darkened, so the game stays visible and frozen behind them:
 the paused scene gets no fixed_update, so its timer stops too.
 
+Sound: full-screen menus ask for the "menu" music; overlays keep the
+room's track playing. Moving, selecting and going back tick (ui_move,
+ui_confirm, ui_back).
+
 Tools / AI assistance: written with Claude Code (Claude Opus 5.5, Anthropic).
 """
 
@@ -49,10 +53,23 @@ class MenuScene(Scene):
         self.time = 0.0
 
     def frame_update(self, inp, frame_dt):
-        """Navigation, then the screen's own logic."""
+        """Navigation (with its menu ticks), then the screen's own logic."""
         self.time += frame_dt
         moved, confirm, back = self.nav.update(inp, frame_dt)
+        audio = self.app.audio
+        if audio:
+            if back:
+                audio.play("ui_back")
+            elif confirm:
+                audio.play("ui_confirm")
+            elif moved:
+                audio.play("ui_move")
         self.on_input(inp, moved, confirm, back)
+
+    @property
+    def music(self):
+        """Full-screen menus play the menu track; overlays keep the room's."""
+        return "menu" if self.underlay is None else None
 
     def on_input(self, inp, moved, confirm, back):
         """Override: react to this frame's navigation."""
@@ -359,6 +376,8 @@ class OptionsScene(MenuScene):
         """Change one volume by a step, within 0..10."""
         value = getattr(self.app.settings, name) + step
         setattr(self.app.settings, name, max(0, min(VOLUME_STEPS, value)))
+        if self.app.audio:
+            self.app.audio.apply_settings(self.app.settings)     # heard at once
 
     def toggle_fullscreen(self):
         """Switch the display now."""
@@ -367,7 +386,7 @@ class OptionsScene(MenuScene):
         self.app.game.set_fullscreen(s.fullscreen)
 
     def toggle_shake(self):
-        """Screen shake on/off (used from Phase 5)."""
+        """Screen shake on/off."""
         self.app.settings.screen_shake = not self.app.settings.screen_shake
 
     def leave(self):
@@ -389,8 +408,6 @@ class OptionsScene(MenuScene):
         ui.blit(panel(self.app.assets, 520, 320), (CX - 260, 90))
         blit_center(ui, text("Options", 40, GOLD), CX, 110)
         self.menu.draw(ui, self.app.assets, CX, 166)
-        blit_center(ui, text("Volumes take effect when music and sound arrive (Phase 5).",
-                                  18, TEXT_DIM), CX, 420)
         self.draw_hints(ui)
 
 

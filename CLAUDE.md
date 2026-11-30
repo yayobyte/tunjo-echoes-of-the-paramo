@@ -9,7 +9,7 @@ Read these before working:
 
 ## Working rules
 
-1. **Phase by phase.** The game is built in the phases of the build prompt §7. Phases 0–4 are done. After each phase, stop and report:
+1. **Phase by phase.** The game is built in the phases of the build prompt §7. Phases 0–5 are done. After each phase, stop and report:
    - what changed;
    - a headless screenshot;
    - what to try by hand;
@@ -50,6 +50,8 @@ Read these before working:
   - methods: `handle_event`, `frame_update` (UI rate), `fixed_update` (physics at 120 Hz), `draw`, `draw_ui`, `debug_lines`;
   - switching screens: set `next_scene`; closing the game: set `quit_requested`;
   - services (world, settings, saves, scores, assets, input) come through `App` (`src/core/app.py`).
+- **Sprites:** creatures are `AnimationSet`s (`src/core/animation.py`), loaded from `assets/sprites/<name>/<name>.json` (made by `tools/render_sprites.py` + `tools/pack_sheets.py`) or the code-drawn placeholder. New art must need no code changes.
+- **Feel and sound:** rules report cue names; `src/world/feedback.py` maps them to a sound, shake and hit-stop. `AudioManager` (`src/audio/mixer.py`) is the only code that touches `pygame.mixer`.
 - **Input:** actions only, never raw keys. The bindings are in `data/bindings.json`. Every screen must work with the controller alone.
 - **Persistence** (`src/persistence/`):
   - JSON in the per-user data folder, never in the repo: `~/Library/Application Support/Tunjo` on macOS, `~/.local/share/tunjo` on Linux;
@@ -77,3 +79,4 @@ Read these before working:
   6. starts the game.
 
   So **adding a dependency means adding it to `requirements.txt`.** Renaming or moving the art in `art_src/steamgriddb/` means updating `ART` in `steam_art.py`. The launch log is at `~/.local/state/tunjo/launch.log`. The end-user steps are in [docs/STEAM_INSTALL.md](docs/STEAM_INSTALL.md); keep it in sync with `tunjo.sh`.
+- **Windows:** `install.ps1` (run as a one-liner: `irm …/install.ps1 | iex`) installs Git/Python with winget, clones into `%LOCALAPPDATA%\Programs\Tunjo`, builds `.venv` and adds shortcuts that run `tunjo.ps1`, the Windows twin of `tunjo.sh` (same update steps, log in `%LOCALAPPDATA%\Tunjo\launch.log`). Keep both `.ps1` files ASCII-only and Windows PowerShell 5.1 compatible, and change `tunjo.sh` and `tunjo.ps1` together. Steps in [docs/WINDOWS_INSTALL.md](docs/WINDOWS_INSTALL.md).

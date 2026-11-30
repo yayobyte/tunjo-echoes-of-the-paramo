@@ -29,6 +29,7 @@ from pathlib import Path
 # Make "src" importable however the script is launched.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from src.audio.mixer import AudioManager  # noqa: E402
 from src.core.app import App  # noqa: E402
 from src.core.config import GAME_ROOT, GAME_TITLE  # noqa: E402
 from src.core.game import Game  # noqa: E402
@@ -69,6 +70,7 @@ def main():
     settings, settings_error = load_settings()
     world = load_world()
     game = Game(windowed=args.windowed or not settings.fullscreen)
+    game.audio = AudioManager(settings)
     game.debug.visible = args.debug
     app = App(game=game, world=world, settings=settings, saves=SaveSlot(world.rooms),
               scores=HighScores(), dev_room=args.room, dev_door=args.door)

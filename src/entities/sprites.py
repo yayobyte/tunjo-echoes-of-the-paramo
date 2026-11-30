@@ -1,6 +1,11 @@
 """
-Code-drawn placeholder sprites for enemies, the boss, projectiles, pickups
-and props, until the Tripo -> Blender sheets arrive (Phase 5).
+Code-drawn sprites for enemies, the boss, projectiles, pickups and props.
+
+The creatures (beetle, moth, toad, condor) are PLACEHOLDERS: each maker
+returns an AnimationSet (src/core/animation.py) with the animation names
+the game asks for, and is used only while assets/sprites/<entity>/ has no
+packed sheet from the Tripo -> Blender pipeline. Projectiles, pickups and
+props are always drawn in code.
 
 Everything is built ONCE and kept in the AssetCache "global" scope. The
 shapes use the hand-written raster algorithms:
@@ -9,10 +14,8 @@ shapes use the hand-written raster algorithms:
     Bresenham lines         legs, cracks, carvings
     cubic Bezier            the feather's spine
 
-Each animated sprite comes as {facing: Surface} for facing = 1 (right) and
--1 (left, mirrored once with transform.flip). A white silhouette of every
-frame (`flash`) is drawn for a few frames when the entity is hit, so hits
-read clearly.
+Creatures are drawn facing right; the AnimationSet mirrors them once for
+the left, and builds the white hit-flash frames.
 
 Tools / AI assistance: written with Claude Code (Claude Opus 5.5, Anthropic).
 """
@@ -21,6 +24,7 @@ from math import atan2, cos, pi, sin
 
 import pygame
 
+from src.core.animation import from_frames
 from src.core.config import GOLD, GOLD_DARK
 from src.raster.bezier import rasterize
 from src.raster.circle import circle_points, disc_spans
@@ -67,32 +71,14 @@ def line(surface, p0, p1, color, thickness=1):
     plot(surface, bresenham(*p0, *p1), color, thickness)
 
 
-def facing_pair(surface):
-    """{1: right-facing, -1: mirrored}, both converted for fast blits."""
-    surface = surface.convert_alpha()
-    return {1: surface, -1: pygame.transform.flip(surface, True, False).convert_alpha()}
-
-
-def white_silhouette(surface):
-    """Same shape, solid white: the hit flash."""
-    mask = pygame.mask.from_surface(surface)
-    return mask.to_surface(setcolor=(255, 255, 255, 235), unsetcolor=(0, 0, 0, 0)).convert_alpha()
-
-
-def with_flash(frames):
-    """{name: {facing: Surface}} -> adds {name + "_flash": {facing: white}}."""
-    result = dict(frames)
-    for name, pair in frames.items():
-        result[name + "_flash"] = {f: white_silhouette(s) for f, s in pair.items()}
-    return result
-
-
 # -- enemies -------------------------------------------------------------------
 
 def make_beetle():
-    """Moss Beetle (crawler), 32x22: a domed stone shell with moss on top."""
-    frames = {}
-    for name, leg_shift in (("walk0", 0), ("walk1", 2)):
+    """Moss Beetle (crawler), 32x22: a domed stone shell with moss on top.
+
+    Animation: "walk" (2 frames, legs alternating)."""
+    frames = []
+    for leg_shift in (0, 2):
         s = canvas(32, 22)
         for i, x in enumerate((8, 15, 22)):          # three legs, alternating
             dx = leg_shift if i % 2 else -leg_shift
@@ -110,14 +96,17 @@ def make_beetle():
         disc(s, 27, 14, 3, STONE_DARK)
         s.set_at((28, 13), GOLD)                     # one gold eye
         s.set_at((29, 13), GOLD)
-        frames[name] = facing_pair(s)
-    return with_flash(frames)
+        frames.append(s)
+    return from_frames("moss_beetle", {"walk": (frames, 0.125, True)})
 
 
 def make_moth():
-    """Fog Moth (flyer), 36x28: two pairs of grey wings around a small body."""
-    frames = {}
-    for name, lift in (("fly0", 0), ("fly1", 6)):
+    """Fog Moth (flyer), 36x28: two pairs of grey wings around a small body.
+
+    Animations: "fly" (2 frames of wing flap), "dive" (the same, twice as
+    fast)."""
+    frames = []
+    for lift in (0, 6):
         s = canvas(36, 28)
         polygon(s, [(18, 12), (2, 2 + lift), (6, 16 - lift // 2), (18, 16)], OUTLINE)
         polygon(s, [(18, 12), (4, 4 + lift), (8, 15 - lift // 2), (18, 15)], MOTH)
@@ -130,12 +119,15 @@ def make_moth():
         s.set_at((20, 13), (210, 230, 240))          # pale eye
         line(s, (19, 10), (23, 4), OUTLINE)          # antennae
         line(s, (17, 10), (14, 4), OUTLINE)
-        frames[name] = facing_pair(s)
-    return with_flash(frames)
+        frames.append(s)
+    return from_frames("fog_moth", {"fly": (frames, 1 / 9, True),
+                                    "dive": (frames, 1 / 18, True)})
 
 
 def make_toad():
-    """Lagoon Toad (spitter), 38x28: a squat body; "puff" is the spit pose."""
+    """Lagoon Toad (spitter), 38x28: a squat body.
+
+    Animations: "sit" and "puff" (the telegraph just before spitting)."""
     frames = {}
     for name, puff in (("sit", 0), ("puff", 3)):
         s = canvas(38, 28)
@@ -151,18 +143,20 @@ def make_toad():
             disc(s, cx, 7 - puff, 3, (190, 200, 150))
             s.set_at((cx + 1, 7 - puff), OUTLINE)
         line(s, (22, 16 - puff), (36, 16 - puff), OUTLINE)            # mouth
-        frames[name] = facing_pair(s)
-    return with_flash(frames)
+        frames[name] = ([s], 1.0, True)
+    return from_frames("lagoon_toad", frames)
 
 
 def make_condor():
     """The Stone Condor, 96x72: perched (wings folded) and flying (spread).
 
-    Variants: phase 1 (dim cracks), phase 2 (bright cracks), freed (gold)."""
+    Animations: "perch", "fly" (phase 1, dim cracks), "perch_p2", "fly_p2"
+    (phase 2, bright cracks), "perch_free", "fly_free" (freed, gold). The
+    anchor is 10 px above the frame's bottom: where the talons grip."""
     sprites = {}
-    for variant, crack in (("p1", GOLD_DARK), ("p2", (255, 214, 110)), ("free", GOLD)):
-        body = STONE if variant != "free" else (226, 190, 120)
-        dark = STONE_DARK if variant != "free" else GOLD_DARK
+    for variant, crack in (("", GOLD_DARK), ("_p2", (255, 214, 110)), ("_free", GOLD)):
+        body = STONE if variant != "_free" else (226, 190, 120)
+        dark = STONE_DARK if variant != "_free" else GOLD_DARK
         for pose in ("perch", "fly"):
             s = canvas(96, 72)
             if pose == "fly":
@@ -182,7 +176,7 @@ def make_condor():
                     line(s, (x - 3, 66), (x + 4, 66), OUTLINE, 2)
             # Neck ruff (white in real condors; pale stone here) and the head.
             disc(s, 68, 22, 7, OUTLINE)
-            disc(s, 68, 22, 6, (180, 180, 176) if variant != "free" else (250, 236, 200))
+            disc(s, 68, 22, 6, (180, 180, 176) if variant != "_free" else (250, 236, 200))
             polygon(s, [(70, 10), (82, 12), (88, 18), (80, 20), (72, 20)], OUTLINE)
             polygon(s, [(71, 12), (81, 13), (85, 17), (79, 18), (72, 18)], dark)
             s.set_at((78, 14), crack)
@@ -191,9 +185,9 @@ def make_condor():
             for path in ([(36, 30), (42, 38), (40, 46), (48, 52)],
                          [(54, 24), (58, 32), (64, 34)],
                          [(30, 44), (36, 48)]):
-                plot(s, polyline(path), crack, 2 if variant == "p2" else 1)
-            sprites[f"{pose}_{variant}"] = facing_pair(s)
-    return with_flash(sprites)
+                plot(s, polyline(path), crack, 2 if variant == "_p2" else 1)
+            sprites[pose + variant] = ([s], 1.0, True)
+    return from_frames("stone_condor", sprites, anchor=(48, 62))
 
 
 def make_shadow(width):

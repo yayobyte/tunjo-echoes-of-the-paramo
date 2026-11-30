@@ -10,6 +10,11 @@ The three regular enemies (GDD 5.2) and their shared base class.
 Every enemy deals contact damage, flashes white when hit, is knocked back
 (except the heavy toad), and drops gold nuggets when defeated.
 
+Drawing: each kind names its AnimationSet (`sprite_key`, a folder under
+assets/sprites/) and says which animation to show and its clock
+(animation()). The frames come from a packed sheet or the code-drawn
+placeholder in sprites.py. Sounds the room should play go to ctx.cues.
+
 The toad's aim solves the projectile motion for a chosen flight time T:
     x(T) = x0 + vx T             ->  vx = dx / T
     y(T) = y0 + vy T + g T^2 / 2 ->  vy = (dy - g T^2 / 2) / T
@@ -40,6 +45,7 @@ class Context:
     particles: object
     sprites: dict
     events: list          # (name, data) for the room (e.g. boss defeated)
+    cues: list            # sound / feel cue names (src/world/feedback.py)
 
 
 class Enemy:
@@ -86,19 +92,13 @@ class Enemy:
         """Count down the white hit flash."""
         self.flash = max(0.0, self.flash - dt)
 
-    def frame(self, name, sprites):
-        """The sprite to draw for a frame name, white while flashing."""
-        frames = sprites[self.sprite_key]
-        if self.flash > 0:
-            name += "_flash"
-        return frames[name][self.facing]
-
     def draw(self, surface, offset, alpha, sprites):
-        """Default: the sprite bottom-centered on the interpolated rect."""
+        """The current animation frame, its anchor at the bottom-center of
+        the interpolated rect; white while flashing."""
         x, y, w, h = self.render_rect(alpha)
-        sprite = self.frame(self.frame_name(), sprites)
-        surface.blit(sprite, (round(x + w / 2 - sprite.get_width() / 2 - offset[0]),
-                              round(y + h - sprite.get_height() - offset[1])))
+        name, t = self.animation()
+        sprites[self.sprite_key].draw(surface, name, t, self.facing, (x + w / 2, y + h),
+                                      offset, flash=self.flash > 0)
 
 
 class Crawler(Enemy):
@@ -106,7 +106,7 @@ class Crawler(Enemy):
 
     max_hp = 2
     gold = 3
-    sprite_key = "beetle"
+    sprite_key = "moss_beetle"
     SPEED = 45.0
     W, H = 28, 18
 
@@ -157,9 +157,9 @@ class Crawler(Enemy):
             if below not in (SOLID, ONEWAY) or ahead == SPIKE:
                 self.facing = -self.facing
 
-    def frame_name(self):
-        """Two-frame walk cycle."""
-        return "walk0" if int(self.walk_time * 8) % 2 == 0 else "walk1"
+    def animation(self):
+        """The walk cycle, clocked by the time spent walking."""
+        return "walk", self.walk_time
 
 
 class Flyer(Enemy):
@@ -167,7 +167,7 @@ class Flyer(Enemy):
 
     max_hp = 2
     gold = 3
-    sprite_key = "moth"
+    sprite_key = "fog_moth"
     W, H = 26, 20
     NOTICE = 200.0        # px: starts the telegraph when Tunjo is this close
     TELEGRAPH = 0.5
@@ -249,10 +249,9 @@ class Flyer(Enemy):
                 self.y += dy / d * step
                 self.facing = 1 if dx > 0 else -1
 
-    def frame_name(self):
-        """Wing flap; faster while diving."""
-        rate = 18 if self.state == "dive" else 9
-        return "fly0" if int(self.time * rate) % 2 == 0 else "fly1"
+    def animation(self):
+        """Wing flap; the "dive" animation while diving."""
+        return ("dive" if self.state == "dive" else "fly"), self.time
 
 
 class Toad(Enemy):
@@ -260,7 +259,7 @@ class Toad(Enemy):
 
     max_hp = 3
     gold = 5
-    sprite_key = "toad"
+    sprite_key = "lagoon_toad"
     W, H = 32, 24
     RANGE_X, RANGE_Y = 430.0, 260.0
     SPIT_PERIOD = 2.5
@@ -271,6 +270,7 @@ class Toad(Enemy):
         super().__init__(key, x, y)
         self.body = Body(x - self.W / 2, y - self.H, self.W, self.H)
         self.timer = self.SPIT_PERIOD
+        self.time = 0.0
 
     def rect(self):
         """Hitbox."""
@@ -286,6 +286,7 @@ class Toad(Enemy):
     def update(self, dt, ctx):
         """Face Tunjo; count down, puff up, spit."""
         self.tick_flash(dt)
+        self.time += dt
         body = self.body
         body.vx = 0.0
         body.vy = min(body.vy + GRAVITY * dt, 900)
@@ -306,10 +307,13 @@ class Toad(Enemy):
         vx = dx / flight
         vy = (dy - 0.5 * SPIT_GRAVITY * flight * flight) / flight
         ctx.projectiles.spawn("spit", x, y, vx, vy)
+        ctx.cues.append("spit")
 
-    def frame_name(self):
-        """Puffed up just before spitting (the telegraph)."""
-        return "puff" if self.timer < self.TELEGRAPH else "sit"
+    def animation(self):
+        """Puffed up just before spitting (the telegraph), else sitting."""
+        if self.timer < self.TELEGRAPH:
+            return "puff", self.TELEGRAPH - self.timer
+        return "sit", self.time
 
 
 ENEMY_KINDS = {"crawler": Crawler, "flyer": Flyer, "toad": Toad}

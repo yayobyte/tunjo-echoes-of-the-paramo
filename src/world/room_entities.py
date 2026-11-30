@@ -23,6 +23,7 @@ wall then draws itself, and its tiles are made solid again until it breaks.
 Tools / AI assistance: written with Claude Code (Claude Opus 5.5, Anthropic).
 """
 
+from src.core.animation import load_animations
 from src.core.config import TILE
 from src.entities.combat import body_rect, make_slash_sprites, overlaps, touches_spikes
 from src.entities.condor import StoneCondor
@@ -51,13 +52,19 @@ def carve_walls(room):
 
 
 def load_sprites(assets):
-    """Every entity sprite, built once for the whole run."""
+    """Every entity sprite, built once for the whole run.
+
+    The creatures are AnimationSets: the packed sheet in
+    assets/sprites/<name>/ if there is one, else the code placeholder."""
     get = assets.get
+
+    def creature(name, placeholder):
+        return get(("anim", name), lambda: load_animations(name, placeholder), "global")
     return {
-        "beetle": get("sprite_beetle", make_beetle, "global"),
-        "moth": get("sprite_moth", make_moth, "global"),
-        "toad": get("sprite_toad", make_toad, "global"),
-        "condor": get("sprite_condor", make_condor, "global"),
+        "moss_beetle": creature("moss_beetle", make_beetle),
+        "fog_moth": creature("fog_moth", make_moth),
+        "lagoon_toad": creature("lagoon_toad", make_toad),
+        "stone_condor": creature("stone_condor", make_condor),
         "condor_shadow": get("sprite_condor_shadow", lambda: make_shadow(80), "global"),
         "projectiles": get("sprite_projectiles", make_projectiles, "global"),
         "items": get("sprite_items", make_items, "global"),
@@ -87,6 +94,7 @@ class RoomEntities:
         self.projectiles = projectiles
         projectiles.clear()
         self.events = []
+        self.cues = []
         self.enemies, self.gold, self.drops = [], [], []
         self.pickups, self.altars, self.walls = [], [], []
         self.boss = None
@@ -128,7 +136,7 @@ class RoomEntities:
                               lambda w=w: make_wall(int(w.width), int(w.height), w.hits, rock))
             for w in self.walls}
         self.context = Context(self.grid, None, self.projectiles, particles,
-                               self.sprites, self.events)
+                               self.sprites, self.events, self.cues)
 
     # -- queries -------------------------------------------------------------------
 
@@ -152,6 +160,7 @@ class RoomEntities:
         """One physics step of the room (see the module docstring)."""
         self.time += dt
         self.events.clear()
+        self.cues.clear()
         self.context.player = player
         for enemy in self.enemies:
             enemy.update(dt, self.context)
@@ -190,8 +199,12 @@ class RoomEntities:
             if enemy in slash.hit or enemy.dead or not overlaps(box, enemy.rect()):
                 continue
             slash.hit.add(enemy)
+            boss, hp_before = enemy is self.boss, enemy.hp
             if enemy.hit(1, cx, self.context):
                 self._enemy_defeated(enemy)
+                self.cues.append("boss_defeated" if boss else "enemy_die")
+            elif enemy.hp < hp_before:              # a dormant statue takes no damage
+                self.cues.append("boss_hit" if boss else "enemy_hit")
             pogo = True
         for wall in self.walls:
             if wall in slash.hit or not overlaps(box, wall.rect()):
@@ -205,10 +218,14 @@ class RoomEntities:
                     self.particles.spawn("ash", wall.x + wall.width / 2, wall.y + wall.height / 2)
                 self.walls.remove(wall)
                 self.events.append(("message", "The wall crumbles"))
+                self.cues.append("wall_break")
+            else:
+                self.cues.append("wall_hit")
             pogo = True
         for p in list(self.projectiles.active):
             if p.kind != "shockwave" and overlaps(box, p.rect()):
                 self.projectiles.kill(p)
+                self.cues.append("parry")
                 pogo = True
         if slash.direction == "down":
             if not pogo and "spikes" not in slash.hit and touches_spikes(self.grid, box, 0):
@@ -262,6 +279,7 @@ class RoomEntities:
                 pile.taken = True
                 progress.gold += pile.amount
                 progress.collected.add(pile.key)
+                self.cues.append("gold")
                 for _ in range(6):
                     self.particles.spawn("glint", pile.x, pile.y - 6)
         self.gold = [g for g in self.gold if not g.taken]
@@ -269,6 +287,7 @@ class RoomEntities:
             if drop.ready() and overlaps(body, drop.rect()):
                 drop.taken = True
                 progress.gold += 1
+                self.cues.append("gold")
         for item in self.pickups:
             if item.visible(progress.bosses) and overlaps(body, item.rect()):
                 item.taken = True
@@ -278,6 +297,7 @@ class RoomEntities:
                     progress.items.add(item.kind)
                     progress.max_hp += 1
                     player.refill(progress.max_hp, progress.max_gourds)
+                self.cues.append("pickup")
                 for _ in range(14):
                     self.particles.spawn("glint", item.x, item.y - 28)
                 self.events.append(("message", MESSAGES.get(item.kind, item.kind)))

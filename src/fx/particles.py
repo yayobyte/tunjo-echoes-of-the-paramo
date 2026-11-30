@@ -12,6 +12,8 @@ Kinds (per biome, see biomes.py):
     glint    gold sparkles that twinkle, drawn additively
     feather  small pale flakes falling and swaying
     ash      grey flakes falling slowly
+    dust     brown-grey puffs kicked up by Tunjo's feet (jump, landing,
+             running); they show at once instead of fading in
 Sprites are tiny midpoint-circle discs, pre-rendered once per kind.
 
 The ambient emitter keeps about `target` particles alive inside the
@@ -37,7 +39,9 @@ KINDS = {
     "glint":   ((255, 214, 120), 1, 255, (2, 5), (-4, 4), (-8, -2), 3, True),
     "feather": ((226, 226, 220), 1, 220, (6, 11), (-10, 10), (10, 22), 14, False),
     "ash":     ((150, 150, 156), 1, 200, (6, 12), (-5, 5), (6, 14), 6, False),
+    "dust":    ((176, 164, 140), 2, 170, (0.25, 0.5), (-55, 55), (-38, -10), 0, False),
 }
+INSTANT = {"dust"}          # kinds that skip the fade-in (they're short-lived)
 
 
 def make_sprite(color, radius, alpha, additive):
@@ -137,7 +141,9 @@ class ParticlePool:
         ox, oy = offset
         for p in self.active:
             sprite = self.sprites[p.kind]
-            fade = min(1.0, p.age * 2, (p.life - p.age) * 2)   # fade in and out
+            fade_in = 1.0 if p.kind in INSTANT else p.age * 2
+            fade = min(1.0, fade_in, (p.life - p.age) * 4 if p.kind in INSTANT
+                       else (p.life - p.age) * 2)                  # fade in and out
             if fade < 0.25:
                 continue
             x, y = round(p.x - ox), round(p.y - oy)

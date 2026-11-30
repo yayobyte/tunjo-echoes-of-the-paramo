@@ -6,7 +6,7 @@ You play Tunjo, a small golden votive figure awakened at the edge of a drained s
 
 The design lives in [docs/GDD.md](docs/GDD.md).
 
-> **Status:** Phase 4 of 8 (screens and persistence). The full game loop works: splash, title, main menu, pause, map, options, controls, credits, results, name entry and the top-10 table, with a save slot written at every altar. Text, HUD and menus are drawn at full 1920×1080. Art and audio arrive in Phase 5.
+> **Status:** Phase 5 of 8 (art and audio). The full game loop works, from the splash screen to the top-10 table. Characters are drawn from sprite sheets when they exist, else from animated placeholders drawn in code. Hits have weight (hit-stop, screen shake, squash and stretch, dust), every action has a sound, and each area has its music slot with crossfades. The music tracks and the Tripo characters are still to be made. Next: the Ally X build (Phase 6).
 >
 > Decisions, fixes and what is still unverified are recorded in [docs/DEVLOG.md](docs/DEVLOG.md).
 
@@ -28,6 +28,8 @@ On the ROG Ally X (or any Linux), `./tunjo.sh` does all of this by itself: it cr
 
 **Installing in Steam:** download only `tunjo.sh` into an empty folder and add it to Steam as a non-Steam game. Its first launch clones the game into that folder, installs it and adds the library art. The steps are in [docs/STEAM_INSTALL.md](docs/STEAM_INSTALL.md).
 
+**Installing on Windows:** one PowerShell command installs Git and Python if needed, the game and a desktop shortcut; the game then updates itself on every launch. See [docs/WINDOWS_INSTALL.md](docs/WINDOWS_INSTALL.md).
+
 `pygame-ce` installs under its own name but is imported as `pygame`. Don't install classic `pygame` in the same environment.
 
 ## Folder map
@@ -36,6 +38,7 @@ On the ROG Ally X (or any Linux), `./tunjo.sh` does all of this by itself: it cr
 | --- | --- |
 | `main.py` | Entry point |
 | `tunjo.sh`, `update_screen.py`, `steam_art.py` | Steam launcher and installer, its "Updating…" screen, and the Steam library art copier |
+| `install.ps1`, `tunjo.ps1` | Windows installer (the PowerShell one-liner) and launcher |
 | `src/core/` | Game loop, fixed timestep, scene machine, input mapping, camera, asset cache, pools |
 | `src/raster/` | Hand-written graphics algorithms (Bresenham, midpoint circle, Bézier, scanline fill, noise) |
 | `src/world/` | Tiled room loader, doors, auto-tiler, procedural terrain and backgrounds |
@@ -44,12 +47,13 @@ On the ROG Ally X (or any Linux), `./tunjo.sh` does all of this by itself: it cr
 | `src/fx/` | Particles, glows, screen shake, hit-stop, fog |
 | `src/ui/` | HUD, menus, map, name entry |
 | `src/persistence/` | Save slot, high scores, settings |
+| `src/audio/` | The mixer manager (music crossfades, sound priorities), the sound bank and its synthesizer |
 | `assets/` | Sprites, audio, fonts and `CREDITS.md` |
 | `niveles/` | Rooms made in Tiled (JSON export) and the world graph |
 | `data/` | Default settings and controller bindings |
-| `tools/` | Blender sprite renderer and sheet packer |
+| `tools/` | Blender sprite renderer (`render_sprites.py`) and sheet packer (`pack_sheets.py`) |
 | `art_src/` | Source `.blend` files and the Steam library art (`steamgriddb/`); not loaded by the game |
-| `docs/` | GDD, development log (`DEVLOG.md`), Steam install guide (`STEAM_INSTALL.md`), video script, and the course's assignment documents (`course/`) |
+| `docs/` | GDD, development log (`DEVLOG.md`), Steam and Windows install guides (`STEAM_INSTALL.md`, `WINDOWS_INSTALL.md`), video script, and the course's assignment documents (`course/`) |
 
 Settings, the save slot and high scores are **not** stored here. They go to the per-user data folder:
 
@@ -136,7 +140,94 @@ While playing, press **F3** to open the overlay. Then:
 - the overlay shows a labelled marker on every Tiled object, plus health, gold, deaths, score, entity counts and pool usage.
 
 ## Sprite pipeline (Tripo → Blender → sprite sheets)
-*To be written in Phase 5.*
+
+Each character in the game is a **sprite sheet**: one PNG with every frame, plus a JSON file saying where each frame is. Until a character has one, the game draws an animated placeholder in code. When you add a sheet, the game uses it on the next launch, with no code changes. The F3 overlay's `sprites:` line shows which characters use a sheet.
+
+Two scripts do the work:
+- `tools/render_sprites.py` runs inside Blender. It films the character from the side and saves every animation frame as a PNG.
+- `tools/pack_sheets.py` runs with the game's Python. It crops and shrinks those frames, packs them into a sheet, and writes the JSON.
+
+You don't need to know Blender beyond opening a file and importing a model.
+
+### The characters and their animations
+
+| Character | Folder name | Animations the game asks for | Suggested `--height` |
+| --- | --- | --- | --- |
+| Tunjo | `tunjo` | `idle`, `run`, `jump`, `fall`, `attack_side`, `attack_up`, `attack_down`, `heal`, `hurt`, `dead` | 44 |
+| Moss Beetle | `moss_beetle` | `walk` | 22 |
+| Fog Moth | `fog_moth` | `fly`, `dive` | 28 |
+| Lagoon Toad | `lagoon_toad` | `sit`, `puff` (about to spit) | 28 |
+| Stone Condor | `stone_condor` | `perch`, `fly` (optional: `perch_p2`, `fly_p2`, `perch_free`, `fly_free`) | 72 |
+
+**Missing animations are fine.** The game shows the closest one instead:
+- `fall` → `jump` → `idle`;
+- `dive` → `fly`;
+- the three attacks → `attack` → `idle`;
+- `dead` → `hurt` → `idle`.
+
+So a Tunjo with only `idle` and `run` already works.
+
+### Step by step
+
+1. **In Tripo:**
+   1. Make the model.
+   2. Use **Rig** (auto-rig).
+   3. Add the **animation presets** you want (idle, run, jump, attack…). Choose *in place* versions when offered, so the character doesn't walk out of the frame.
+   4. Export as **GLB** (or FBX) **with the animations**.
+2. **In Blender**, once:
+   1. **File → New → General.**
+   2. Press **A** then **X** to delete the default cube, camera and light.
+   3. **File → Import → glTF 2.0** (or FBX) and pick the export.
+   4. Press **Space** to check that it moves.
+   5. **File → External Data → Pack Resources**, so the textures travel with the file.
+   6. **File → Save As** `art_src/tunjo.blend`.
+3. **List the animations.** Blender names them its own way (e.g. `Armature|Run_Loop`):
+   ```bash
+   # Mac: Blender lives in the app bundle
+   /Applications/Blender.app/Contents/MacOS/Blender -b art_src/tunjo.blend -P tools/render_sprites.py -- --list
+   # Linux: blender -b ...   (Flatpak: flatpak run org.blender.Blender -b ...)
+   ```
+4. **Render the frames.** Give each game name its Blender animation. A short name is enough when it's part of Blender's name (`run` finds `Armature|Run_Loop`). Use `game=Blender name` when they differ:
+   ```bash
+   /Applications/Blender.app/Contents/MacOS/Blender -b art_src/tunjo.blend -P tools/render_sprites.py -- \
+       --out art_src/renders/tunjo --size 256 --fps 12 \
+       --actions "idle,run,jump,fall=Falling_Idle,attack_side=Slash,hurt=Hit_Reaction"
+   ```
+   It frames the character once for all animations, so size and floor never jump between them. It also gives it the toon look: 3 flat shading bands and a dark outline. Rendering takes a few seconds per animation.
+5. **Pack the sheet:**
+   ```bash
+   .venv/bin/python tools/pack_sheets.py --in art_src/renders/tunjo --out assets/sprites/tunjo --height 44
+   ```
+6. **Play.** Run the game. The F3 overlay should say `sprites: sheets tunjo: sheet (N frames)`. The rendered frames in `art_src/renders/` are only needed to pack again; the game reads `assets/sprites/` only.
+
+Other options:
+- `render_sprites.py`: `--bands 2` (harder shading), `--outline 0` (no outline), `--no-toon` (the original materials), `--turn 180` (rotate the character).
+- `pack_sheets.py`: `--fps` (animation speed), `--once` (which animations play once instead of looping), `--facing left`.
+
+### Troubleshooting
+
+| Problem | Fix |
+| --- | --- |
+| `ERROR: no armature in this file` | The model was exported without its rig. Rig it in Tripo and export again with animations. |
+| `ERROR: no action matches 'jump'` | The message lists the real names. Use `--actions "jump=<real name>"`. |
+| The character faces left in the game | Render again with `--turn 180`, or pack with `--facing left`. |
+| You see its front or back, not its side | Render again with `--turn 90` (or `-90`). |
+| Too small or too big next to the scenery | Pack again with another `--height` (Tunjo's collision box is 40 px tall). |
+| It slides out of the frame, or is tiny in a huge frame | The animation moves the whole character (root motion). Pick Tripo's *in place* preset. |
+| Grey or black instead of colors | The textures weren't packed: in Blender, **File → External Data → Pack Resources**, save, render again. |
+| An animation is missing in the game | Check the names in the table above; a missing one falls back (see above). The terminal prints `[sprites] …` if the JSON is damaged; the game then uses the placeholder. |
+
+## Music and sound
+
+- **Music** is chosen per room by its Tiled `music` property. The game looks for `assets/audio/music/<name>.ogg` (or `.wav`, `.mp3`, `.flac`). The names used now:
+  - `menu` (title and menus);
+  - `exploration` (the lagoon, the slopes, the ridge, the chasm);
+  - `caves`, `altar`, `boss`, `temple`.
+
+  Changing area crossfades over 1.6 s. A missing track is just silence. Each track is held decoded in memory (about 10 MB per minute), so **loops of 1–2 minutes** are best.
+- **Sound effects** are made in code by a small synthesizer, so there are no files to ship. To replace one, put a file with its name in `assets/audio/sfx/` (e.g. `jump.wav`). The names are in [src/audio/sfx.py](src/audio/sfx.py).
+- List every added file and its license in [assets/CREDITS.md](assets/CREDITS.md).
+- Volumes are in **Options**. Without an audio device the game runs muted.
 
 ## Building for the ROG Ally X (Bazzite / Steam)
 For now the game runs from source through `tunjo.sh`; see [docs/STEAM_INSTALL.md](docs/STEAM_INSTALL.md). The packaged build is *to be written in Phase 6.*

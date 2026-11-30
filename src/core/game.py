@@ -30,6 +30,10 @@ Screens: the active scene sets `next_scene` to switch screens (title, menus,
 play, pause, map, results...) and `quit_requested` to close the game. Esc /
 Start are handled by the scenes (pause, back), not here.
 
+Audio: every frame the AudioManager (src/audio/mixer.py) is told which
+music the active scene wants (its `music` attribute; None keeps the
+current track), and crossfades when that changes.
+
 Tools / AI assistance: written with Claude Code (Claude Opus 5.5, Anthropic).
 """
 
@@ -48,6 +52,7 @@ os.environ.setdefault("SDL_RENDER_SCALE_QUALITY", "linear")
 
 import pygame  # noqa: E402
 
+from src.audio.mixer import pre_init
 from src.core.assets import AssetCache
 from src.core.config import (BINDINGS_FILE, FPS_CAP, GAME_TITLE, INTERNAL_H,
                              INTERNAL_W, MAX_FRAME_TIME, STEP, UI_H, UI_W)
@@ -79,6 +84,7 @@ class Game:
 
     def __init__(self, windowed):
         """Open the window (fullscreen unless windowed) and the input."""
+        pre_init()                         # the mixer format, before pygame.init()
         pygame.init()
         flags = pygame.SCALED | (0 if windowed else pygame.FULLSCREEN)
         self.window = pygame.display.set_mode((UI_W, UI_H), flags, vsync=1)
@@ -95,6 +101,7 @@ class Game:
         self.input = InputMapper(BINDINGS_FILE)
         self.debug = DebugOverlay()
         self.assets = AssetCache()
+        self.audio = None                  # AudioManager, set by main.py
         self.scene = None
         self.running = True
         self.frame_dt = 0.0
@@ -108,6 +115,8 @@ class Game:
                 self.frame_dt = min(self.clock.tick(FPS_CAP) / 1000.0, MAX_FRAME_TIME)
                 self.process_events()
                 self.scene.frame_update(self.input, self.frame_dt)
+                if self.audio:
+                    self.audio.update(self.scene.music)
 
                 accumulator += self.frame_dt
                 while accumulator >= STEP:
@@ -163,4 +172,5 @@ class Game:
     def debug_lines(self):
         """All overlay lines: timing, the scene's state, raw input."""
         lines = [f"fps={self.clock.get_fps():5.1f} frame={self.frame_dt * 1000:4.1f} ms"]
-        return lines + self.scene.debug_lines() + self.input.describe()
+        audio = [self.audio.describe()] if self.audio else []
+        return lines + self.scene.debug_lines() + audio + self.input.describe()

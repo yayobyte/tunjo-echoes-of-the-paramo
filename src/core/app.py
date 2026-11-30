@@ -3,6 +3,7 @@ App: the services every screen needs, gathered in one place and passed to
 each scene, so scenes don't reach for globals.
 
     game      the loop (fullscreen switch)
+    audio     AudioManager (sound effects and music)
     debug     F3 overlay          assets    AssetCache
     input     InputMapper         world     the validated world graph
     settings  Settings            saves     the save slot
@@ -33,6 +34,11 @@ class App:
     def debug(self):
         """The F3 overlay."""
         return self.game.debug
+
+    @property
+    def audio(self):
+        """The AudioManager."""
+        return self.game.audio
 
     @property
     def assets(self):

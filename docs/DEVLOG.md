@@ -17,6 +17,7 @@ Decisions, changes and fixes, phase by phase, plus what has and hasn't been veri
 | Art | Characters: Tripo AI 3D → Blender → sprite sheets (Phase 5); code-drawn placeholders until then. Scenery: generated in code from Tiled collision layers |
 | Music | Tracks generated with Artlist AI (the author's membership), credited in `assets/CREDITS.md`. Not Artlist's stock catalog. SFX from jsfxr / CC0 |
 | Target hardware | ROG Ally X with Bazzite, through Steam as a non-Steam game. A goal, not a course requirement. Development on macOS |
+| Windows | For the teacher: it must install and run right away from one PowerShell command. Ease beats features (no Steam art on Windows; decided by the author) |
 | Resolution | World at 960×540, doubled. UI at full 1920×1080 (decided after Phase 4; see below) |
 | Build process | Phase by phase (build prompt §7), stopping after each. The author commits and pushes |
 | Repository | Moved from `utp-computacion-grafica/unidad-6/game` to its own public repo, **github.com/yayobyte/tunjo-echoes-of-the-paramo** (`main`), with its git history. The launch log (it held a home path) is excluded from the new history. Course documents are in `docs/course/`. The course repo copy is frozen |
@@ -173,6 +174,64 @@ Reported by the author: the title showed SPACE instead of the A button, and the 
   - The commit `dda6306 fixed controller` sets that same hint by default in `src/core/input.py` and logs `[game] pads: ...`. It doesn't change anything under Steam. It does make Steam's desktop virtual pad visible when the game is started from a terminal on Bazzite. Verified headless: 0 pads without it, "Steam Virtual Gamepad (controller)" with it. The `pads:` log line is what showed the cause.
 - **Art (no code change):** the log shows the 4 files were copied for the current shortcut id (`3972698610`), and Steam restarted at 23:37 after the copy at 23:36. Confirmed by the author: the art appears after a Steam restart. Each time the shortcut was removed and re-added, Steam gave it a new id, so `grid/` also holds copies for three old ids (`3601799338`, `3481095150`, `4201112426`). Those are harmless but unused.
 
+### Phase 5: art and audio
+- **Animation system** (`src/core/animation.py`):
+  - every creature is an `AnimationSet`: named animations with per-frame durations and loop or play-once;
+  - the set comes from `assets/sprites/<name>/<name>.json` (format `tunjo-sheet/1`) when it exists, else from the code-drawn placeholder. A damaged file falls back with a terminal message. Swapping in real art needs no code change (checked, see below);
+  - mirrored and white hit-flash frames are built once at load;
+  - missing animations fall back by name (`fall` → `jump` → `idle`, `dive` → `fly`…);
+  - names: `tunjo`, `moss_beetle`, `fog_moth`, `lagoon_toad`, `stone_condor`.
+- **Placeholders:**
+  - Tunjo is now an animated golden figure (`tunjo_art.py`): idle, run, jump, fall, heal, hurt, dead and three attacks, drawn with the raster algorithms (limbs are scanline-filled quads);
+  - the enemy and condor drawings are unchanged, wrapped as AnimationSets.
+- **Tools** (both run on this Mac with Blender 5.3):
+  - `tools/render_sprites.py` (Blender): finds the armature and actions, frames one ortho side camera on the union of all actions' deformed bounds, applies the toon look (Shader to RGB → constant ramp bands × base color, plus a Solidify inverted-hull outline), renders with EEVEE on a transparent background, and writes `meta.json` with the feet anchor;
+  - `tools/pack_sheets.py`: crops to the union of opaque pixels, scales to `--height`, packs one row per animation and writes the JSON (durations, loop flags, anchor, default hitbox);
+  - the README walks a Blender beginner through it, with a troubleshooting table.
+- **Game feel** (`src/world/feedback.py`): Tunjo, the enemies, the room and the scene report cue names; one table maps each to a sound, shake trauma and hit-stop.
+  - **Hit-stop:** freezes the world for 30–90 ms on hits, 250 ms when the condor falls.
+  - **Screen shake** (`src/fx/shake.py`): trauma², sampled from the hand-written value noise, kept inside the room. The Options setting turns it off.
+  - **Squash and stretch:** 4 fixed levels each way, each scaled frame built once.
+  - **White flash** on Tunjo when hurt.
+  - **Dust** (a new particle kind) on jumps, landings (more when harder) and while running.
+- **Audio** (`src/audio/`):
+  - `AudioManager` is the only code that touches `pygame.mixer`;
+  - 16 reserved channels: outcome sounds on channel 0 (they silence the rest), Tunjo's on 1, 12 shared channels where action sounds may take over detail sounds, and 2 for music;
+  - limits: at most 2 copies of one sound, 40 ms between restarts;
+  - volumes from Options apply at once;
+  - with no device it runs muted;
+  - 27 placeholder SFX are synthesized at start-up by a jsfxr-style synth (`synth.py`, no files, no numpy), each replaceable by a file of the same name in `assets/audio/sfx/`;
+  - menus tick on move, select and back.
+- **Decision: music crossfade.** The course guide (ch. 9) streams one track with `mixer.music` and switches without a fade; the build spec asks for a crossfade. `mixer.music` can't overlap two tracks, so music plays as `Sound`s on two reserved channels: one fades in while the other fades out over 1.6 s.
+  - The cost is memory: about 10.6 MB per minute of music, at most 2 tracks held. The F3 overlay shows it.
+  - Tracks: `assets/audio/music/<room music>.ogg`; missing = silence.
+- **Fixes found while verifying:**
+  - `AnimationSet.resolve()` failed the second time a name was asked for (an unbound variable on the cached path).
+  - Cues from the room were lost: `hurt` and `pogo` happen inside the room's update, after I had copied Tunjo's events. They are now collected after it.
+  - Screen shake was too subtle (max 4 px in a sample): `MAX_OFFSET` raised from 7 to 10 px.
+  - The F3 `sprites:` line ran off the screen: shortened.
+  - `render_sprites.py`: reading `Material.use_nodes` triggers a Blender 5 deprecation warning; it's now set only when a material has no node tree.
+- **Verified headless** (scratch folder, scripted steps):
+  - cues and sounds: jump, land, slash; hit → kill with hit-stop 45 ms and shake; gold drops; hurt (flash 80 ms, hit-stop 90 ms); death; the condor's cry, 3 volleys and a slam in phase 2, `boss_hit` ×N then `boss_defeated`;
+  - music: menu → exploration on New Game; a crossfade exploration → caves held 2 tracks, then 1 after the fade; music volume applied at once;
+  - the menus through the real loop (main menu → Options → master volume +2 → back): ticks played, effects volume changed at once, `settings.json` saved;
+  - shake off in Options → no offset;
+  - `main.py` normal start, `--room --debug`, and with no audio device (logs `muted`, runs);
+  - the pipeline end to end on a test character (a rigged box figure with 2 actions, built in Blender): `--list`, a wrong action name gives the listed names, 24 frames rendered at 128 px in about 12 s, packed to 30×44, loaded by a copy of the game as Tunjo with no code change; a damaged JSON fell back to the placeholder.
+- **Measured on the Mac:** SFX synthesis 221–235 ms at start-up; frame cost 2.9–3.3 ms in every room (Phase 4: about 3.5 ms in the busiest).
+
+### Windows installer (after Phase 5)
+- **Goal (the author's request):** a PowerShell one-liner that installs the game on Windows.
+- **`install.ps1`** (run as `irm …/install.ps1 | iex`):
+  - installs Git (`Git.Git`) and Python 3.13 (`Python.Python.3.13`, user scope) with winget only if missing, skipping the Microsoft Store `python` alias;
+  - clones into `%LOCALAPPDATA%\Programs\Tunjo`, builds `.venv`, installs `requirements.txt` and writes the same stamp `tunjo.sh` uses;
+  - makes Start menu and desktop shortcuts with an icon (the Steam PNG wrapped in an `.ico`);
+  - run again, it updates and repairs. It never calls `exit`, because it runs inside the user's PowerShell.
+- **`tunjo.ps1`:** the Windows twin of `tunjo.sh`. Update with a 30 s cap, packages when `requirements.txt` changes, the update screen, then the game. Output goes to `%LOCALAPPDATA%\Tunjo\launch.log`, and a message box appears on a crash (the console is hidden).
+- **Both files are ASCII-only and Windows PowerShell 5.1 syntax:** 5.1 reads files without a byte-order mark as ANSI.
+- **Not verified:** these haven't run anywhere. There's no Windows here, and downloading a portable PowerShell to parse-check them was blocked by the session's safety check, so they were only reviewed by reading. The author runs them first on Windows.
+- **Not needed:** Steam library art on Windows. The author decided the Windows install is for the teacher, so it only has to install and run right away.
+
 ---
 
 ## Not verified yet (needs a person, a real screen or the Ally)
@@ -184,15 +243,13 @@ Reported by the author: the title showed SPACE instead of the A button, and the 
 - The update screen's visibility in Steam Game Mode. The log shows its window opening; the author hasn't yet confirmed seeing it.
 - Frame cost on the Ally X.
 - The Steam install on the Ally: that the real `shortcuts.vdf` matches the format and paths tested, and how long the black first launch lasts in Game Mode.
+- **Phase 5, by ear and eye:** how the synthesized sounds and their mix sound (nobody has listened to them); whether hit-stop, shake, squash and dust feel right on a real screen; the new Tunjo placeholder's look in motion.
+- Audio on the Ally under Steam (the mixer opening, latency, the start-up cost of the synth on its CPU).
+- Music with real tracks: decoding time when changing area, and memory with long tracks (only short test tones were used).
+- The sprite pipeline with a real Tripo export (only a hand-built test figure was rendered), and on Blender 4.x.
 
 ## Next
-- **Phase 5: art and audio:**
-  - Blender `render_sprites.py` and `pack_sheets.py`;
-  - an animation system driven by the sheet JSON, keeping the placeholders as fallback;
-  - juice: hit-stop, screen shake (respecting the Options setting), squash and stretch, dust;
-  - music and SFX through the mixer, using the saved volumes;
-  - `assets/CREDITS.md`;
-  - the font choice: a pixel font for the UI was discussed.
+- **Assets from the author** (the code is ready for them): the Artlist music tracks (`menu`, `exploration`, `caves`, `altar`, `boss`, `temple`) and the Tripo characters through the pipeline. Still open: the font choice (a pixel font for the UI was discussed).
 - **Phase 6:** Ally X build (PyInstaller in a distrobox, Steam Input checklist).
 - **Phase 7:** delivery (final GDD, video script, rubric mapping).
 

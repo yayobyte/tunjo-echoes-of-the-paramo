@@ -19,6 +19,7 @@ class Scene:
     next_scene = None
     quit_requested = False
     uses_world_layer = True      # False: the screen is UI only (menus, title)
+    music = None                 # track name to play; None keeps the current one
 
     def handle_event(self, event, inp):
         """One pygame event (after the InputMapper has seen it)."""

@@ -30,6 +30,10 @@ LOW = 530 that's 427 px, so the condor's body passes just above the floor
 Phase 2 starts at half health: brighter cracks, shorter waits, faster
 swoops, five feathers, and the slam is added to the attack pool.
 
+Animations: "perch" / "fly", with "_p2" (phase 2) and "_free" (freed)
+variants; a sheet without the variants falls back to the plain ones.
+Cues for sound and feel: "condor_cry" (the intro), "volley", "slam".
+
 Tools / AI assistance: written with Claude Code (Claude Opus 5.5, Anthropic).
 """
 
@@ -65,7 +69,7 @@ class StoneCondor(Enemy):
 
     max_hp = 20
     gold = 0
-    sprite_key = "condor"
+    sprite_key = "stone_condor"
     W, H = 64, 46
 
     def __init__(self, key, x, y, grid):
@@ -159,6 +163,7 @@ class StoneCondor(Enemy):
         if state == "dormant":
             if abs(px - self.x) < 560 and ctx.player.body.on_ground:
                 self.go("intro", 1.2)
+                ctx.cues.append("condor_cry")
         elif state == "intro":
             self.x = self.perches[self.perch][0] + sin(self.time * 50) * 1.5
             if self.timer <= 0:
@@ -217,6 +222,7 @@ class StoneCondor(Enemy):
                                               floor - 9, direction * 300, 0)
                     for _ in range(8):
                         ctx.particles.spawn("ash", self.x, floor - 4)
+                    ctx.cues.append("slam")
                     self.go("stunned", 1.0)
         elif state == "stunned":
             if self.timer <= 0:
@@ -272,6 +278,7 @@ class StoneCondor(Enemy):
         for k in range(count):
             a = base + radians(spread * (k - (count - 1) / 2))
             ctx.projectiles.spawn("feather", x, y, cos(a) * speed, sin(a) * speed)
+        ctx.cues.append("volley")
 
     # -- drawing -------------------------------------------------------------------
 
@@ -290,8 +297,7 @@ class StoneCondor(Enemy):
         x, y, w, h = self.render_rect(alpha)
         flying = self.state in ("rise", "swoop", "track", "slam", "return", "freed") or (
             self.state == "land" and self.timer > 0.15)
-        variant = "free" if self.state == "freed" else ("p2" if self.phase == 2 else "p1")
-        name = f"{'fly' if flying else 'perch'}_{variant}"
-        sprite = self.frame(name, sprites)
-        surface.blit(sprite, (round(x + w / 2 - sprite.get_width() / 2 - offset[0]),
-                              round(y + h + 10 - sprite.get_height() - offset[1])))
+        variant = "_free" if self.state == "freed" else ("_p2" if self.phase == 2 else "")
+        name = ("fly" if flying else "perch") + variant
+        sprites[self.sprite_key].draw(surface, name, self.time, self.facing,
+                                      (x + w / 2, y + h), offset, flash=self.flash > 0)
