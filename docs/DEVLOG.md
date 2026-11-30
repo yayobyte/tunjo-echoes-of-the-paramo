@@ -468,6 +468,77 @@ After the closer camera, the author found Tunjo "pixeled".
 
 ---
 
+## Art and audio upgrade, Phase C: music
+
+**What happened:**
+- `exploration` was generated first as a test and approved by the author.
+- Then the other five tracks and three stingers were made.
+- **Credits:** 2,250 of the 2,250 estimated (Artlist balance 15,820 → 13,570).
+- **Sources:** the generated MP3s (about 192 kbps) are in `art_src/music/`. All were saved in the author's Artlist folder "Tunjo music".
+
+**The tracks:**
+- **Model:** Lyria 3 Pro, instrumental, prompts as in the bible.
+- **Despite "no fade" in every prompt,** the tracks came with soft intros and fade-outs.
+- **`caves` came back at 120 s** (60 s was asked for).
+
+**New tool: `tools/make_loop.py`** (standard library plus `ffmpeg`, and `oggenc` for `.ogg`). It:
+- finds the beat by autocorrelating the onset envelope, taking the highest peak between 0.45 and 1.5 s; plain autocorrelation had picked eighth notes;
+- cuts a whole number of bars past the intro and before the fade;
+- nudges the end ±60 ms to match the envelope before the start;
+- cross-fades the seam (0.5 s, equal-power);
+- levels the loop to −18 LUFS, with the gain capped so the peak stays at or below −1.5 dBFS.
+
+| Track | Loop | Beat | Size |
+| --- | --- | --- | --- |
+| `menu` | 46.0 s | 120 BPM | 1.0 MB |
+| `exploration` | 74.5 s | 90 BPM (found as 45) | 1.6 MB |
+| `caves` | 111.8 s | | 2.7 MB |
+| `altar` | 48.7 s | | 1.0 MB |
+| `boss` | 81.0 s | 133 BPM, confirmed by the 0.90, 1.35 and 1.80 s peaks | 2.1 MB |
+| `temple` | 48.0 s | | 1.1 MB |
+
+9.0 MB in total.
+
+**The seam, measured with the game's own decoder** (`pygame.mixer.Sound`), as the jump between the file's last and first samples:
+- **ffmpeg's built-in Vorbis encoder (the only one in this ffmpeg)** damaged the last block: jumps of 1,700–5,200, a click. The WAV and FLAC of the same graph wrapped with a jump of 93.
+- **`alimiter`** first delayed the audio by its look-ahead; with `latency=1` it tapered the end instead. It was removed: every gain is negative, so the peak cap is enough.
+- **Opus** came out 0.06 s short: the game's decoder ignores its pre-skip.
+- **FLAC** was seamless but 62 MB.
+- **Fix:** with the author's go-ahead, `vorbis-tools` was installed (Homebrew), and loops are encoded by `oggenc -q 7` from a WAV.
+- **Result:** every wrap jump is 4–392, against median sample steps of 109–197. That's about −38 dBFS at most, no click.
+
+**Stingers:**
+- The clips weren't short hits but steady 20–30 s pieces.
+- `--stinger` keeps the opening up to the quietest 100 ms near the target length and fades out the last 1.2 s, at −16 LUFS: `pickup` 4.1 s, `boss_defeated` 4.8 s, `finish` 4.5 s, in `assets/audio/sfx/`.
+- They replace the synthesized sounds of the same names (3 files plus 24 synthesized).
+
+**Ducking (`src/audio/mixer.py`):**
+- an effect longer than 1.5 s (the stingers) lowers the music to 35 % while it plays, easing at 3 per second;
+- SDL's fade-in drives the channel volume itself, so the music volume is only set after the crossfade ends, and is then corrected each frame if it differs;
+- measured in real time:
+  - over steady music, 0.56 → 0.20 within 0.5 s, back after the stinger;
+  - over a crossfade, the fade-in finishes and then the music ducks.
+
+**Verified headless:**
+- every track loads in the game: switching takes 55–149 ms, during a room's fade;
+- memory peaks at 32.9 MB, while `caves` and `exploration` crossfade;
+- the menu music is found at start-up;
+- the splash → title flow runs.
+
+**Not verified** (it needs ears):
+- whether the tracks sound Andean and fit their rooms;
+- the seams by ear (clips in the scratch folder);
+- the temple loop's step from fuller to quieter at each repeat;
+- the boss loop's jump from the climax back to the start;
+- the stinger cuts and the ducking depth;
+- the load time on the Ally.
+
+**Caveats:**
+- `pickup` plays on Tunjo's own channel, so a `hurt` or `heal` right after it cuts the stinger short.
+- The `boss` music keeps playing after the condor is freed. That was already true before; the room's track doesn't change.
+
+---
+
 ## Not verified yet (needs a person, a real screen or the Ally)
 - The menus driven with the Ally's controller. They use the same actions confirmed on the Ally, but haven't been tried there.
 - The Fullscreen toggle in Options, on the Ally.

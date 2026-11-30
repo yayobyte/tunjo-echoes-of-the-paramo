@@ -347,11 +347,19 @@ Andean-inspired instrumentation, mostly quiet and atmospheric: **quena** (flute)
 
   Each room names its track in Tiled. When the area changes, the tracks **crossfade over 1.6 s**. Each track is held fully decoded in memory to allow the overlap, about 10 MB per minute, at most two at once.
 - **Sources:** original tracks generated with **Artlist's AI music generator** (existing membership). Its terms allow AI-generated output to be used commercially on standard plans, as part of a larger project like this game. Tracks from Artlist's **stock catalog** are not used: their license requires an Enterprise plan for games. Every track is credited in `assets/CREDITS.md`.
-- **Current state:** the music system is complete, but the tracks are not generated yet, so the game is silent where music would play. A track is added by saving it as `assets/audio/music/<name>.ogg`.
+- **Current state:** all six tracks are in (Lyria 3 Pro, instrumental, from the briefs in `docs/ART_AUDIO_BIBLE.md`). `tools/make_loop.py` turns each generated track into a seamless loop:
+  - it finds the beat from the onset envelope's autocorrelation;
+  - it cuts a whole number of bars from the middle, past the intro and before the fade-out;
+  - it cross-fades the seam with equal-power curves;
+  - it levels the loop to −18 LUFS and encodes OGG Vorbis.
+
+  The loops are 46–112 s long, 9 MB in all; at most two are held decoded (up to about 33 MB during a crossfade). A track is replaced by saving it as `assets/audio/music/<name>.ogg`.
 - The game is fully playable with the sound off: every audio cue has a visual cue too.
 
 ### 6.4 Sound ambience
 - **Sound effects are synthesized in code at start-up** (`src/audio/synth.py`), like the jsfxr tool. Each of the 27 sounds is a short recipe: waveform, pitch slide, vibrato, arpeggio and volume envelope. That means no audio files, and a small algorithm of its own. Any sound can be replaced by a recorded file of the same name.
+  - Three are: `pickup`, `boss_defeated` and `finish` are short musical **stingers** (4–5 s, cut from Artlist clips at a quiet moment and faded).
+  - While an effect longer than 1.5 s plays, the music is **ducked** to 35 % and eased back afterwards, so the stinger and the track don't clash.
   - **Tunjo:** jump, double jump, land, slash, pogo, hurt, heal, death.
   - **Combat:** hit, enemy defeated, boss hit, boss defeated, wall hit and break, parry (slashing a projectile).
   - **Enemies:** the toad's spit, the condor's cry, feather volley and slam.

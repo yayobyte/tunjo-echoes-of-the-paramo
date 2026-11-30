@@ -9,16 +9,17 @@ Every external asset used by the game is listed here, with its author, source an
 | Scenery, parallax, fog, glows, particles | Graphics | This project | Generated in code with the hand-written algorithms in `src/raster/` | Part of this project |
 | Tunjo (`assets/sprites/tunjo/`) | Sprite sheet | Cristian (Yayo) Gutierrez | 3D model, rig (Mixamo skeleton) and animations made in **Tripo AI** (from a concept image generated in Tripo; Tripo's animation presets and AI animation); rendered and packed with `tools/render_sprites.py` and `tools/pack_sheets.py`. Source: `art_src/trippo/*.glb`, `art_src/tunjo.blend` | The author's Tripo AI membership |
 | Enemy and Stone Condor placeholders (and Tunjo's fallback) | Sprites | This project | Drawn in code (`src/entities/sprites.py`, `src/entities/tunjo_art.py`) | Part of this project |
-| Every sound effect | SFX | This project | Synthesized at start-up from the recipes in `src/audio/sfx.py` (jsfxr-style, `src/audio/synth.py`) | Part of this project |
+| Every other sound effect (24) | SFX | This project | Synthesized at start-up from the recipes in `src/audio/sfx.py` (jsfxr-style, `src/audio/synth.py`) | Part of this project |
 | Title painting, title logo | Images | Cristian (Yayo) Gutierrez | Artlist AI image generation | The author's Artlist membership |
 | Steam library art (`art_src/steamgriddb/`) | Images | Cristian (Yayo) Gutierrez | Artlist AI image generation | The author's Artlist membership |
+| Music: `menu`, `exploration`, `caves`, `altar`, `boss`, `temple` (`assets/audio/music/*.ogg`) | Music | Cristian (Yayo) Gutierrez | Generated with **Artlist AI music (Lyria 3 Pro, instrumental)**, from the briefs in `docs/ART_AUDIO_BIBLE.md`; cut into seamless loops and leveled with `tools/make_loop.py`. Sources: `art_src/music/*.mp3` | The author's Artlist membership (AI-generated output, not the stock catalog) |
+| Stingers: `pickup`, `boss_defeated`, `finish` (`assets/audio/sfx/*.ogg`) | SFX | Cristian (Yayo) Gutierrez | Generated with **Artlist AI music (Lyria 3)**, 30 s clips cut to 4–5 s with `tools/make_loop.py --stinger`. Sources: `art_src/music/stinger_*.mp3` | The author's Artlist membership (AI-generated output) |
 | UI text | Font | GNU FreeFont (FreeSansBold) | pygame-ce's built-in default font | GPL with the font exception, bundled with pygame-ce |
 
 ## Planned (not in the game yet)
 
 | Asset | Type | Plan | Where it goes |
 | --- | --- | --- | --- |
-| Music: `menu`, `exploration`, `caves`, `altar`, `boss`, `temple` | Music | Generated with Artlist AI (the author's membership); not Artlist's stock catalog | `assets/audio/music/<name>.ogg` |
 | Moss Beetle, Fog Moth, Lagoon Toad, Stone Condor | Sprites | Tripo AI model + rig + animations, rendered with `tools/render_sprites.py` (Tunjo is done) | `assets/sprites/<name>/` |
 | Recorded sound effects (optional) | SFX | jsfxr or CC0 libraries, replacing synthesized ones by name | `assets/audio/sfx/<name>.wav` |
 | A UI font (optional) | Font | A pixel font from Google Fonts was discussed | `assets/fonts/` (SIL OFL 1.1) |

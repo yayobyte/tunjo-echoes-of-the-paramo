@@ -34,6 +34,12 @@ Tracks are found by name in assets/audio/music/ (<name>.ogg, .wav, .mp3 or
 Volumes: effective = master/10 x (music or SFX)/10, from the Options
 screen, applied at once.
 
+Ducking: a sound longer than DUCK_MIN seconds (the musical stingers in
+assets/audio/sfx/: an ability gained, the condor freed, the end) would
+clash with the music, so while one plays the music is lowered to
+DUCK_LEVEL of its volume. The level eases down and back up at DUCK_SPEED
+per second (no step), updated once per frame in update().
+
 Works muted: if there is no audio device, the mixer doesn't start and
 every method does nothing (the F3 overlay says why). The game never
 depends on a sound having played.
@@ -63,6 +69,9 @@ MUSIC_CHANNELS = (14, 15)
 CROSSFADE = 1.6          # s
 MAX_COPIES = 2
 MIN_GAP = 0.04           # s
+DUCK_MIN = 1.5           # s: effects longer than this lower the music while they play
+DUCK_LEVEL = 0.35        # music volume factor while ducked
+DUCK_SPEED = 3.0         # volume factor change per second (0.35 <-> 1 in about 0.2 s)
 
 
 def pre_init():
@@ -96,6 +105,11 @@ class AudioManager:
         self.tracks = [None, None]           # (name, Sound) per music channel
         self.missing = set()                 # music names with no file (warned once)
         self.music_volume = self.sfx_volume = 0.0
+        self.long_sounds = set()             # effect names that duck the music
+        self.duck = 1.0                      # current music volume factor
+        self.duck_until = 0.0                # perf_counter time the ducking ends
+        self.last_update = time.perf_counter()
+        self.fade_until = 0.0                # perf_counter time the crossfade ends
         try:
             if pygame.mixer.get_init() is None:
                 pygame.mixer.init()
@@ -116,6 +130,8 @@ class AudioManager:
                 sound = self._load_effect(name, voices)
                 if sound is not None:
                     self.sounds[name] = (priority, sound)
+                    if sound.get_length() > DUCK_MIN:
+                        self.long_sounds.add(name)
             self.build_ms = (time.perf_counter() - started) * 1000
         self.apply_settings(settings)
 
@@ -143,7 +159,8 @@ class AudioManager:
         self.sfx_volume = master * settings.sfx_volume / VOLUME_STEPS
         self.music_volume = master * settings.music_volume / VOLUME_STEPS
         if self.enabled:
-            self.channels[MUSIC_CHANNELS[self.music_slot]].set_volume(self.music_volume)
+            self.channels[MUSIC_CHANNELS[self.music_slot]].set_volume(
+                self.music_volume * self.duck)
 
     # -- sound effects -----------------------------------------------------------
 
@@ -163,6 +180,8 @@ class AudioManager:
         channel.play(sound)
         self.playing[index] = name
         self.last_start[name] = now
+        if name in self.long_sounds:             # a stinger: lower the music meanwhile
+            self.duck_until = max(self.duck_until, now + sound.get_length())
 
     def _pick_channel(self, name, priority):
         """The channel index for a new sound, or None to skip it."""
@@ -189,9 +208,24 @@ class AudioManager:
 
     def update(self, music=None):
         """Once per frame: switch music if the screen asks for another track,
-        and drop the old track once its fade-out has ended."""
+        ease the ducking, and drop the old track once its fade-out has ended."""
         if not self.enabled:
             return
+        now = time.perf_counter()
+        dt, self.last_update = now - self.last_update, now
+        target = DUCK_LEVEL if now < self.duck_until else 1.0
+        if self.duck != target:
+            step = DUCK_SPEED * dt
+            self.duck = (max(target, self.duck - step) if self.duck > target
+                         else min(target, self.duck + step))
+        # SDL's fade-in drives the channel volume itself, so the music volume
+        # is only set once the crossfade has ended; from then on it follows
+        # the ducking (and corrects a fade that ended at the undocked level).
+        if now >= self.fade_until:
+            channel = self.channels[MUSIC_CHANNELS[self.music_slot]]
+            wanted = self.music_volume * self.duck
+            if abs(channel.get_volume() - wanted) > 0.01:
+                channel.set_volume(wanted)
         if music is not None and music != self.music_name:
             self.set_music(music)
         old = 1 - self.music_slot
@@ -202,6 +236,7 @@ class AudioManager:
         """Crossfade to the track called name (silence if it has no file)."""
         self.music_name = name
         fade_ms = int(CROSSFADE * 1000)
+        self.fade_until = time.perf_counter() + CROSSFADE
         old = self.music_slot
         new = 1 - old
         self.channels[MUSIC_CHANNELS[old]].fadeout(fade_ms)
@@ -225,7 +260,7 @@ class AudioManager:
         self.tracks[new] = reuse
         channel = self.channels[MUSIC_CHANNELS[new]]
         channel.stop()
-        channel.set_volume(self.music_volume)    # the fade-in rises to this volume
+        channel.set_volume(self.music_volume * self.duck)    # the fade-in rises to this
         channel.play(reuse[1], loops=-1, fade_ms=fade_ms)
 
     # -- overlay -----------------------------------------------------------------------
@@ -241,6 +276,7 @@ class AudioManager:
         current = self.tracks[self.music_slot]
         music = (f"{self.music_name}" if current else
                  f"{self.music_name} (no file)" if self.music_name else "none")
-        return (f"audio: music={music} [{len(held)} held, {mb:.1f} MB]  "
+        duck = f" ducked {self.duck:.2f}" if self.duck < 1 else ""
+        return (f"audio: music={music}{duck} [{len(held)} held, {mb:.1f} MB]  "
                 f"sfx {busy}/{MUSIC_CHANNELS[0]} busy, {self.files} files + "
                 f"{self.synthesized} synth ({self.build_ms:.0f} ms)")
