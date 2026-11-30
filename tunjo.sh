@@ -10,6 +10,9 @@
 #      launches the version already on disk.
 #   2. Installs the game's Python dependencies, but only when
 #      requirements.txt changed since the last install (keeps startup fast).
+# While it works, update_screen.py shows an "Updating..." window with a
+# spinner and the current step (in Game Mode the terminal is invisible).
+# The script writes each step to a status file the window reads.
 # Set TUNJO_NO_UPDATE=1 to skip both steps.
 
 GAME_DIR="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
@@ -21,25 +24,44 @@ STAMP="$VENV/.tunjo-requirements.sha256"
 cd "$GAME_DIR" || exit 1
 
 if [ -z "$TUNJO_NO_UPDATE" ]; then
+    # The update screen. If it can't start, the update still runs.
+    STATUS="$(mktemp "${TMPDIR:-/tmp}/tunjo-update.XXXXXX")"
+    "$PYTHON" "$GAME_DIR/update_screen.py" "$STATUS" "$@" &
+    SCREEN_PID=$!
+    # say <status|done> <message>: to the terminal and to the screen
+    say() { echo "[tunjo] $2"; echo "$1|$2" >> "$STATUS"; }
+
     # 1. Latest code from GitHub
+    say status "Checking GitHub for the latest version..."
+    BEFORE="$(git -C "$GAME_DIR" rev-parse --short HEAD 2>/dev/null)"
     if timeout 30 git -C "$GAME_DIR" pull --ff-only --quiet; then
-        echo "[tunjo] Code is up to date."
+        AFTER="$(git -C "$GAME_DIR" rev-parse --short HEAD 2>/dev/null)"
+        if [ "$BEFORE" != "$AFTER" ]; then
+            RESULT="Updated to the latest version ($AFTER)."
+        else
+            RESULT="Already up to date."
+        fi
     else
-        echo "[tunjo] Could not update from GitHub; launching the local version."
+        RESULT="Could not reach GitHub. Playing the version on this device."
     fi
 
     # 2. New dependencies (only when requirements.txt changed)
     if [ -f "$REQS" ]; then
         CURRENT="$(sha256sum "$REQS" | cut -d' ' -f1)"
         if [ "$CURRENT" != "$(cat "$STAMP" 2>/dev/null)" ]; then
-            echo "[tunjo] Installing Python dependencies..."
+            say status "Installing Python dependencies..."
             if "$PYTHON" -m pip install --quiet --disable-pip-version-check -r "$REQS"; then
                 echo "$CURRENT" > "$STAMP"
             else
-                echo "[tunjo] Dependency install failed; will retry next launch."
+                RESULT="$RESULT Dependency install failed; will retry next launch."
             fi
         fi
     fi
+
+    # Final message; wait for the screen to close before the game opens.
+    say done "$RESULT"
+    wait "$SCREEN_PID" 2>/dev/null
+    rm -f "$STATUS"
 
     # Re-run the (possibly updated) launcher once, without updating again
     export TUNJO_NO_UPDATE=1

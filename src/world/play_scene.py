@@ -221,6 +221,8 @@ class PlayScene(Scene):
             return
         if event.key == pygame.K_F4:
             self.player.abilities ^= {"double_jump"}     # in place: shared with progress
+            on = "double_jump" in self.player.abilities
+            self.hud.show(f"Dev: double jump {'ON' if on else 'OFF'}")
         elif event.key == pygame.K_F5:
             self.player.respawn()
             self.camera.snap_to(*self.player.body.center)
