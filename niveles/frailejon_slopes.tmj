@@ -11,7 +11,7 @@
  "tilewidth": 24,
  "tileheight": 24,
  "nextlayerid": 3,
- "nextobjectid": 15,
+ "nextobjectid": 16,
  "properties": [
   {
    "name": "title",
@@ -4884,6 +4884,39 @@
        "name": "anchor_y",
        "type": "float",
        "value": 144
+      }
+     ]
+    },
+    {
+     "id": 15,
+     "name": "hint_shaft_bottom",
+     "type": "hint",
+     "x": 1632,
+     "y": 624,
+     "width": 336,
+     "height": 336,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Leap, then {jump} again in mid-air."
+      },
+      {
+       "name": "after",
+       "type": "string",
+       "value": "ability:double_jump"
+      },
+      {
+       "name": "anchor_x",
+       "type": "float",
+       "value": 1704
+      },
+      {
+       "name": "anchor_y",
+       "type": "float",
+       "value": 864
       }
      ]
     }

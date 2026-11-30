@@ -3,11 +3,12 @@ Message cards: how the game tells the player something, instead of a bare
 line of text.
 
 Three kinds, all drawn on the full-resolution UI layer (design units):
-- "card":   a small dark panel that slides down at the top center, with a
-            drawn icon, a gold title and one short line (an item gained:
-            "Condor Feather / Press A again in mid-air");
+- "card":   floating text near the top: a drawn icon and a gold title,
+            one short line below (an item gained: "Condor Feather /
+            Press A again in mid-air"). No box: a soft dark band that
+            fades out at every edge keeps it readable over the fog;
 - "toast":  a quiet one-line notice in the bottom-right corner ("Game
-            saved"), for things the player only needs to glance at;
+            saved") on the same kind of soft band;
 - "reward": a big moment in the middle of the screen, for the milestones
             (the condor freed, the Fog Seal broken, the temple gate): a
             soft gold glow (additive, see src/fx/glow.py), the icon, the
@@ -15,7 +16,7 @@ Three kinds, all drawn on the full-resolution UI layer (design units):
             splash's) and the line under it.
 
 Every card is built ONCE when it is shown, from the game's own algorithms:
-- the panel's rules are Bresenham lines whose alpha fades toward the ends;
+- the soft band is an alpha ramp computed per 2x2 block (no frame);
 - the icons are drawn with them too: a feather (a Bézier spine with
   barbs), a heart (two midpoint-circle discs over a scanline triangle), the
   seal (a scanline diamond with a ring), an altar (stepped scanline
@@ -41,7 +42,6 @@ from src.ui.splash import build_ornament
 from src.ui.widgets import SHADOW, TEXT, TEXT_DIM, font
 
 CX = INTERNAL_W // 2
-FILL = (10, 13, 20, 205)
 TIMES = {"card": 3.8, "toast": 2.4, "reward": 5.0}     # seconds shown
 FADE_IN, FADE_OUT = 0.35, 0.6
 
@@ -60,14 +60,6 @@ def label(string, size, color):
     out.blit(back, (3, 3))
     out.blit(front, (0, 0))
     return out
-
-
-def fading_rule(surface, y, x0, x1, color):
-    """A horizontal Bresenham line whose alpha fades toward both ends."""
-    width = max(1, x1 - x0)
-    for x, yy in bresenham(x0, y, x1, y):
-        k = 1 - abs((x - x0) / width * 2 - 1)          # 0 at the ends, 1 in the middle
-        surface.set_at((x, yy), (*color, round(255 * min(1.0, k * 2.2))))
 
 
 # -- icons (design size 22x22, drawn at full resolution) -------------------------------
@@ -107,43 +99,59 @@ def icon(kind):
 
 # -- building the three kinds -------------------------------------------------------------
 
+def soft_band(w, h, strength=150):
+    """A dark backdrop that fades out at every edge (no frame, no corners):
+    alpha = strength * k(x) * k(y), with k rising smoothly over the outer
+    quarter of each side. It keeps text readable over bright fog without
+    looking like a box. Built once per message."""
+    s = pygame.Surface((w, h), pygame.SRCALPHA)
+    def k(t, edge):
+        return min(1.0, t / edge, (1 - t) / edge) if edge > 0 else 1.0
+    for y in range(0, h, 2):
+        ky = k(y / max(1, h - 1), 0.35)
+        for x in range(0, w, 2):
+            a = round(strength * ky * k(x / max(1, w - 1), 0.25))
+            if a:
+                s.fill((6, 8, 14, a), (x, y, 2, 2))
+    return s
+
+
 def build_card(title, line, icon_kind, inp=None):
-    """The small top card: icon, title, line, on a translucent panel. The
-    line may hold {action} tokens, drawn as button glyphs (src/ui/glyphs)."""
-    t = label(title, 24, GOLD)
+    """An item message: icon and gold title on one line, the line below,
+    floating over a soft band (no box). The line may hold {action} tokens,
+    drawn as button glyphs (src/ui/glyphs)."""
+    t = label(title, 26, GOLD)
     l = rich_text(line, 18, TEXT, inp) if line else None
     ic = icon(icon_kind)
-    pad = 14 * S
-    text_w = max(t.get_width(), l.get_width() if l else 0)
-    w = pad * 2 + text_w + ((ic.get_width() + 10 * S) if ic else 0)
-    h = pad + t.get_height() + (l.get_height() + 2 * S if l else 0) + pad
-    s = pygame.Surface((w, h), pygame.SRCALPHA)
-    s.fill(FILL)
-    fading_rule(s, 2 * S, 0, w - 1, GOLD_DARK)
-    fading_rule(s, h - 2 * S, 0, w - 1, GOLD_DARK)
-    x = pad
+    gap = 8 * S
+    head_w = t.get_width() + ((ic.get_width() + gap) if ic else 0)
+    body_w = max(head_w, l.get_width() if l else 0)
+    pad_x, pad_y = 70 * S, 14 * S
+    w = body_w + 2 * pad_x
+    h = pad_y * 2 + t.get_height() + (l.get_height() if l else 0)
+    s = soft_band(w, h)
+    x = (w - head_w) // 2
     if ic:
-        s.blit(ic, (x, (h - ic.get_height()) // 2))
-        x += ic.get_width() + 10 * S
-    s.blit(t, (x, pad - 2 * S))
+        s.blit(ic, (x, pad_y + (t.get_height() - ic.get_height()) // 2))
+        x += ic.get_width() + gap
+    s.blit(t, (x, pad_y))
     if l:
-        s.blit(l, (x, pad - 2 * S + t.get_height() + 2 * S))
+        s.blit(l, ((w - l.get_width()) // 2, pad_y + t.get_height() - 2 * S))
     return s.convert_alpha()
 
 
 def build_toast(line, icon_kind):
-    """The quiet corner notice: a small icon and one dim line."""
+    """A quiet corner notice: a small icon and one dim line on a soft band."""
     l = label(line, 18, TEXT_DIM)
     ic = icon(icon_kind)
-    pad = 8 * S
+    pad_x, pad_y = 26 * S, 8 * S
     gap = (ic.get_width() + 6 * S) if ic else 0
-    w, h = pad * 2 + gap + l.get_width(), pad * 2 + max(l.get_height(), 22 * S if ic else 0)
-    s = pygame.Surface((w, h), pygame.SRCALPHA)
-    s.fill((10, 13, 20, 150))
-    fading_rule(s, h - 1, 0, w - 1, GOLD_DARK)
+    w = pad_x * 2 + gap + l.get_width()
+    h = pad_y * 2 + max(l.get_height(), 22 * S if ic else 0)
+    s = soft_band(w, h, 120)
     if ic:
-        s.blit(ic, (pad, (h - ic.get_height()) // 2))
-    s.blit(l, (pad + gap, (h - l.get_height()) // 2))
+        s.blit(ic, (pad_x, (h - ic.get_height()) // 2))
+    s.blit(l, (pad_x + gap, (h - l.get_height()) // 2))
     return s.convert_alpha()
 
 
@@ -225,7 +233,7 @@ class MessageCards:
             w, h = image.get_width() / S, image.get_height() / S
             image.set_alpha(round(255 * alpha))
             if c["kind"] == "card":
-                y = 14 - 24 * (1 - ease_out(t / FADE_IN))          # slides down into place
+                y = 40 - 10 * (1 - ease_out(t / FADE_IN))          # drifts down into place
                 ui.blit(image, (CX - w / 2, y))
             else:
                 top = INTERNAL_H * 0.30 - h / 2 + 10 * (1 - ease_out(t / 0.6))
@@ -251,7 +259,7 @@ class MessageCards:
             image = self.toast["image"]
             image.set_alpha(round(255 * self._alpha(self.toast["time"], TIMES["toast"])))
             w, h = image.get_width() / S, image.get_height() / S
-            ui.blit(image, (INTERNAL_W - w - 16, INTERNAL_H - h - 16))
+            ui.blit(image, (INTERNAL_W - w - 4, INTERNAL_H - h - 8))
 
     @property
     def busy(self):

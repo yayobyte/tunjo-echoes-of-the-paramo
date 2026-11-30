@@ -11,7 +11,7 @@
  "tilewidth": 24,
  "tileheight": 24,
  "nextlayerid": 3,
- "nextobjectid": 4,
+ "nextobjectid": 5,
  "properties": [
   {
    "name": "title",
@@ -1046,6 +1046,34 @@
      "rotation": 0,
      "visible": true,
      "point": true
+    },
+    {
+     "id": 4,
+     "name": "hint_map",
+     "type": "hint",
+     "x": 24,
+     "y": 216,
+     "width": 336,
+     "height": 240,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "{map}  Open the map"
+      },
+      {
+       "name": "anchor_x",
+       "type": "float",
+       "value": 216
+      },
+      {
+       "name": "anchor_y",
+       "type": "float",
+       "value": 432
+      }
+     ]
     }
    ]
   }

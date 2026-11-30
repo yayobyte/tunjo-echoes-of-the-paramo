@@ -76,7 +76,7 @@ Keyboard and controller work at the same time. Bindings live in [data/bindings.j
 | Attack (hold ↑ to slash up; hold ↓ in the air to pogo) | J | X |
 | Heal (hold while standing: a gourd becomes 2 masks) | K | Y |
 | Rest at a lit altar | W or ↑ beside it | Up |
-| Map | M or Tab | View |
+| Map | M or Tab | LB or View |
 | Pause | Esc or P | Menu (Start) |
 | Menus: select / back | Enter or Space / Esc | A / B |
 | Debug overlay | F3 | — |

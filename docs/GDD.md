@@ -191,7 +191,7 @@ Keyboard and controller work at the same time. Bindings are stored in `data/bind
 | Attack (hold Up: slash up; hold Down in the air: pogo) | J | X |
 | Heal (hold) | K | Y |
 | Rest at an altar | W or ↑ beside it | Up |
-| Map | M or Tab | View |
+| Map | M or Tab | LB or View |
 | Pause | Esc or P | Menu |
 | Menus: select / back | Enter or Space / Esc | A / B |
 | Debug overlay (development) | F3, or start with `--debug` | — |
@@ -309,7 +309,7 @@ The intended feel is a **painted canvas that breathes**: layered depth, constant
 
 | Algorithm (hand-written, `src/raster/`) | Where it appears in the game |
 | --- | --- |
-| **Bresenham line** | Map screen (room frames, links between doors, seal markers), cracks on breakable walls and the condor, carvings on altars and the gate, menu panel frames, the message cards' fading rules, the hint rune, the feather icon's barbs, the belt and eyes on Tunjo |
+| **Bresenham line** | Map screen (room frames, links between doors, seal markers), cracks on breakable walls and the condor, carvings on altars and the gate, menu panel frames, the hint rune, the feather icon's barbs, the belt and eyes on Tunjo |
 | **Midpoint circle** | The slash arcs (concentric circles cut to the swing's sector), health masks and gourds in the HUD, map altars, glow halos, particles, shells and eyes of the enemies |
 | **Cubic Bézier curve** | Hanging vines and the moss edges along the terrain, frailejón leaves, the Stone Condor's swoop path, the feather's spine (and the feather icon on the message cards), menu, splash and reward ornaments |
 | **Scanline polygon fill** | Mountain and ridge silhouettes in the parallax layers, terrain shapes, the bodies of every character (Tunjo's limbs are thin filled quads), the menu's selection diamond, the message icons (heart, seal, altar) and the map's seal markers |
@@ -358,9 +358,9 @@ Andean-inspired instrumentation, mostly quiet and atmospheric: **quena** (flute)
 
 ### 6.4 Sound ambience
 - **Sound effects** come from three sources, by name (`src/audio/sfx.py` lists all 30):
-  - **23 recordings**: 22 from Kenney's CC0 packs (impacts on stone for the stone creatures, a metal ring in Tunjo's hurt because he is gold, grass footsteps, coins, a blade, menu clicks). They're cut, layered, pitched and leveled by `tools/prep_sfx.py` from a mapping file (`art_src/sfx/sfx_map.json`), so the whole set rebuilds with one command; and the Stone Condor's cry, a bald eagle's scream (CC-BY 3.0, pla1554alaska, OpenGameArt) pitched down, bit-crushed and echoed over a stone rumble, so it sounds like a huge stone bird;
+  - **24 recordings**: 23 from Kenney's CC0 packs (impacts on stone for the stone creatures, a metal ring in Tunjo's hurt because he is gold, grass footsteps, coins, a blade, menu clicks). They're cut, layered, pitched and leveled by `tools/prep_sfx.py` from a mapping file (`art_src/sfx/sfx_map.json`), so the whole set rebuilds with one command; and the Stone Condor's cry, a bald eagle's scream (CC-BY 3.0, pla1554alaska, OpenGameArt) pitched down, bit-crushed and echoed over a stone rumble, so it sounds like a huge stone bird;
   - **3 musical stingers** from Artlist (an ability, the condor freed, the end);
-  - **4 synthesized sounds** for the magic: the double jump, healing, resting and the fog doors.
+  - **3 synthesized sounds** for the magic: healing, resting and the fog doors. (The double jump is now a recorded whoosh, pitched up, with a soft gold chime.)
 - **The synthesizer** (`src/audio/synth.py`, like the jsfxr tool) still holds a recipe for every sound (waveform, pitch slide, vibrato, arpeggio and volume envelope) and is the fallback whenever a file is missing.
 - **Footsteps** follow the run animation: its sheet holds two strides, with the feet widest apart at frames 2.5, 6, 10 and 14, so a step sounds at each contact (every 0.33 s), alternating two grass recordings.
 - **The Fog Seal** has its own sound: low stone and a gold bell. Like the stingers, it is longer than 1.5 s, so it ducks the music.
@@ -432,8 +432,8 @@ HIGH SCORES                           RESULTS
 ```
 
 - **Messages** (`src/ui/cards.py`) come in three styles, all drawn with the game's algorithms:
-  - **cards**, for items gained: a small panel slides down at the top, with a drawn icon, a gold title and one line, e.g. *Condor Feather / Press [A] again in mid-air*;
-  - **toasts**, for routine notices like *Game saved*: quiet, in the bottom-right corner;
+  - **item messages**, for items gained: floating text near the top, with no box: a drawn icon, a gold title and one line, e.g. *Condor Feather / Press Ⓐ again in mid-air*, over a soft dark band that fades out at every edge;
+  - **toasts**, for routine notices like *Game saved*: quiet, in the bottom-right corner, on the same soft band;
   - **rewards**, for milestones (the condor freed, the Fog Seal broken, the temple gate): a gold glow, a large title, and an ornament that grows from the center.
 
   Key and button names follow the device in use, drawn as glyphs (`src/ui/glyphs.py`): a keycap on the keyboard ("Space"), or the Xbox button in its color on a controller (A green, B red, X blue, Y yellow); the stick appears as a disc with an arrow.
@@ -444,7 +444,9 @@ HIGH SCORES                           RESULTS
   - dropping through the caves' floor to the nest;
   - the cracked heart wall;
   - climbing the chasm with the feather;
-  - the cracked ridge wall.
+  - the cracked ridge wall;
+  - once the condor is freed, the double jump at the foot of the caves' climb and at the bottom and top of the slopes' shaft;
+  - the map ("LB / Tab: Open the map") at the Altar of Mist.
 - **The seal-breaking moment:** when the condor is freed, a reward card says the Fog Seal far away breaks. The first time Tunjo comes near the seal afterwards, it trembles, then bursts into fog, ash and gold, with a strong shake and a reward card. The map marks seals: grey while sealed, gold once broken.
 - **Splash:** a short course card before the title: the university and course names, "Final project · Unit 6" and the tools, on a gold-framed card over a night sky with stars, a páramo ridge and drifting fog. Its parts fade in one after another and the ornament grows from the center; everything is drawn by the game's own algorithms (`src/ui/splash.py`). Any button skips it.
 - **Options:** master, music and effects volume (0–10 bars, heard at once), fullscreen on/off, screen shake on/off. Saved when leaving.
@@ -492,7 +494,7 @@ flowchart TD
 | Game | Pause (Menu / Esc / P) | Pause (world frozen, timer stopped) |
 | Pause | Resume, Pause again or Back | Game |
 | Pause | Quit to Menu | Confirmation → Main menu (progress since the last altar is lost) |
-| Game | Map (View / M / Tab) | Map → Game |
+| Game | Map (LB / View / M / Tab) | Map → Game |
 | Game | Health reaches 0 | Wake at the last altar (+1 death) |
 | Game | Touch the temple gate | Results (the save slot is deleted) |
 | Results | Continue | Name entry if the score makes the top 10, then High scores → Main menu |

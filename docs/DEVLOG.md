@@ -732,6 +732,20 @@ After the closer camera, the author found Tunjo "pixeled".
   - **Result:** `condor_cry` is 1.14 s, peak −7 dBFS. The game now loads 26 files and synthesizes 4.
   - **Credits:** a CC-BY row in `assets/CREDITS.md`, which the in-game Credits screen points to and the builds include.
 
+**Third round with the author:**
+- **Double-jump hints** where the climbs need it, shown once the condor is freed (`after: ability:double_jump`):
+  - the Fog Caves' climb back west (x 30–42, platforms every 4 rows above the spikes);
+  - the bottom of the slopes' shaft (the top already had one).
+- **Double jump sound:** the synthesized "retro" one is replaced by a recording: Kenney's cloth whoosh pitched to 1.15, with the heavy bell at 2.0 and 22 % volume as a soft gold chime, cut to 0.4 s.
+- **Messages without boxes** (the author isn't a fan of cards):
+  - item messages are floating text (icon, gold title, one line) over `soft_band()`, a dark backdrop whose alpha fades out at every edge (computed per 2×2 block, built once);
+  - the toast uses the same band;
+  - the frame rules and the panel fill are gone;
+  - rewards were already boxless.
+- **Map on LB:** `data/bindings.json` maps the map to `leftshoulder` as well as `back` (raw button 4 as well as 6); RB stays reserved for the dash. The Controls screen reads the bindings, so it shows "LB / View".
+- **A map hint** in the Altar of Mist, on the walk from the west door to the altar: "{map}  Open the map", which shows an LB pill on a controller and "[Tab]" on a keyboard.
+- **Verified headless:** the three new hints show where expected after the condor; `action_names("map")` gives "LB / View"; the item message and the toast render without boxes; the condor, feather, rest and gate flows pass.
+
 ---
 
 ## Not verified yet (needs a person, a real screen or the Ally)
