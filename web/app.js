@@ -176,19 +176,21 @@
   // ---------------------------------------------------------------------------
   // 4. Copy-to-Clipboard Buttons
   // ---------------------------------------------------------------------------
+  let currentLang = "en";
+
   document.querySelectorAll(".copy-btn").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const text = btn.dataset.copy || "";
       try {
         await navigator.clipboard.writeText(text);
-        btn.textContent = "Copied";
+        btn.textContent = currentLang === "es" ? "Copiado" : "Copied";
         btn.classList.add("copied");
         setTimeout(() => {
-          btn.textContent = "Copy";
+          btn.textContent = currentLang === "es" ? "Copiar" : "Copy";
           btn.classList.remove("copied");
         }, 1600);
       } catch {
-        btn.textContent = "Select & Copy";
+        btn.textContent = currentLang === "es" ? "Seleccionar" : "Select & Copy";
       }
     });
   });
@@ -228,8 +230,9 @@
     btn.addEventListener("click", () => {
       if (!lightbox) return;
       lightboxImg.src = btn.dataset.lightbox;
-      lightboxImg.alt = btn.dataset.caption || "Tunjo artwork";
-      lightboxCaption.textContent = btn.dataset.caption || "";
+      const cap = currentLang === "es" && btn.dataset.captionEs ? btn.dataset.captionEs : btn.dataset.caption || "Tunjo artwork";
+      lightboxImg.alt = cap;
+      lightboxCaption.textContent = cap;
       lightbox.hidden = false;
     });
   });
@@ -241,4 +244,136 @@
       closeLightbox();
     }
   });
+
+  // ---------------------------------------------------------------------------
+  // 7. Language Switcher (EN / ES)
+  // ---------------------------------------------------------------------------
+  const ES = {
+    text: {
+      "hero.subtitle": "Un Metroidvania 2D (vertical slice) en el alto páramo andino",
+      "nav.install": "Instalar",
+      "nav.controls": "Controles",
+      "nav.gallery": "Galería",
+      "credit.made": "Hecho con amor por Cristian (Yayo) Gutierrez",
+      "about.title": "Echoes of the Páramo",
+      "about.cta": "Última versión (GitHub)",
+      "about.slice": "Vertical slice de 15–25 min",
+      "install.title": "Guía de Instalación",
+      "install.subtitle": "Elige tu plataforma. Las partidas se guardan por usuario y se conservan al actualizar.",
+      "win.a.badge": "Opción A · Recomendada",
+      "win.a.title": "Descargar y jugar (sin instalar Python)",
+      "win.b.badge": "Opción B · Auto-actualizable",
+      "win.b.title": "Comando en PowerShell (desde código fuente)",
+      "steam.a.badge": "Pasos 1 y 2 · Lanzador",
+      "steam.b.badge": "Pasos 3 y 4 · Primer inicio y mando",
+      "steam.b.title": "Instalación automática, arte y control",
+      "mac.a.badge": "Desde código fuente · Desarrollo",
+      "mac.a.desc": "Funciona en Mac con Apple Silicon e Intel. Compatible con controles Xbox y PlayStation por Bluetooth/USB o teclado.",
+      "mac.b.badge": "Aplicación empaquetada",
+      "mac.b.desc": "Empaqueta una aplicación independiente para macOS (~40 MB) usando PyInstaller:",
+      "btn.copy": "Copiar",
+      "controls.title": "Controles",
+      "controls.kb": "Teclado",
+      "ctrl.move": "Moverse",
+      "ctrl.or": "o",
+      "ctrl.stick": "Stick izquierdo / Cruceta",
+      "ctrl.drop": "Bajar por plataforma",
+      "ctrl.rest": "Descansar en altar encendido",
+      "ctrl.up": "Arriba",
+      "ctrl.map": "Mapa",
+      "ctrl.pause": "Pausa / Atrás",
+      "gallery.title": "Galería de Arte y Biblioteca",
+      "gallery.subtitle": "Haz clic en cualquier pieza para verla en tamaño completo. Tonos fríos de páramo con dorado como único acento cálido.",
+      "gallery.hero": "Banner Hero de Steam · 1920 × 620",
+      "gallery.titlebg": "Pintura de Pantalla de Título",
+      "gallery.wide": "Cápsula Ancha · 920 × 430",
+      "gallery.icon": "Ícono del Juego · 512 × 512",
+      "footer.credits": "Fuentes: Fira Sans Condensed & Alegreya Sans (SIL OFL 1.1) · SFX: Kenney (CC0) y pla1554alaska (CC-BY 3.0) · Música y Arte: Artlist AI · Sprite 3D: Tripo AI + Blender",
+    },
+    html: {
+      "hero.prompt": '<span>Pulsa</span> <span class="keycap">SPACE</span> <span>o</span> <span class="xbox-a" aria-label="Botón A">A</span> <span>para comenzar</span>',
+      "about.p1": "Despertado al borde de una laguna sagrada seca, <strong>Tunjo</strong> —una pequeña figura votiva dorada— asciende por ocho salas interconectadas del alto páramo andino hacia un templo hundido donde nace la <strong>Niebla Hueca</strong>.",
+      "about.p2": "Desarrollado en Python y <code>pygame-ce</code> para el curso de Computación Gráfica de la <em>Universidad Tecnológica de Pereira</em>; cada montaña, musgo, frailejón y adorno de interfaz se dibuja con algoritmos de rasterización escritos a mano.",
+      "win.a.steps":
+        '<li>Abre <a href="https://github.com/yayobyte/tunjo-echoes-of-the-paramo/releases/latest" target="_blank" rel="noopener noreferrer">GitHub Releases</a> y descarga <code>Tunjo-windows-….zip</code>.</li>' +
+        "<li>Clic derecho en el archivo zip &rarr; <strong>Extraer todo…</strong></li>" +
+        "<li>Abre la carpeta <code>Tunjo</code> extraída y haz doble clic en <strong>Tunjo.exe</strong>.</li>" +
+        "<li>Si Windows SmartScreen muestra <em>&ldquo;Windows protegió su PC&rdquo;</em>, haz clic en <strong>Más información &rarr; Ejecutar de todas formas</strong> (el ejecutable no tiene firma digital).</li>",
+      "win.a.note": "Las partidas se guardan en <code>%APPDATA%\\Tunjo</code>. Descarga una nueva versión cuando esté disponible para actualizar.",
+      "win.b.desc": "Instala Git y Python 3.13 con <code>winget</code> si faltan, clona en <code>%LOCALAPPDATA%\\Programs\\Tunjo</code>, crea <code>.venv</code> y añade accesos directos en el Menú Inicio y Escritorio que se actualizan solos desde GitHub.",
+      "win.b.steps":
+        '<li>Pulsa <span class="keycap sm">Win</span>, escribe <code>PowerShell</code> y pulsa <span class="keycap sm">Enter</span> (no requiere administrador).</li>' +
+        "<li>Pega y ejecuta:</li>",
+      "win.b.note": "Registro de inicio: <code>%LOCALAPPDATA%\\Tunjo\\launch.log</code>. Opcional: añade el acceso directo a Steam como juego que no es de Steam.",
+      "steam.a.title": "Añadir <code>tunjo.sh</code> como juego que no es de Steam",
+      "steam.a.desc": "Requiere <code>git</code> y <code>python3</code> (3.12+), ya incluidos en Bazzite y SteamOS. <code>tunjo.sh</code> debe estar solo en su propia carpeta vacía.",
+      "steam.a.steps1": "<li>En Modo Escritorio, abre una terminal (Konsole) y descarga el lanzador:</li>",
+      "steam.a.steps2":
+        "<li>En Steam: <strong>Juegos &rarr; Añadir un producto que no es de Steam a mi biblioteca… &rarr; Buscar…</strong></li>" +
+        "<li>Cambia el filtro a <strong>Todos los archivos</strong>, elige <code>~/Games/Tunjo/tunjo.sh</code> y haz clic en <strong>Añadir programas seleccionados</strong>.</li>" +
+        "<li>Clic derecho en la entrada &rarr; <strong>Propiedades</strong>: cámbiale el nombre a <strong>Tunjo: Echoes of the Páramo</strong>.</li>",
+      "steam.b.steps":
+        "<li><strong>Configurar el control:</strong> Abre Configuración del mando en Steam &rarr; <strong>Explorar configuraciones &rarr; Plantillas &rarr; Mando (Gamepad)</strong> &rarr; Aplicar. (Sin esta plantilla el juego solo verá teclas).</li>" +
+        "<li><strong>Primer inicio:</strong> Pulsa <strong>Jugar</strong>. Clona el repositorio, crea <code>.venv</code>, instala <code>pygame-ce</code> y copia el arte de Steam GridDB automáticamente. (La pantalla queda en negro en la primera instalación; luego mostrará <em>&ldquo;Updating…&rdquo;</em>).</li>" +
+        "<li><strong>Reinicia Steam</strong> (o cambia entre Modo Juego y Escritorio) para ver la carátula, el banner y el logo. Pon el ícono desde <code>~/Games/Tunjo/art_src/steamgriddb/icon_256x256.png</code>.</li>",
+      "steam.b.note": "Opciones de lanzamiento: <code>TUNJO_NO_UPDATE=1 %command%</code> omite actualizaciones · <code>%command% --windowed</code> inicia en ventana · Log: <code>~/.local/state/tunjo/launch.log</code>.",
+      "mac.a.title": "Ejecutar con Python 3.12+ y <code>pygame-ce</code>",
+      "mac.a.note": "Omite <code>--windowed</code> para pantalla completa. Las partidas se guardan en <code>~/Library/Application Support/Tunjo/</code>.",
+      "mac.b.title": "Compilar <code>dist/Tunjo.app</code>",
+      "mac.b.note": "Como la app no está firmada con cuenta de desarrollador Apple, la primera vez haz <strong>clic derecho en Tunjo.app &rarr; Abrir &rarr; Abrir</strong> (o permítela en Ajustes del Sistema &rarr; Privacidad y seguridad).",
+      "controls.subtitle": "Teclado y control funcionan al mismo tiempo. Reasignables en <code>data/bindings.json</code>.",
+      "ctrl.jump": "Saltar <small>(mantén para saltar más alto)</small>",
+      "ctrl.attack": "Atacar <small>(&uarr; arriba · &darr; en el aire para pogo)</small>",
+      "ctrl.heal": "Curar <small>(mantén quieto)</small>",
+    },
+  };
+
+  // Capture English defaults from the initial DOM
+  const EN = { text: {}, html: {} };
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    EN.text[el.dataset.i18n] = el.textContent;
+  });
+  document.querySelectorAll("[data-i18n-html]").forEach((el) => {
+    EN.html[el.dataset.i18nHtml] = el.innerHTML;
+  });
+
+  const langBtns = document.querySelectorAll(".lang-btn");
+
+  function setLanguage(lang) {
+    currentLang = lang === "es" ? "es" : "en";
+    const dict = currentLang === "es" ? ES : EN;
+    document.documentElement.lang = currentLang;
+
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      const val = dict.text[el.dataset.i18n];
+      if (val !== undefined) el.textContent = val;
+    });
+    document.querySelectorAll("[data-i18n-html]").forEach((el) => {
+      const val = dict.html[el.dataset.i18nHtml];
+      if (val !== undefined) el.innerHTML = val;
+    });
+
+    langBtns.forEach((b) => {
+      const active = b.dataset.lang === currentLang;
+      b.classList.toggle("is-active", active);
+      b.setAttribute("aria-pressed", String(active));
+    });
+
+    try {
+      localStorage.setItem("tunjo_lang", currentLang);
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  langBtns.forEach((btn) => {
+    btn.addEventListener("click", () => setLanguage(btn.dataset.lang));
+  });
+
+  try {
+    const saved = localStorage.getItem("tunjo_lang");
+    if (saved === "es") setLanguage("es");
+  } catch {
+    // ignore storage errors
+  }
 })();

@@ -12,6 +12,18 @@
   <!-- Fixed darkened menu background for lower sections (mirrors widgets._menu_background) -->
   <div class="menu-backdrop" aria-hidden="true"></div>
 
+  <!-- Language Switcher (EN / ES) -->
+  <div class="lang-switcher" role="group" aria-label="Language / Idioma">
+    <button type="button" class="lang-btn is-active" data-lang="en" aria-pressed="true" title="English">
+      <span class="flag" aria-hidden="true">🇺🇸</span>
+      <span>EN</span>
+    </button>
+    <button type="button" class="lang-btn" data-lang="es" aria-pressed="false" title="Español">
+      <span class="flag" aria-hidden="true">🇨🇴</span>
+      <span>ES</span>
+    </button>
+  </div>
+
   <!-- =========================================================
        TITLE SCREEN HERO (mirrors src/ui/title_scene.py)
        ========================================================= -->
@@ -28,11 +40,11 @@
     <div class="hero-content">
       <img src="assets/art/title_logo.png" alt="Tunjo: Echoes of the Páramo" class="hero-logo" />
 
-      <p class="hero-subtitle">
+      <p class="hero-subtitle" data-i18n="hero.subtitle">
         A 2D Metroidvania vertical slice in the high Andean páramo
       </p>
 
-      <div class="hero-prompt" id="heroPrompt">
+      <div class="hero-prompt" id="heroPrompt" data-i18n-html="hero.prompt">
         <span>Press</span>
         <span class="keycap">SPACE</span>
         <span>or</span>
@@ -43,15 +55,15 @@
       <nav class="hero-nav" aria-label="Primary sections">
         <a href="#install" class="nav-btn is-active">
           <span class="diamond" aria-hidden="true"></span>
-          <span>Install</span>
+          <span data-i18n="nav.install">Install</span>
         </a>
         <a href="#controls" class="nav-btn">
           <span class="diamond" aria-hidden="true"></span>
-          <span>Controls</span>
+          <span data-i18n="nav.controls">Controls</span>
         </a>
         <a href="#gallery" class="nav-btn">
           <span class="diamond" aria-hidden="true"></span>
-          <span>Art Gallery</span>
+          <span data-i18n="nav.gallery">Art Gallery</span>
         </a>
         <a href="https://github.com/yayobyte/tunjo-echoes-of-the-paramo" target="_blank" rel="noopener noreferrer" class="nav-btn">
           <span class="diamond" aria-hidden="true"></span>
@@ -62,7 +74,7 @@
 
     <div class="credit-rule hero-credit">
       <span class="rule-line" aria-hidden="true"></span>
-      <span>Made with love by Cristian (Yayo) Gutierrez</span>
+      <span data-i18n="credit.made">Made with love by Cristian (Yayo) Gutierrez</span>
       <span class="rule-line" aria-hidden="true"></span>
     </div>
   </header>
@@ -76,20 +88,20 @@
       <article class="tunjo-panel about-panel" data-panel>
         <div class="about-grid">
           <div class="about-copy">
-            <h2 id="about-heading" class="panel-title">Echoes of the Páramo</h2>
-            <p class="prose">
+            <h2 id="about-heading" class="panel-title" data-i18n="about.title">Echoes of the Páramo</h2>
+            <p class="prose" data-i18n-html="about.p1">
               Awakened at the edge of a drained sacred lagoon, <strong>Tunjo</strong>—a small golden votive figure—climbs through eight interconnected rooms of the high Andean páramo toward a sunken temple where the <strong>Hollow Fog</strong> begins.
             </p>
-            <p class="prose">
+            <p class="prose" data-i18n-html="about.p2">
               Built in Python and <code>pygame-ce</code> for the Computer Graphics course at <em>Universidad Tecnológica de Pereira</em>, every mountain ridge, moss lip, swaying frailejón, and UI ornament is drawn by hand-written rasterization algorithms.
             </p>
             <div class="about-actions">
               <a href="https://github.com/yayobyte/tunjo-echoes-of-the-paramo/releases/latest" target="_blank" rel="noopener noreferrer" class="gold-cta">
                 <span class="diamond" aria-hidden="true"></span>
-                <span>Latest Release (GitHub)</span>
+                <span data-i18n="about.cta">Latest Release (GitHub)</span>
               </a>
               <span class="meta-pill">Python 3.12+ · pygame-ce 2.5.8</span>
-              <span class="meta-pill">15–25 min vertical slice</span>
+              <span class="meta-pill" data-i18n="about.slice">15–25 min vertical slice</span>
             </div>
           </div>
           <figure class="about-art">
@@ -105,8 +117,8 @@
     <section class="section-wrap" id="install" aria-labelledby="install-heading">
       <div class="tunjo-panel" data-panel>
         <div class="panel-header">
-          <h2 id="install-heading" class="panel-title">Installation Guide</h2>
-          <p class="panel-subtitle">Choose your platform. Saves are stored per-user and kept across updates.</p>
+          <h2 id="install-heading" class="panel-title" data-i18n="install.title">Installation Guide</h2>
+          <p class="panel-subtitle" data-i18n="install.subtitle">Choose your platform. Saves are stored per-user and kept across updates.</p>
         </div>
 
         <!-- Platform Menu Tabs -->
@@ -129,9 +141,9 @@
         <div class="tab-panel is-active" id="panel-windows" role="tabpanel" aria-labelledby="tab-windows">
           <div class="install-columns">
             <div class="install-card">
-              <div class="card-badge">Option A · Recommended</div>
-              <h3>Download &amp; Play (No Python Needed)</h3>
-              <ol class="step-list">
+              <div class="card-badge" data-i18n="win.a.badge">Option A · Recommended</div>
+              <h3 data-i18n="win.a.title">Download &amp; Play (No Python Needed)</h3>
+              <ol class="step-list" data-i18n-html="win.a.steps">
                 <li>
                   Open <a href="https://github.com/yayobyte/tunjo-echoes-of-the-paramo/releases/latest" target="_blank" rel="noopener noreferrer">GitHub Releases</a> and download <code>Tunjo-windows-….zip</code>.
                 </li>
@@ -141,24 +153,24 @@
                   If Windows SmartScreen shows <em>&ldquo;Windows protected your PC&rdquo;</em>, click <strong>More info &rarr; Run anyway</strong> (the indie build is not code-signed).
                 </li>
               </ol>
-              <p class="note">Saves go to <code>%APPDATA%\Tunjo</code>. Download a newer release when available to update.</p>
+              <p class="note" data-i18n-html="win.a.note">Saves go to <code>%APPDATA%\Tunjo</code>. Download a newer release when available to update.</p>
             </div>
 
             <div class="install-card">
-              <div class="card-badge">Option B · Auto-Updating</div>
-              <h3>PowerShell One-Liner (From Source)</h3>
-              <p class="prose-sm">
+              <div class="card-badge" data-i18n="win.b.badge">Option B · Auto-Updating</div>
+              <h3 data-i18n="win.b.title">PowerShell One-Liner (From Source)</h3>
+              <p class="prose-sm" data-i18n-html="win.b.desc">
                 Installs Git &amp; Python 3.13 via <code>winget</code> if missing, clones into <code>%LOCALAPPDATA%\Programs\Tunjo</code>, builds <code>.venv</code>, and creates Start Menu &amp; Desktop shortcuts that auto-update from GitHub on every launch.
               </p>
-              <ol class="step-list">
+              <ol class="step-list" data-i18n-html="win.b.steps">
                 <li>Press <span class="keycap sm">Win</span>, type <code>PowerShell</code>, and press <span class="keycap sm">Enter</span> (no admin needed).</li>
                 <li>Paste and run:</li>
               </ol>
               <div class="code-block">
                 <pre><code>[Net.ServicePointManager]::SecurityProtocol = 'Tls12'; irm https://raw.githubusercontent.com/yayobyte/tunjo-echoes-of-the-paramo/main/install.ps1 | iex</code></pre>
-                <button type="button" class="copy-btn" data-copy="[Net.ServicePointManager]::SecurityProtocol = 'Tls12'; irm https://raw.githubusercontent.com/yayobyte/tunjo-echoes-of-the-paramo/main/install.ps1 | iex">Copy</button>
+                <button type="button" class="copy-btn" data-copy="[Net.ServicePointManager]::SecurityProtocol = 'Tls12'; irm https://raw.githubusercontent.com/yayobyte/tunjo-echoes-of-the-paramo/main/install.ps1 | iex" data-i18n="btn.copy">Copy</button>
               </div>
-              <p class="note">
+              <p class="note" data-i18n-html="win.b.note">
                 Launch log: <code>%LOCALAPPDATA%\Tunjo\launch.log</code>. Optional: add the shortcut to Steam as a Non-Steam Game.
               </p>
             </div>
@@ -169,12 +181,12 @@
         <div class="tab-panel" id="panel-steam" role="tabpanel" aria-labelledby="tab-steam" hidden>
           <div class="install-columns">
             <div class="install-card">
-              <div class="card-badge">Steps 1 &amp; 2 · Launcher Setup</div>
-              <h3>Add <code>tunjo.sh</code> as a Non-Steam Game</h3>
-              <p class="prose-sm">
+              <div class="card-badge" data-i18n="steam.a.badge">Steps 1 &amp; 2 · Launcher Setup</div>
+              <h3 data-i18n-html="steam.a.title">Add <code>tunjo.sh</code> as a Non-Steam Game</h3>
+              <p class="prose-sm" data-i18n-html="steam.a.desc">
                 Requires <code>git</code> and <code>python3</code> (3.12+), both pre-installed on Bazzite and SteamOS. <code>tunjo.sh</code> must sit alone in its own empty folder.
               </p>
-              <ol class="step-list">
+              <ol class="step-list" data-i18n-html="steam.a.steps1">
                 <li>In Desktop Mode, open a terminal (Konsole) and download the launcher:</li>
               </ol>
               <div class="code-block">
@@ -183,9 +195,9 @@ curl -fsSL https://raw.githubusercontent.com/yayobyte/tunjo-echoes-of-the-paramo
 chmod +x ~/Games/Tunjo/tunjo.sh</code></pre>
                 <button type="button" class="copy-btn" data-copy="mkdir -p ~/Games/Tunjo
 curl -fsSL https://raw.githubusercontent.com/yayobyte/tunjo-echoes-of-the-paramo/main/tunjo.sh -o ~/Games/Tunjo/tunjo.sh
-chmod +x ~/Games/Tunjo/tunjo.sh">Copy</button>
+chmod +x ~/Games/Tunjo/tunjo.sh" data-i18n="btn.copy">Copy</button>
               </div>
-              <ol class="step-list" start="2">
+              <ol class="step-list" start="2" data-i18n-html="steam.a.steps2">
                 <li>In Steam: <strong>Games &rarr; Add a Non-Steam Game to My Library… &rarr; Browse…</strong></li>
                 <li>Set file filter to <strong>All Files</strong>, select <code>~/Games/Tunjo/tunjo.sh</code>, and click <strong>Add Selected Programs</strong>.</li>
                 <li>Right-click the entry &rarr; <strong>Properties</strong>: rename to <strong>Tunjo: Echoes of the Páramo</strong>.</li>
@@ -193,9 +205,9 @@ chmod +x ~/Games/Tunjo/tunjo.sh">Copy</button>
             </div>
 
             <div class="install-card">
-              <div class="card-badge">Steps 3 &amp; 4 · First Launch &amp; Gamepad</div>
-              <h3>Auto-Install, Library Art &amp; Controller</h3>
-              <ol class="step-list">
+              <div class="card-badge" data-i18n="steam.b.badge">Steps 3 &amp; 4 · First Launch &amp; Gamepad</div>
+              <h3 data-i18n="steam.b.title">Auto-Install, Library Art &amp; Controller</h3>
+              <ol class="step-list" data-i18n-html="steam.b.steps">
                 <li>
                   <strong>Set Controller Layout:</strong> Open Steam Controller Settings &rarr; <strong>Browse Configs &rarr; Templates &rarr; Gamepad</strong> &rarr; Apply. (Without Gamepad layout, the game sees keyboard keys instead of the controller.)
                 </li>
@@ -206,7 +218,7 @@ chmod +x ~/Games/Tunjo/tunjo.sh">Copy</button>
                   <strong>Restart Steam</strong> (or switch Game/Desktop Mode) to see the capsule, wide capsule, hero banner, and logo. Set the icon from <code>~/Games/Tunjo/art_src/steamgriddb/icon_256x256.png</code>.
                 </li>
               </ol>
-              <p class="note">
+              <p class="note" data-i18n-html="steam.b.note">
                 Launch options: <code>TUNJO_NO_UPDATE=1 %command%</code> skips updates · <code>%command% --windowed</code> starts windowed · Log: <code>~/.local/state/tunjo/launch.log</code>.
               </p>
             </div>
@@ -217,9 +229,9 @@ chmod +x ~/Games/Tunjo/tunjo.sh">Copy</button>
         <div class="tab-panel" id="panel-macos" role="tabpanel" aria-labelledby="tab-macos" hidden>
           <div class="install-columns">
             <div class="install-card">
-              <div class="card-badge">From Source · Development</div>
-              <h3>Run with Python 3.12+ &amp; <code>pygame-ce</code></h3>
-              <p class="prose-sm">
+              <div class="card-badge" data-i18n="mac.a.badge">From Source · Development</div>
+              <h3 data-i18n-html="mac.a.title">Run with Python 3.12+ &amp; <code>pygame-ce</code></h3>
+              <p class="prose-sm" data-i18n="mac.a.desc">
                 Works on Apple Silicon and Intel Macs. Supports Xbox and PlayStation controllers over Bluetooth/USB as well as keyboard.
               </p>
               <div class="code-block">
@@ -232,24 +244,24 @@ python3 -m venv .venv
 cd tunjo-echoes-of-the-paramo
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-.venv/bin/python main.py --windowed">Copy</button>
+.venv/bin/python main.py --windowed" data-i18n="btn.copy">Copy</button>
               </div>
-              <p class="note">Omit <code>--windowed</code> for fullscreen. Saves live in <code>~/Library/Application Support/Tunjo/</code>.</p>
+              <p class="note" data-i18n-html="mac.a.note">Omit <code>--windowed</code> for fullscreen. Saves live in <code>~/Library/Application Support/Tunjo/</code>.</p>
             </div>
 
             <div class="install-card">
-              <div class="card-badge">Packaged App</div>
-              <h3>Build <code>dist/Tunjo.app</code></h3>
-              <p class="prose-sm">
+              <div class="card-badge" data-i18n="mac.b.badge">Packaged App</div>
+              <h3 data-i18n-html="mac.b.title">Build <code>dist/Tunjo.app</code></h3>
+              <p class="prose-sm" data-i18n="mac.b.desc">
                 Package a standalone macOS app bundle (~40 MB) using PyInstaller:
               </p>
               <div class="code-block">
                 <pre><code>./tools/build.sh
 open dist/Tunjo.app</code></pre>
                 <button type="button" class="copy-btn" data-copy="./tools/build.sh
-open dist/Tunjo.app">Copy</button>
+open dist/Tunjo.app" data-i18n="btn.copy">Copy</button>
               </div>
-              <p class="note">
+              <p class="note" data-i18n-html="mac.b.note">
                 Because the app isn&rsquo;t signed with an Apple Developer certificate, on first launch <strong>right-click Tunjo.app &rarr; Open &rarr; Open</strong> (or allow it in System Settings &rarr; Privacy &amp; Security).
               </p>
             </div>
@@ -263,13 +275,13 @@ open dist/Tunjo.app">Copy</button>
       <div class="tunjo-panel" data-panel>
         <div class="panel-header controls-header">
           <div>
-            <h2 id="controls-heading" class="panel-title">Controls</h2>
-            <p class="panel-subtitle">Keyboard and controller work simultaneously. Remappable in <code>data/bindings.json</code>.</p>
+            <h2 id="controls-heading" class="panel-title" data-i18n="controls.title">Controls</h2>
+            <p class="panel-subtitle" data-i18n-html="controls.subtitle">Keyboard and controller work simultaneously. Remappable in <code>data/bindings.json</code>.</p>
           </div>
           <div class="device-toggle" role="group" aria-label="Input device preview">
             <button type="button" class="device-btn is-active" data-device="keyboard">
               <span class="keycap sm">KEY</span>
-              <span>Keyboard</span>
+              <span data-i18n="controls.kb">Keyboard</span>
             </button>
             <button type="button" class="device-btn" data-device="controller">
               <span class="xbox-a sm" aria-hidden="true">A</span>
@@ -279,45 +291,44 @@ open dist/Tunjo.app">Copy</button>
         </div>
 
         <div class="controls-grid" id="controlsGrid">
-          <!-- Populated cleanly via JS or static rows toggled by CSS -->
           <div class="control-row">
-            <span class="control-action">Move</span>
-            <span class="control-bind is-kb"><span class="keycap sm">A</span> <span class="keycap sm">D</span> or <span class="keycap sm">&larr;</span> <span class="keycap sm">&rarr;</span></span>
-            <span class="control-bind is-pad" hidden><span class="pad-pill">Left Stick / D-Pad</span></span>
+            <span class="control-action" data-i18n="ctrl.move">Move</span>
+            <span class="control-bind is-kb"><span class="keycap sm">A</span> <span class="keycap sm">D</span> <span data-i18n="ctrl.or">or</span> <span class="keycap sm">&larr;</span> <span class="keycap sm">&rarr;</span></span>
+            <span class="control-bind is-pad" hidden><span class="pad-pill" data-i18n="ctrl.stick">Left Stick / D-Pad</span></span>
           </div>
           <div class="control-row">
-            <span class="control-action">Jump <small>(hold for higher)</small></span>
+            <span class="control-action" data-i18n-html="ctrl.jump">Jump <small>(hold for higher)</small></span>
             <span class="control-bind is-kb"><span class="keycap sm">SPACE</span></span>
             <span class="control-bind is-pad" hidden><span class="xbox-a sm">A</span></span>
           </div>
           <div class="control-row">
-            <span class="control-action">Drop through platform</span>
+            <span class="control-action" data-i18n="ctrl.drop">Drop through platform</span>
             <span class="control-bind is-kb"><span class="keycap sm">S</span> / <span class="keycap sm">&darr;</span> + <span class="keycap sm">SPACE</span></span>
             <span class="control-bind is-pad" hidden><span class="pad-pill">&darr;</span> + <span class="xbox-a sm">A</span></span>
           </div>
           <div class="control-row">
-            <span class="control-action">Attack <small>(&uarr; slash up · &darr; in air to pogo)</small></span>
+            <span class="control-action" data-i18n-html="ctrl.attack">Attack <small>(&uarr; slash up · &darr; in air to pogo)</small></span>
             <span class="control-bind is-kb"><span class="keycap sm">J</span></span>
             <span class="control-bind is-pad" hidden><span class="xbox-btn x">X</span></span>
           </div>
           <div class="control-row">
-            <span class="control-action">Heal <small>(hold while standing)</small></span>
+            <span class="control-action" data-i18n-html="ctrl.heal">Heal <small>(hold while standing)</small></span>
             <span class="control-bind is-kb"><span class="keycap sm">K</span></span>
             <span class="control-bind is-pad" hidden><span class="xbox-btn y">Y</span></span>
           </div>
           <div class="control-row">
-            <span class="control-action">Rest at lit altar</span>
-            <span class="control-bind is-kb"><span class="keycap sm">W</span> or <span class="keycap sm">&uarr;</span></span>
-            <span class="control-bind is-pad" hidden><span class="pad-pill">Up</span></span>
+            <span class="control-action" data-i18n="ctrl.rest">Rest at lit altar</span>
+            <span class="control-bind is-kb"><span class="keycap sm">W</span> <span data-i18n="ctrl.or">or</span> <span class="keycap sm">&uarr;</span></span>
+            <span class="control-bind is-pad" hidden><span class="pad-pill" data-i18n="ctrl.up">Up</span></span>
           </div>
           <div class="control-row">
-            <span class="control-action">Map</span>
-            <span class="control-bind is-kb"><span class="keycap sm">M</span> or <span class="keycap sm">TAB</span></span>
-            <span class="control-bind is-pad" hidden><span class="pad-pill">LB</span> or <span class="pad-pill">View</span></span>
+            <span class="control-action" data-i18n="ctrl.map">Map</span>
+            <span class="control-bind is-kb"><span class="keycap sm">M</span> <span data-i18n="ctrl.or">or</span> <span class="keycap sm">TAB</span></span>
+            <span class="control-bind is-pad" hidden><span class="pad-pill">LB</span> <span data-i18n="ctrl.or">or</span> <span class="pad-pill">View</span></span>
           </div>
           <div class="control-row">
-            <span class="control-action">Pause / Back</span>
-            <span class="control-bind is-kb"><span class="keycap sm">ESC</span> or <span class="keycap sm">P</span></span>
+            <span class="control-action" data-i18n="ctrl.pause">Pause / Back</span>
+            <span class="control-bind is-kb"><span class="keycap sm">ESC</span> <span data-i18n="ctrl.or">or</span> <span class="keycap sm">P</span></span>
             <span class="control-bind is-pad" hidden><span class="pad-pill">Menu</span> / <span class="xbox-btn b">B</span></span>
           </div>
         </div>
@@ -328,37 +339,37 @@ open dist/Tunjo.app">Copy</button>
     <section class="section-wrap" id="gallery" aria-labelledby="gallery-heading">
       <div class="tunjo-panel" data-panel>
         <div class="panel-header">
-          <h2 id="gallery-heading" class="panel-title">Art &amp; Library Showcase</h2>
-          <p class="panel-subtitle">Click any piece to inspect full size. Cold páramo tones with gold as the sole warm accent.</p>
+          <h2 id="gallery-heading" class="panel-title" data-i18n="gallery.title">Art &amp; Library Showcase</h2>
+          <p class="panel-subtitle" data-i18n="gallery.subtitle">Click any piece to inspect full size. Cold páramo tones with gold as the sole warm accent.</p>
         </div>
 
         <div class="gallery-grid">
           <figure class="gallery-item gallery-wide">
-            <button type="button" class="art-thumb-btn" data-lightbox="assets/art/hero_1920x620.png" data-caption="Steam Hero Banner (1920 × 620)">
+            <button type="button" class="art-thumb-btn" data-lightbox="assets/art/hero_1920x620.png" data-caption="Steam Hero Banner (1920 × 620)" data-caption-es="Banner Hero de Steam (1920 × 620)">
               <img src="assets/art/hero_1920x620.png" alt="Tunjo Steam Hero Banner" loading="lazy" />
             </button>
-            <figcaption>Steam Hero Banner · 1920 × 620</figcaption>
+            <figcaption data-i18n="gallery.hero">Steam Hero Banner · 1920 × 620</figcaption>
           </figure>
 
           <figure class="gallery-item">
-            <button type="button" class="art-thumb-btn" data-lightbox="assets/art/title_background.png" data-caption="Title Screen Páramo Painting">
+            <button type="button" class="art-thumb-btn" data-lightbox="assets/art/title_background.png" data-caption="Title Screen Páramo Painting" data-caption-es="Pintura del Páramo (Pantalla de Título)">
               <img src="assets/art/title_background.png" alt="Title screen páramo painting" loading="lazy" />
             </button>
-            <figcaption>Title Screen Painting</figcaption>
+            <figcaption data-i18n="gallery.titlebg">Title Screen Painting</figcaption>
           </figure>
 
           <figure class="gallery-item">
-            <button type="button" class="art-thumb-btn" data-lightbox="assets/art/grid_horizontal_920x430.png" data-caption="Steam Wide Capsule (920 × 430)">
+            <button type="button" class="art-thumb-btn" data-lightbox="assets/art/grid_horizontal_920x430.png" data-caption="Steam Wide Capsule (920 × 430)" data-caption-es="Cápsula Ancha de Steam (920 × 430)">
               <img src="assets/art/grid_horizontal_920x430.png" alt="Tunjo wide capsule art" loading="lazy" />
             </button>
-            <figcaption>Wide Capsule · 920 × 430</figcaption>
+            <figcaption data-i18n="gallery.wide">Wide Capsule · 920 × 430</figcaption>
           </figure>
 
           <figure class="gallery-item">
-            <button type="button" class="art-thumb-btn" data-lightbox="assets/art/icon_512x512.png" data-caption="Game Icon (512 × 512)">
+            <button type="button" class="art-thumb-btn" data-lightbox="assets/art/icon_512x512.png" data-caption="Game Icon (512 × 512)" data-caption-es="Ícono del Juego (512 × 512)">
               <img src="assets/art/icon_512x512.png" alt="Tunjo game icon" loading="lazy" class="contain-img" />
             </button>
-            <figcaption>Game Icon · 512 × 512</figcaption>
+            <figcaption data-i18n="gallery.icon">Game Icon · 512 × 512</figcaption>
           </figure>
         </div>
       </div>
@@ -369,10 +380,10 @@ open dist/Tunjo.app">Copy</button>
   <footer class="site-footer">
     <div class="credit-rule">
       <span class="rule-line" aria-hidden="true"></span>
-      <span>Made with love by Cristian (Yayo) Gutierrez</span>
+      <span data-i18n="credit.made">Made with love by Cristian (Yayo) Gutierrez</span>
       <span class="rule-line" aria-hidden="true"></span>
     </div>
-    <p class="footer-credits">
+    <p class="footer-credits" data-i18n="footer.credits">
       Fonts: Fira Sans Condensed &amp; Alegreya Sans (SIL OFL 1.1) · SFX: Kenney (CC0) &amp; pla1554alaska (CC-BY 3.0) · Music &amp; Key Art: Artlist AI · 3D Sprite: Tripo AI + Blender
     </p>
   </footer>
