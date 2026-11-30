@@ -13,3 +13,7 @@ Thumbs.db
 .idea/
 .vscode/
 *.swp
+
+# PyInstaller output (tools/build.sh)
+build/
+dist/

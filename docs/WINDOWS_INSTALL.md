@@ -1,8 +1,20 @@
 # Installing Tunjo on Windows
 
-One command installs everything the game needs and adds a shortcut. You don't need Git Bash, and you don't need to install anything first.
+There are two ways. **To just play it, use the download**: nothing to install.
 
-## Install
+## Option A: download and play (recommended)
+
+1. Open **https://github.com/yayobyte/tunjo-echoes-of-the-paramo/releases/latest** and download `Tunjo-windows-….zip`.
+2. Right-click the zip → **Extract All…**.
+3. Open the `Tunjo` folder and double-click **Tunjo.exe**. If Windows says *"Windows protected your PC"*, click **More info → Run anyway**: the game isn't signed by a publisher.
+
+A `README.txt` in the folder lists the controls. Saves go to `%APPDATA%\Tunjo`. This copy doesn't update itself; download the newest release for a new version.
+
+## Option B: install from source with one command (auto-updates)
+
+This one installs Git and Python if needed, keeps a clone of the repository, and updates the game from GitHub on every launch. You don't need Git Bash.
+
+### Install
 
 1. Open **PowerShell**: press the Windows key, type `PowerShell`, and press Enter. A normal window is enough; you don't need *Run as administrator*.
 2. Paste this line and press Enter:
@@ -18,17 +30,17 @@ One command installs everything the game needs and adds a shortcut. You don't ne
    - adds **Tunjo - Echoes of the Páramo** shortcuts to the Start menu and the desktop.
 4. Answer **Y** to play now, or start it later from a shortcut.
 
-## Playing and updating
+### Playing and updating
 
 - Start the game from the **desktop or Start menu shortcut**.
 - Every launch shows "Updating…" while it checks GitHub. New versions download by themselves, and new Python packages install when needed. With no internet, the installed version starts.
 - Controllers work (Xbox layout). Every screen can be used with the controller alone.
 
-### In Steam (optional)
+#### In Steam (optional)
 
 Steam → **Games → Add a Non-Steam Game to My Library…** → pick **Tunjo - Echoes of the Páramo** from the list (it reads the Start menu), then **Add Selected Programs**. Unlike on Linux, the library art isn't added by itself yet; set it by hand from `art_src\steamgriddb\` (right-click the game → Manage → Set custom artwork).
 
-## Where things are
+### Where things are
 
 | What | Where |
 | --- | --- |
@@ -38,7 +50,7 @@ Steam → **Games → Add a Non-Steam Game to My Library…** → pick **Tunjo -
 
 To install somewhere else, set the folder before running the command: `$env:TUNJO_INSTALL_DIR = 'D:\Games\Tunjo'`.
 
-## Problems
+### Problems
 
 | Problem | What to do |
 | --- | --- |
@@ -49,11 +61,13 @@ To install somewhere else, set the folder before running the command: `$env:TUNJ
 | A message box says the game closed with an error | Open `%LOCALAPPDATA%\Tunjo\launch.log`; the end of it says why. |
 | Anything else in the installer | Run the same command again: it continues from what is already done, and repairs a broken install. |
 
-## Uninstall
+### Uninstall
 
 Delete the folder `%LOCALAPPDATA%\Programs\Tunjo` and the two shortcuts. Delete `%APPDATA%\Tunjo` too to remove saves and scores, and `%LOCALAPPDATA%\Tunjo` for the log. Git and Python stay installed; remove them from **Settings → Apps** if you don't need them.
 
 ## How it works (for developers)
+
+- **The download** is built by `.github/workflows/windows-build.yml` on GitHub's Windows machines. A version tag (`git tag v0.6.0 && git push origin v0.6.0`) builds `Tunjo.exe` with PyInstaller, starts it twice headless to check that it runs, zips it with a README, and attaches the zip to the release. See [BUILD.md](BUILD.md).
 
 - `install.ps1` runs from the downloaded text (`irm | iex`), so it never calls `exit` (that would close the PowerShell window). It sticks to Windows PowerShell 5.1 and plain ASCII. Run again, it updates and repairs.
 - `tunjo.ps1` is the launcher the shortcuts run: the Windows twin of `tunjo.sh`. It runs `git pull --ff-only` (30 s at most), installs packages when `requirements.txt` changes (the same stamp file), shows `update_screen.py`, then runs `main.py`.

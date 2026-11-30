@@ -9,7 +9,7 @@ Read these before working:
 
 ## Working rules
 
-1. **Phase by phase.** The game is built in the phases of the build prompt §7. Phases 0–5 are done. After each phase, stop and report:
+1. **Phase by phase.** The game is built in the phases of the build prompt §7. Phases 0–6 are done. After each phase, stop and report:
    - what changed;
    - a headless screenshot;
    - what to try by hand;
@@ -79,4 +79,6 @@ Read these before working:
   6. starts the game.
 
   So **adding a dependency means adding it to `requirements.txt`.** Renaming or moving the art in `art_src/steamgriddb/` means updating `ART` in `steam_art.py`. The launch log is at `~/.local/state/tunjo/launch.log`. The end-user steps are in [docs/STEAM_INSTALL.md](docs/STEAM_INSTALL.md); keep it in sync with `tunjo.sh`.
+- **Packaged build:** `tools/build.sh` (PyInstaller `--onedir`, Linux and macOS) bundles `main.py` + `assets/`, `niveles/`, `data/` into `dist/Tunjo/` (and `dist/Tunjo.app` on macOS). Everything the game reads at run time must be under one of those folders and found through `GAME_ROOT`; a new data folder needs a new `--add-data` line. On the Ally it's built in a distrobox of Bazzite's Fedora version. Steps, Steam Input checklist and the macOS guide: [docs/BUILD.md](docs/BUILD.md).
+- **Windows download:** `.github/workflows/windows-build.yml` (GitHub Actions, on `v*` tags or by hand) builds `Tunjo.exe` with the same data folders as `tools/build.sh`, start-tests it headless, zips it with a README and attaches it to the release. Keep its `--add-data` lines in step with `tools/build.sh`.
 - **Windows:** `install.ps1` (run as a one-liner: `irm …/install.ps1 | iex`) installs Git/Python with winget, clones into `%LOCALAPPDATA%\Programs\Tunjo`, builds `.venv` and adds shortcuts that run `tunjo.ps1`, the Windows twin of `tunjo.sh` (same update steps, log in `%LOCALAPPDATA%\Tunjo\launch.log`). Keep both `.ps1` files ASCII-only and Windows PowerShell 5.1 compatible, and change `tunjo.sh` and `tunjo.ps1` together. Steps in [docs/WINDOWS_INSTALL.md](docs/WINDOWS_INSTALL.md).

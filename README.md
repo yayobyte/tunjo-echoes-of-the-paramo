@@ -6,7 +6,7 @@ You play Tunjo, a small golden votive figure awakened at the edge of a drained s
 
 The design lives in [docs/GDD.md](docs/GDD.md).
 
-> **Status:** Phase 5 of 8 (art and audio). The full game loop works, from the splash screen to the top-10 table. Characters are drawn from sprite sheets when they exist, else from animated placeholders drawn in code. Hits have weight (hit-stop, screen shake, squash and stretch, dust), every action has a sound, and each area has its music slot with crossfades. The music tracks and the Tripo characters are still to be made. Next: the Ally X build (Phase 6).
+> **Status:** Phase 6 of 8 (Ally X build). The full game loop works, from the splash screen to the top-10 table, and runs from source or as a packaged build made with PyInstaller (Linux and macOS). Characters are drawn from sprite sheets when they exist, else from animated placeholders drawn in code. Hits have weight (hit-stop, screen shake, squash and stretch, dust), every action has a sound, and each area has its music slot with crossfades. The music tracks and the Tripo characters are still to be made. Next: delivery (Phase 7).
 >
 > Decisions, fixes and what is still unverified are recorded in [docs/DEVLOG.md](docs/DEVLOG.md).
 
@@ -28,7 +28,7 @@ On the ROG Ally X (or any Linux), `./tunjo.sh` does all of this by itself: it cr
 
 **Installing in Steam:** download only `tunjo.sh` into an empty folder and add it to Steam as a non-Steam game. Its first launch clones the game into that folder, installs it and adds the library art. The steps are in [docs/STEAM_INSTALL.md](docs/STEAM_INSTALL.md).
 
-**Installing on Windows:** one PowerShell command installs Git and Python if needed, the game and a desktop shortcut; the game then updates itself on every launch. See [docs/WINDOWS_INSTALL.md](docs/WINDOWS_INSTALL.md).
+**Windows:** download `Tunjo-windows-….zip` from the [latest release](https://github.com/yayobyte/tunjo-echoes-of-the-paramo/releases/latest), extract it and run `Tunjo.exe`: nothing to install. GitHub Actions builds it on every version tag. Developers can instead install from source with one PowerShell command, which updates itself. See [docs/WINDOWS_INSTALL.md](docs/WINDOWS_INSTALL.md).
 
 `pygame-ce` installs under its own name but is imported as `pygame`. Don't install classic `pygame` in the same environment.
 
@@ -51,9 +51,9 @@ On the ROG Ally X (or any Linux), `./tunjo.sh` does all of this by itself: it cr
 | `assets/` | Sprites, audio, fonts and `CREDITS.md` |
 | `niveles/` | Rooms made in Tiled (JSON export) and the world graph |
 | `data/` | Default settings and controller bindings |
-| `tools/` | Blender sprite renderer (`render_sprites.py`) and sheet packer (`pack_sheets.py`) |
+| `tools/` | Blender sprite renderer (`render_sprites.py`), sheet packer (`pack_sheets.py`) and the PyInstaller build (`build.sh`) |
 | `art_src/` | Source `.blend` files and the Steam library art (`steamgriddb/`); not loaded by the game |
-| `docs/` | GDD, development log (`DEVLOG.md`), Steam and Windows install guides (`STEAM_INSTALL.md`, `WINDOWS_INSTALL.md`), video script, and the course's assignment documents (`course/`) |
+| `docs/` | GDD, development log (`DEVLOG.md`), Steam, Windows and build guides (`STEAM_INSTALL.md`, `WINDOWS_INSTALL.md`, `BUILD.md`), video script, and the course's assignment documents (`course/`) |
 
 Settings, the save slot and high scores are **not** stored here. They go to the per-user data folder:
 
@@ -230,7 +230,19 @@ Other options:
 - Volumes are in **Options**. Without an audio device the game runs muted.
 
 ## Building for the ROG Ally X (Bazzite / Steam)
-For now the game runs from source through `tunjo.sh`; see [docs/STEAM_INSTALL.md](docs/STEAM_INSTALL.md). The packaged build is *to be written in Phase 6.*
+
+Two ways to run it. The full guide is [docs/BUILD.md](docs/BUILD.md).
+
+- **From source, auto-updating:** Steam runs `tunjo.sh`, which pulls the latest version on every launch. See [docs/STEAM_INSTALL.md](docs/STEAM_INSTALL.md).
+- **Packaged build, no Python needed:** `tools/build.sh` makes `dist/Tunjo/` with PyInstaller (`--onedir`). On the Ally it runs inside a distrobox of the same Fedora version as Bazzite:
+  ```bash
+  distrobox create --name tunjo-build --image registry.fedoraproject.org/fedora-toolbox:$(rpm -E %fedora)
+  distrobox enter tunjo-build -- sudo dnf install -y python3 python3-pip binutils git
+  distrobox enter tunjo-build -- ~/Games/Tunjo/tools/build.sh
+  ```
+  Then add `dist/Tunjo/Tunjo` to Steam as a non-Steam game.
+
+Whichever you use, set the shortcut's **controller layout to Gamepad** in Steam. With a keyboard layout the game sees no controller. [docs/BUILD.md](docs/BUILD.md) has the full Steam Input checklist, the macOS guide (from source, or `tools/build.sh` → `dist/Tunjo.app`) and the performance notes.
 
 ## Credits
 See [assets/CREDITS.md](assets/CREDITS.md).

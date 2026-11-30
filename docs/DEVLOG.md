@@ -232,6 +232,25 @@ Reported by the author: the title showed SPACE instead of the A button, and the 
 - **Not verified:** these haven't run anywhere. There's no Windows here, and downloading a portable PowerShell to parse-check them was blocked by the session's safety check, so they were only reviewed by reading. The author runs them first on Windows.
 - **Not needed:** Steam library art on Windows. The author decided the Windows install is for the teacher, so it only has to install and run right away.
 
+### Phase 6: Ally X build
+- **Performance pass** (cProfile and tracemalloc, headless on the Mac):
+  - frame cost 2.9–3.3 ms in every room; almost all of it inside pygame (about 90–110 blits per frame ≈ 2.6 ms, the 2× scale ≈ 0.65 ms, the flip); the game's own Python is under 0.3 ms;
+  - the rasterizers ran during the profiled frames only because the scripted walk crossed doors (room loads, confirmed by tracking `enter_room`), never while drawing;
+  - over 1,200 frames, memory grew only by the squash cache's one-time fills;
+  - the caches and pools were already bounded (the global cache grows only with the five biomes' fog textures, about 0.9 MB each).
+
+  Nothing needed changing. Fullscreen (`SCALED | FULLSCREEN`) with vsync was already in place since Phase 1.
+- **Packaged build:** `tools/build.sh` runs PyInstaller 6.22.3 (`--onedir`) from its own `build/venv`. It adds `assets/`, `niveles/` and `data/` as data, found through `GAME_ROOT` as in the repository. Output: `dist/Tunjo/Tunjo` (Linux, macOS) and `dist/Tunjo.app` (macOS). `build/` and `dist/` were added to `.gitignore`.
+  - **On the Ally:** a distrobox of the same Fedora version as the host (`fedora-toolbox:$(rpm -E %fedora)`) with `python3`, `python3-pip`, `binutils` and `git`. Bazzite's base is read-only, and a build on a newer Fedora could need a newer glibc than the host has.
+  - **Library art** for the packaged shortcut: `steam_art.py` run once with `TUNJO_LAUNCHER` set to the program (no code change).
+- **Docs:** `docs/BUILD.md` covers the Ally build, adding it to Steam, a Steam Input checklist built on the Ally findings (the Gamepad layout, the `pads:` log line, the overlay with `--debug`), the macOS guide (source, the app, the Gatekeeper first open) and the performance notes. The README section is filled in.
+- **Verified on the Mac:** `tools/build.sh` built a 40 MB bundle in 72 s from a copy of the repo. Started from another folder (`/tmp`) with the dummy drivers, it opened its window and found its rooms and audio folders: the plain start, `--room condor_nest --debug`, and the `.app`'s program. The first plain start took more than 8 s to show anything (macOS checking a new unsigned program); the following ones were immediate.
+- **Not verified:** the Linux build itself (made only on the Ally, in the distrobox), the packaged build under Steam, and the checklist items on the Ally.
+- **Windows download (the author's request, for the teacher):** `.github/workflows/windows-build.yml`.
+  - On a `v*` tag (or by hand), GitHub's Windows machine builds `Tunjo.exe` (`--onedir --windowed`, the Steam icon, the same data folders), starts it twice headless (it must still run after 15 s), and zips it with a player `README.txt`.
+  - On tags, it attaches the zip to the GitHub Release; `docs/WINDOWS_INSTALL.md` now leads with that download.
+  - **Not verified:** the workflow hasn't run yet. It runs on the first tag push or manual run. Checked here only that the YAML parses and that the README text comes out without indentation. A PowerShell string mistake (`"$zip:"` read as a drive-qualified variable) was caught by reading before any run.
+
 ---
 
 ## Not verified yet (needs a person, a real screen or the Ally)
@@ -241,7 +260,9 @@ Reported by the author: the title showed SPACE instead of the A button, and the 
 - The Fullscreen toggle in Options, on the Ally.
 - The Mac window fitting to a small desktop (`fit_window_to_desktop`), and how the linear fit looks on the author's screen.
 - The update screen's visibility in Steam Game Mode. The log shows its window opening; the author hasn't yet confirmed seeing it.
-- Frame cost on the Ally X.
+- Frame cost on the Ally X (the F3 frame time; the Mac measures 2.9–3.3 ms).
+- The Linux packaged build: `tools/build.sh` inside the distrobox on the Ally, its start-up, and running it from Steam (only the macOS build was made and run).
+- The Steam Input checklist (`docs/BUILD.md`), item by item on the Ally.
 - The Steam install on the Ally: that the real `shortcuts.vdf` matches the format and paths tested, and how long the black first launch lasts in Game Mode.
 - **Phase 5, by ear and eye:** how the synthesized sounds and their mix sound (nobody has listened to them); whether hit-stop, shake, squash and dust feel right on a real screen; the new Tunjo placeholder's look in motion.
 - Audio on the Ally under Steam (the mixer opening, latency, the start-up cost of the synth on its CPU).
@@ -250,7 +271,6 @@ Reported by the author: the title showed SPACE instead of the A button, and the 
 
 ## Next
 - **Assets from the author** (the code is ready for them): the Artlist music tracks (`menu`, `exploration`, `caves`, `altar`, `boss`, `temple`) and the Tripo characters through the pipeline. Still open: the font choice (a pixel font for the UI was discussed).
-- **Phase 6:** Ally X build (PyInstaller in a distrobox, Steam Input checklist).
 - **Phase 7:** delivery (final GDD, video script, rubric mapping).
 
 ---
