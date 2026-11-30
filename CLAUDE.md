@@ -69,9 +69,11 @@ Read these before working:
   ```
   `--debug` opens the F3 overlay at start. With the overlay open, the dev keys are: F4 toggles the double jump, F5 respawns, F6 reloads the room, PageUp/PageDown switch rooms.
 - **Ally X:** Steam runs `tunjo.sh`. On each launch it:
-  1. creates `.venv` on a fresh clone;
-  2. runs `git pull --ff-only` while `update_screen.py` shows "Updating…";
-  3. runs `pip install -r requirements.txt` when that file changed;
-  4. starts the game.
+  1. **install mode:** if `tunjo.sh` was downloaded on its own (no `main.py` next to it), it clones the repo next to itself and hands over to the clone's `tunjo.sh`;
+  2. creates `.venv` on a fresh clone;
+  3. runs `git pull --ff-only` while `update_screen.py` shows "Updating…";
+  4. runs `pip install -r requirements.txt` when that file changed;
+  5. runs `steam_art.py`, which copies `art_src/steamgriddb/` into Steam's `grid/` folder for this shortcut (standard library only; reads `shortcuts.vdf`, never writes it);
+  6. starts the game.
 
-  So **adding a dependency means adding it to `requirements.txt`.** The launch log is at `~/.local/state/tunjo/launch.log`.
+  So **adding a dependency means adding it to `requirements.txt`.** Renaming or moving the art in `art_src/steamgriddb/` means updating `ART` in `steam_art.py`. The launch log is at `~/.local/state/tunjo/launch.log`. The end-user steps are in [docs/STEAM_INSTALL.md](docs/STEAM_INSTALL.md); keep it in sync with `tunjo.sh`.

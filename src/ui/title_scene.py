@@ -230,7 +230,7 @@ class TitleScene(Scene):
         credit_font = pygame.font.Font(None, 24 * S)
         self.prompt_pad = compose_prompt(prompt_font, xbox_a_glyph(glyph_font, 32 * S))
         self.prompt_keys = compose_prompt(prompt_font, key_cap_glyph(glyph_font, "SPACE"))
-        self.credit = text_with_shadow(credit_font, f"A game by {DEVELOPER}", MIST)
+        self.credit = text_with_shadow(credit_font, f"Made with love by {DEVELOPER}", MIST)
 
         self.fade = pygame.Surface((UI_W, UI_H))
         self.fade.fill((0, 0, 0))

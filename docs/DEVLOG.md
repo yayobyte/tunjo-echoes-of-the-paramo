@@ -141,6 +141,21 @@ The author added the Steam Grid DB images, the title screen (`src/ui/title_scene
   - README commands updated, `.gitignore` added.
 - **Verified:** a fresh clone, launched twice: it created `.venv`, installed pygame-ce, started the game, then showed the update screen on the second launch.
 
+### Steam install from the launcher alone
+- **Goal (the author's request):** add only `tunjo.sh` to Steam; it installs the game and adds the Steam Grid DB art.
+- **Install mode in `tunjo.sh`:** when there's no `main.py` next to it, the first launch clones the repo into `tunjo-echoes-of-the-paramo/` beside it (`TUNJO_INSTALL_DIR`, `TUNJO_REPO_URL` override this). Every launch then `exec`s the clone's `tunjo.sh`, so updates keep working while Steam points at the downloaded file. The launched path is exported as `TUNJO_LAUNCHER`.
+- **`steam_art.py`** (new, standard library only):
+  - finds this shortcut in `userdata/<user>/config/shortcuts.vdf` (hand-written binary VDF reader) by matching its target against `TUNJO_LAUNCHER` or the repo's `tunjo.sh`. Falls back to `SteamGameId >> 32` if it's one of that user's shortcut ids, and to Steam's old CRC32 id when an entry has no `appid`;
+  - copies capsule, wide capsule, hero and logo to `grid/<id>p.png`, `<id>.png`, `<id>_hero.png`, `<id>_logo.png`;
+  - never writes `shortcuts.vdf` (Steam rewrites it while running), so the shortcut's name and icon are set by hand;
+  - never overwrites art picked in Steam: it only replaces files whose hash matches its own last copy (`~/.local/state/tunjo/steam_art.json`);
+  - `TUNJO_NO_STEAM_ART=1` turns it off.
+- **Fix:** the log-size check printed "No such file or directory" on the very first launch (its `2>/dev/null` came after the `<` redirect).
+- **Docs:** new [STEAM_INSTALL.md](STEAM_INSTALL.md) (end-user steps); README and CLAUDE.md updated.
+- **Verified headless on the Mac** (fake home folder, fake `shortcuts.vdf`):
+  - a lone `tunjo.sh` cloned the repo, created `.venv`, installed pygame-ce, copied the 4 art files and started the game; the second launch showed the update screen and copied nothing;
+  - art: rerun does nothing, hand-picked art is kept, an outdated own copy is replaced, missing `appid` uses the CRC id, `SteamGameId` fallback, a corrupt `shortcuts.vdf` gives a message (no crash), no Steam installed does nothing.
+
 ---
 
 ## Not verified yet (needs a person, a real screen or the Ally)
@@ -151,6 +166,7 @@ The author added the Steam Grid DB images, the title screen (`src/ui/title_scene
 - The Mac window fitting to a small desktop (`fit_window_to_desktop`), and how the linear fit looks on the author's screen.
 - The update screen's visibility in Steam Game Mode. The log shows its window opening; the author hasn't yet confirmed seeing it.
 - Frame cost on the Ally X.
+- The Steam install on the Ally: that the real `shortcuts.vdf` matches the format and paths tested, that the art appears after a Steam restart, and how long the black first launch lasts in Game Mode.
 
 ## Next
 - **Phase 5: art and audio:**

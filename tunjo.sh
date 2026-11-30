@@ -5,37 +5,46 @@
 # any working directory (Steam starts it elsewhere).
 # Extra arguments are passed through, e.g. ./tunjo.sh --windowed
 #
+# It works in two places:
+#   - Inside the repository (main.py next to it): runs the game, as below.
+#   - On its own, downloaded without the repository ("install mode"): the
+#     first launch clones the repository next to it, into
+#     ./tunjo-echoes-of-the-paramo (or $TUNJO_INSTALL_DIR), and every launch
+#     hands over to the cloned repository's tunjo.sh. Steam keeps pointing
+#     at this downloaded file. See docs/STEAM_INSTALL.md.
+#
 # Before launching it:
 #   1. Pulls the latest changes from GitHub (fast-forward only, so local
 #      edits are never overwritten). If there is no network, it just
 #      launches the version already on disk.
 #   2. Installs the game's Python dependencies, but only when
 #      requirements.txt changed since the last install (keeps startup fast).
-# While it works, update_screen.py shows an "Updating..." window with a
-# spinner and the current step (in Game Mode the terminal is invisible).
-# The script writes each step to a status file the window reads.
-# Set TUNJO_NO_UPDATE=1 to skip both steps.
+#   3. Copies the Steam library art to this game's Steam shortcut
+#      (steam_art.py), when it's missing. Set TUNJO_NO_STEAM_ART=1 to skip.
+# While steps 1 and 2 run, update_screen.py shows an "Updating..." window
+# with a spinner and the current step (in Game Mode the terminal is
+# invisible). The script writes each step to a status file the window reads.
+# Set TUNJO_NO_UPDATE=1 to skip steps 1 and 2.
 #
 # Everything (these steps, the update screen and the game's own output) is
 # also written, with timestamps, to a launch log, because in Game Mode the
 # terminal is invisible:
 #   ~/.local/state/tunjo/launch.log   (kept small: reset past 200 KB)
 
-GAME_DIR="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
-VENV="$GAME_DIR/.venv"
-PYTHON="$VENV/bin/python"
-REQS="$GAME_DIR/requirements.txt"
-STAMP="$VENV/.tunjo-requirements.sha256"
-
-cd "$GAME_DIR" || exit 1
+SELF="$(readlink -f "$0")"
+SCRIPT_DIR="$(dirname "$SELF")"
+REPO_URL="${TUNJO_REPO_URL:-https://github.com/yayobyte/tunjo-echoes-of-the-paramo.git}"
+# The file Steam started. It survives the hand-over and the re-run below, so
+# steam_art.py can find this game's shortcut in Steam.
+export TUNJO_LAUNCHER="${TUNJO_LAUNCHER:-$SELF}"
 
 # Launch log: copy all output there (tee keeps it in the terminal too).
 LOG_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/tunjo"
 LOG="$LOG_DIR/launch.log"
-if [ -z "$TUNJO_LOGGING" ]; then        # once: the re-run below inherits it
+if [ -z "$TUNJO_LOGGING" ]; then        # once: the re-runs below inherit it
     export TUNJO_LOGGING=1
     mkdir -p "$LOG_DIR"
-    [ "$(wc -c < "$LOG" 2>/dev/null || echo 0)" -gt 200000 ] && : > "$LOG"
+    [ "$(wc -c 2>/dev/null < "$LOG" || echo 0)" -gt 200000 ] && : > "$LOG"
     echo "===== launch $(date '+%Y-%m-%d %H:%M:%S') args: $* =====" >> "$LOG"
     # Steam's overlay prints harmless warnings for every program it starts
     # (a 32-bit library that can't load into 64-bit bash/git/python, and
@@ -43,6 +52,29 @@ if [ -z "$TUNJO_LOGGING" ]; then        # once: the re-run below inherits it
     exec > >(grep --line-buffered -v -e 'gameoverlayrenderer.so' \
                   -e 'skipping destruction (fork without exec' | tee -a "$LOG") 2>&1
 fi
+
+# Install mode: this file was downloaded on its own. Clone the repository
+# once, then hand over to its launcher (which updates and starts the game).
+if [ ! -f "$SCRIPT_DIR/main.py" ]; then
+    INSTALL_DIR="${TUNJO_INSTALL_DIR:-$SCRIPT_DIR/tunjo-echoes-of-the-paramo}"
+    if [ ! -d "$INSTALL_DIR/.git" ]; then
+        echo "[tunjo $(date +%T)] Installing: cloning the game into $INSTALL_DIR..."
+        command -v git > /dev/null || { echo "[tunjo] git is not installed."; exit 1; }
+        if ! git clone --quiet "$REPO_URL" "$INSTALL_DIR"; then
+            echo "[tunjo] Could not clone $REPO_URL. Check the network and launch again."
+            exit 1
+        fi
+    fi
+    exec "$INSTALL_DIR/tunjo.sh" "$@"
+fi
+
+GAME_DIR="$SCRIPT_DIR"
+VENV="$GAME_DIR/.venv"
+PYTHON="$VENV/bin/python"
+REQS="$GAME_DIR/requirements.txt"
+STAMP="$VENV/.tunjo-requirements.sha256"
+
+cd "$GAME_DIR" || exit 1
 
 # First launch of a fresh clone: create the Python environment. The
 # dependency step below then installs requirements.txt into it.
@@ -98,6 +130,11 @@ if [ -z "$TUNJO_NO_UPDATE" ]; then
     # Re-run the (possibly updated) launcher once, without updating again
     export TUNJO_NO_UPDATE=1
     exec "$GAME_DIR/tunjo.sh" "$@"
+fi
+
+# 3. Steam library art for this game's shortcut. Never stops the launch.
+if [ -z "$TUNJO_NO_STEAM_ART" ]; then
+    "$PYTHON" "$GAME_DIR/steam_art.py" || echo "[tunjo] steam_art.py failed; starting the game anyway."
 fi
 
 echo "[tunjo $(date +%T)] Starting the game: main.py $*"

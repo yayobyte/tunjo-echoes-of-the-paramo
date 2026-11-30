@@ -26,6 +26,8 @@ python3 -m venv .venv                          # once
 
 On the ROG Ally X (or any Linux), `./tunjo.sh` does all of this by itself: it creates `.venv` on the first launch, pulls the latest version, installs new dependencies when `requirements.txt` changes, and starts the game.
 
+**Installing in Steam:** download only `tunjo.sh` and add it to Steam as a non-Steam game. Its first launch clones the game next to it, installs it and adds the library art. The steps are in [docs/STEAM_INSTALL.md](docs/STEAM_INSTALL.md).
+
 `pygame-ce` installs under its own name but is imported as `pygame`. Don't install classic `pygame` in the same environment.
 
 ## Folder map
@@ -33,6 +35,7 @@ On the ROG Ally X (or any Linux), `./tunjo.sh` does all of this by itself: it cr
 | Folder | Contents |
 | --- | --- |
 | `main.py` | Entry point |
+| `tunjo.sh`, `update_screen.py`, `steam_art.py` | Steam launcher and installer, its "Updating…" screen, and the Steam library art copier |
 | `src/core/` | Game loop, fixed timestep, scene machine, input mapping, camera, asset cache, pools |
 | `src/raster/` | Hand-written graphics algorithms (Bresenham, midpoint circle, Bézier, scanline fill, noise) |
 | `src/world/` | Tiled room loader, doors, auto-tiler, procedural terrain and backgrounds |
@@ -45,8 +48,8 @@ On the ROG Ally X (or any Linux), `./tunjo.sh` does all of this by itself: it cr
 | `niveles/` | Rooms made in Tiled (JSON export) and the world graph |
 | `data/` | Default settings and controller bindings |
 | `tools/` | Blender sprite renderer and sheet packer |
-| `art_src/` | Source `.blend` files (not loaded by the game) |
-| `docs/` | GDD, development log (`DEVLOG.md`), video script, and the course's assignment documents (`course/`) |
+| `art_src/` | Source `.blend` files and the Steam library art (`steamgriddb/`); not loaded by the game |
+| `docs/` | GDD, development log (`DEVLOG.md`), Steam install guide (`STEAM_INSTALL.md`), video script, and the course's assignment documents (`course/`) |
 
 Settings, the save slot and high scores are **not** stored here. They go to the per-user data folder:
 
@@ -136,7 +139,7 @@ While playing, press **F3** to open the overlay. Then:
 *To be written in Phase 5.*
 
 ## Building for the ROG Ally X (Bazzite / Steam)
-*To be written in Phase 6.*
+For now the game runs from source through `tunjo.sh`; see [docs/STEAM_INSTALL.md](docs/STEAM_INSTALL.md). The packaged build is *to be written in Phase 6.*
 
 ## Credits
 See [assets/CREDITS.md](assets/CREDITS.md).
