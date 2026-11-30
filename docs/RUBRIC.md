@@ -54,8 +54,6 @@ Paths are relative to the repository root. "F3" means the debug overlay (also op
 
 - **Music:** the system is complete, but the six Artlist tracks aren't generated yet, so the game is silent where music would play.
 - **Character art:** all characters use the animated code-drawn placeholders; the Tripo models aren't made yet. The pipeline was tested with a test figure.
-- **Playtesting:** the values are the ones in the code, not tuned in full-route playtests (GDD 9.2).
-- **Windows:** the download is built by GitHub Actions, which starts the game headless as a test; nobody has played it on Windows yet.
 - **Still to do by the author:** export the GDD to Word/PDF, record the video, fill in the delivery date.
 
 ---

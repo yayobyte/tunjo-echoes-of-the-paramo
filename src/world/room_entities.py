@@ -19,6 +19,10 @@ What the scene must react to comes back as (name, data) events:
 Breakable walls are carved out of the grid BEFORE the room's terrain is
 rendered (carve_walls), so the terrain has a hole where each wall is. The
 wall then draws itself, and its tiles are made solid again until it breaks.
+Sealed walls (`sealed_wall`, with `opens_after` = a boss kind) are carved
+the same way: until that boss is beaten they stand there and can't be
+broken (a slash only shakes them and says so once); afterwards the room
+loads without them, so the passage is open.
 
 Tools / AI assistance: written with Claude Code (Claude Opus 5.5, Anthropic).
 """
@@ -38,6 +42,7 @@ from src.physics.tiles import SPIKE
 from src.ui.widgets import blit_center, text
 from src.world.terrain import make_rock_texture
 
+SEALED_MESSAGE = "The Hollow Fog seals this stone"
 MESSAGES = {
     "golden_heart": "Golden Heart: +1 maximum health",
     "double_jump": "Condor Feather: press Jump again in mid-air",
@@ -46,8 +51,9 @@ SAFE_MARGIN = TILE        # no spikes this close = safe ground to return to
 
 
 def carve_walls(room):
-    """Empty the tiles of every breakable wall, before the terrain renders."""
-    for obj in room.objects_of("breakable_wall"):
+    """Empty the tiles of every breakable or sealed wall, before the terrain
+    renders."""
+    for obj in room.objects_of("breakable_wall") + room.objects_of("sealed_wall"):
         BreakableWall("", obj.x, obj.y, obj.width, obj.height, 1).set_solid(room.grid, False)
 
 
@@ -102,6 +108,7 @@ class RoomEntities:
         self.gate = None
         self.time = 0.0
         self.near_altar = None
+        self.seal_hint_shown = False
         rid = room.room_id
 
         for index, obj in enumerate(room.objects):
@@ -124,6 +131,11 @@ class RoomEntities:
             elif obj.type == "breakable_wall" and key not in progress.broken:
                 wall = BreakableWall(key, obj.x, obj.y, obj.width, obj.height,
                                      int(obj.props.get("hits", 3)))
+                wall.set_solid(self.grid, True)
+                self.walls.append(wall)
+            elif obj.type == "sealed_wall" and obj.props.get("opens_after") not in progress.bosses:
+                wall = BreakableWall(key, obj.x, obj.y, obj.width, obj.height, 1,
+                                     sealed_by=obj.props.get("opens_after"))
                 wall.set_solid(self.grid, True)
                 self.walls.append(wall)
             elif obj.type == "gate":
@@ -213,7 +225,13 @@ class RoomEntities:
             slash.hit.add(wall)
             for _ in range(5):
                 self.particles.spawn("ash", wall.x + wall.width / 2, box[1] + box[3] / 2)
-            if wall.hit(self.grid):
+            if wall.sealed_by:
+                wall.hit(self.grid)                  # it only shakes
+                self.cues.append("wall_hit")
+                if not self.seal_hint_shown:
+                    self.seal_hint_shown = True
+                    self.events.append(("message", SEALED_MESSAGE))
+            elif wall.hit(self.grid):
                 self.progress.broken.add(wall.key)
                 for _ in range(24):
                     self.particles.spawn("ash", wall.x + wall.width / 2, wall.y + wall.height / 2)

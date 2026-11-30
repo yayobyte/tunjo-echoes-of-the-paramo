@@ -249,7 +249,7 @@ Reported by the author: the title showed SPACE instead of the A button, and the 
 - **Windows download (the author's request, for the teacher):** `.github/workflows/windows-build.yml`.
   - On a `v*` tag (or by hand), GitHub's Windows machine builds `Tunjo.exe` (`--onedir --windowed`, the Steam icon, the same data folders), starts it twice headless (it must still run after 15 s), and zips it with a player `README.txt`.
   - On tags, it attaches the zip to the GitHub Release; `docs/WINDOWS_INSTALL.md` now leads with that download.
-  - **Not verified:** the workflow hasn't run yet. It runs on the first tag push or manual run. Checked here only that the YAML parses and that the README text comes out without indentation. A PowerShell string mistake (`"$zip:"` read as a drive-qualified variable) was caught by reading before any run.
+  - **First run (tag `v0.6.0`, 2026-11-30):** succeeded in 1 min 26 s. Tunjo.exe was built, ran headless for 15 s in both starts, and `Tunjo-windows-v0.6.0.zip` is attached to the release. Nobody has played it on Windows yet. A PowerShell string mistake (`"$zip:"` read as a drive-qualified variable) had been caught by reading, before the run.
 
 ### Phase 7: delivery
 - **GDD version 1.0** (`docs/GDD.md`), updated from the Phase 0 draft to the finished game. Every number was checked against the code and the Tiled rooms:
@@ -271,11 +271,28 @@ Reported by the author: the title showed SPACE instead of the A button, and the 
   - the video script wrongly showed Continue after finishing a run (the save is deleted at the gate).
 - **Still to do by the author:** export the GDD to Word/PDF (the Mermaid flowchart in 7.2 needs a renderer; the table below it carries the same flow), record the video, fill in the delivery date, and optionally the self-assessment.
 
+### Author's playtest and Windows check (after Phase 7)
+Reported by the author:
+- **Full playthrough:** done, and it works. The Stone Condor feels a bit hard; **the author keeps it as it is.**
+- **Windows:** the `v0.6.0` download was installed on a Windows PC and works. An Xbox controller is detected.
+- **Not intuitive:** after the condor, climbing back up leads to a wall, so the player has to go back down. **Cause found** (Frailejón Slopes collision map):
+  - the shaft's left wall (x 66–67) stops 6 tiles above the floor, but the right wall (x 82–83) reaches the floor;
+  - so the strip with the east door to the Altar of the Mist connects to the shaft only over the top;
+  - so before the feather, the Altar and the Fog Caves can't be reached from the slopes, and the real first route is the hatch → Updraft Chasm → Condor Nest (the GDD describes slopes → Altar → Caves → Condor);
+  - after the condor, the way up through the caves and the Altar ends on that walled-off strip.
+
+  Phase 2's door check crossed every door but didn't test that each door can be walked to.
+- **Fix (the author's choice: the passage opens once the condor is freed):**
+  - **The Fog Seal:** a new Tiled object class, `sealed_wall`, with `opens_after` = a boss kind. It's placed over the bottom of the right shaft wall (x 82–83, rows 34–39).
+  - **Behavior:** it is carved and drawn like a breakable wall, but slashes don't break it: it only shakes, plays the stone-hit sound, and says "The Hollow Fog seals this stone" once. When the room loads after the boss is beaten, it's simply absent.
+  - **Code:** `BreakableWall(sealed_by=...)`, `room_entities.py`; the README's Tiled table is updated.
+  - **The route** is now as described in GDD 4.1 and 4.4 (rewritten): down the hatch to the chasm and the nest; after the condor, back up the chasm, or through the caves and the Altar and the opened seal.
+  - **Verified headless:** the door check passes. Arriving from the Altar's door and walking west: stopped at tile 84 before the condor (a slash gave the sound and the message), and walked into the shaft after it. Screenshots of both states. Also, from the nest's west door, single jumps up the left platforms reach the Fog Caves with the condor still dormant, so the caves and the Altar can be visited before the fight.
+  - **Not verified:** the author's own play through the new passage.
+
 ---
 
 ## Not verified yet (needs a person, a real screen or the Ally)
-- How it feels to play: jump tuning, combat, the fairness of the Stone Condor and the enemy placement with 5 masks.
-- The full route in one continuous run, from the lagoon to the temple gate.
 - The menus driven with the Ally's controller. They use the same actions confirmed on the Ally, but haven't been tried there.
 - The Fullscreen toggle in Options, on the Ally.
 - The Mac window fitting to a small desktop (`fit_window_to_desktop`), and how the linear fit looks on the author's screen.

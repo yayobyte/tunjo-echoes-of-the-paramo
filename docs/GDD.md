@@ -129,9 +129,13 @@ Real hours were not logged per phase. The development log (`docs/DEVLOG.md`) rec
 The player moves through connected rooms seen from the side. The camera follows Tunjo inside each room. Leaving through a door fades the screen and loads the neighboring room.
 
 The **goal** is to reach the Sunken Temple Gate (room 8). The way is blocked by a tall shaft in room 2 that cannot be climbed with a single jump. To pass it, the player must:
-1. cross the Fog Caves (room 4);
-2. free the Stone Condor (room 5) to earn the **Condor Feather (double jump)**;
-3. return to room 2 through the Updraft Chasm (room 6) and climb.
+1. drop through the hatch in room 2 into the Updraft Chasm (room 6), and fall to the Stone Condor's nest (room 5);
+2. free the Stone Condor to earn the **Condor Feather (double jump)**;
+3. return to room 2 and climb the shaft. There are two ways back up:
+   - up the Updraft Chasm with the double jump, back through the hatch;
+   - up the nest's platforms through the Fog Caves (room 4) and the Altar of the Mist (room 3). This side of room 2 is cut off from the shaft by the **Fog Seal**, a stone that can't be broken while the condor is corrupted and is gone once it's freed.
+
+The Fog Caves and the Altar can also be visited before the fight, climbing out of the nest before the condor wakes.
 
 This "locked path → ability → return" loop is the defining structure of the genre.
 
@@ -199,23 +203,23 @@ One zone, the **Páramo de las Brumas** (the Misty Páramo), in 8 rooms. Rooms a
 
 ```
                   [7 Ridge of Frailejones] ──── [8 Sunken Temple Gate]  END
-                          │  (needs double jump)
- [1 Lagoon Shore] ── [2 Frailejón Slopes] ── [3 Altar of the Mist] ── [4 Fog Caves]
-     START             tall shaft ↑ locked          SAVE                    │
-                             ↑                                    [5 Stone Condor Nest]
-                             │                                       MINI-BOSS
-                       [6 Updraft Chasm] ──────────────────────────────────┘
-                        way back to 2           reward: Condor Feather
+                          │  (shaft: needs double jump)
+ [1 Lagoon Shore] ── [2 Frailejón Slopes] ─┄┄─ [3 Altar of the Mist] ── [4 Fog Caves]
+     START             ↓ hatch  ┄┄ Fog Seal:          SAVE                    │
+                       │        opens when the condor is freed      [5 Stone Condor Nest]
+                       ↓                                              MINI-BOSS
+                 [6 Updraft Chasm] ───────────────────────────────────────┘
+                  down to the nest; back up with the double jump   reward: Condor Feather
 ```
 
 | # | Room | Size (screens) | Purpose | Enemies | Items / features | Exits |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Lagoon Shore | 2 × 1 | Start; teaches movement and jumping, no enemies | — | 5 gold piles, the lagoon's glow | → 2 |
-| 2 | Frailejón Slopes | 2.5 × 2 | Teaches attacking; shows the shaft that can't be climbed yet | 2 Moss Beetles | 4 gold piles; the tall shaft (gate) | ← 1, → 3, ↑ 7 (double jump), ↓ 6 (one-way hatch, opens from below) |
-| 3 | Altar of the Mist | 1 × 1 | First altar: rest and save | — | Altar | ← 2, → 4 |
+| 2 | Frailejón Slopes | 2.5 × 2 | Teaches attacking; shows the shaft that can't be climbed yet | 2 Moss Beetles | 4 gold piles; the tall shaft (gate); the **Fog Seal** between the shaft and the east side, open once the condor is freed | ← 1, ↓ 6 (a one-way hatch: Down + Jump drops through), ↑ 7 (double jump), → 3 (from the east side) |
+| 3 | Altar of the Mist | 1 × 1 | An altar: rest and save | — | Altar | ← 2 (the east side), → 4 |
 | 4 | Fog Caves | 2 × 2 | Platforming over spikes; teaches the pogo | 1 Moss Beetle, 2 Fog Moths | Breakable wall → **Golden Heart**; 4 gold piles | ← 3, ↓ 5 |
 | 5 | Stone Condor Nest | 1.5 × 1 | Mini-boss arena; the doors lock during the fight | The Stone Condor | **Condor Feather** and an altar, after the fight | ↑ 4, ← 6 |
-| 6 | Updraft Chasm | 1 × 3 | Practice the double jump; the way back up to room 2 | 2 Fog Moths, 1 Lagoon Toad | 4 gold piles | → 5, ↑ 2 |
+| 6 | Updraft Chasm | 1 × 3 | The way down to the nest; later, practice for the double jump on the way back up | 2 Fog Moths, 1 Lagoon Toad | 4 gold piles | → 5, ↑ 2 |
 | 7 | Ridge of Frailejones | 3 × 1 | Combines every skill: double jump, pogo, combat | 2 Moss Beetles, 2 Fog Moths, 1 Lagoon Toad | 6 gold piles, a second breakable wall | ↓ 2, → 8 |
 | 8 | Sunken Temple Gate | 1 × 1 | End of the slice | — | The gate: touching it ends the run | ← 7 |
 
@@ -503,8 +507,8 @@ How each rubric criterion and deliverable of the assignment is met. The detailed
 ### 9.2 Open decisions
 | Decision | Status |
 | --- | --- |
-| Exact jump height, speeds, damage and HP values | The values in 4.2 are the ones in the code. They have been tried by the author on the Mac and the Ally, but not tuned in full playtests; a full-route playtest could still change them |
-| Whether 2 water gourds make the slice too easy | Open: to be judged by playtesting room 4 and the Stone Condor |
+| Exact jump height, speeds, damage and HP values | The values in 4.2 are the ones in the code. The author has played the full route; they work as they are |
+| Whether 2 water gourds make the slice too easy | The full playthrough found the Stone Condor a bit hard, not too easy; **decided:** kept as it is |
 | Score formula weights | Implemented as in 4.2; to be checked after several full runs that time, gold and deaths all matter |
 | Whether the Lagoon Toad is included | **Decided (Phase 3):** included, in the Updraft Chasm and on the Ridge |
 | Title/UI font | **Decided for now:** pygame's built-in font, rendered at full resolution. A pixel font remains an option |

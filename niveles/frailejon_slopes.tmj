@@ -11,7 +11,7 @@
  "tilewidth": 24,
  "tileheight": 24,
  "nextlayerid": 3,
- "nextobjectid": 11,
+ "nextobjectid": 12,
  "properties": [
   {
    "name": "title",
@@ -4772,6 +4772,24 @@
        "name": "amount",
        "type": "int",
        "value": 5
+      }
+     ]
+    },
+    {
+     "id": 11,
+     "name": "fog_seal",
+     "type": "sealed_wall",
+     "x": 1968,
+     "y": 816,
+     "width": 48,
+     "height": 144,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "opens_after",
+       "type": "string",
+       "value": "stone_condor"
       }
      ]
     }

@@ -116,6 +116,7 @@ Rooms are made in [Tiled](https://www.mapeditor.org) (free). In Tiled you only d
    | `altar` | point | optional `appears_after` = a boss kind (stays dark until it's beaten) |
    | `ability_pickup` | point | `kind` = double_jump or golden_heart; optional `appears_after` |
    | `breakable_wall` | rectangle over solid tiles | `hits` |
+   | `sealed_wall` | rectangle over solid tiles | `opens_after` = a boss kind: can't be broken, gone once that boss is beaten |
    | `glow` | rectangle | `radius`, `color` (e.g. `#3c8c82`) |
    | `gate` | rectangle | — |
 

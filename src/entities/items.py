@@ -7,7 +7,10 @@ Things in a room that aren't creatures: pickups and props.
                     jump). `appears_after` hides it until a boss is beaten
     Altar           rest point (Up beside it): heal, refill gourds, respawn
                     point. `appears_after` keeps it dark until the boss falls
-    BreakableWall   solid tiles that crack per slash and open after `hits`
+    BreakableWall   solid tiles that crack per slash and open after `hits`.
+                    A sealed wall (Tiled `sealed_wall`, `opens_after` = a
+                    boss) uses it too: slashes don't break it, and it is
+                    simply absent once that boss has been beaten
     TempleGate      touching it ends the slice
 
 Each one reports what happened through return values; the rules
@@ -146,11 +149,14 @@ class BreakableWall:
 
     SHAKE_TIME = 0.15
 
-    def __init__(self, key, x, y, width, height, hits):
-        """The rectangle covers whole tiles of the collision layer."""
+    def __init__(self, key, x, y, width, height, hits, sealed_by=None):
+        """The rectangle covers whole tiles of the collision layer.
+
+        sealed_by: a boss kind; the wall then can't be broken by slashes."""
         self.key = key
         self.x, self.y, self.width, self.height = x, y, width, height
         self.hits = hits
+        self.sealed_by = sealed_by
         self.damage = 0
         self.shake = 0.0
         self.broken = False
@@ -172,9 +178,12 @@ class BreakableWall:
             grid.set(tx, ty, SOLID if solid else EMPTY)
 
     def hit(self, grid):
-        """One slash: crack it more. Returns True when it breaks."""
-        self.damage += 1
+        """One slash: crack it more. Returns True when it breaks.
+        A sealed wall only shakes."""
         self.shake = self.SHAKE_TIME
+        if self.sealed_by:
+            return False
+        self.damage += 1
         if self.damage >= self.hits:
             self.broken = True
             self.set_solid(grid, False)

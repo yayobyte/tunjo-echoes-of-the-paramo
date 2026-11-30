@@ -32,6 +32,7 @@ from src.world.terrain import make_rock_texture, render_terrain
 GOLD_GLOW = (232, 176, 80)
 MARKER_COLORS = {"enemy": (220, 80, 80), "gold": (240, 200, 80), "altar": (240, 220, 160),
                  "ability_pickup": (120, 220, 255), "breakable_wall": (200, 140, 255),
+                 "sealed_wall": (170, 180, 190),
                  "gate": (180, 180, 220), "player_spawn": (120, 255, 140)}
 
 
