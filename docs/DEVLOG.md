@@ -715,6 +715,23 @@ After the closer camera, the author found Tunjo "pixeled".
   - There are now two fonts in the game, plus pygame's default on the author's title screen.
 - **Verified headless:** the jump hint is still shown after jumping and attacking, and gone when far away; the strike hint shows after attacking; the hint lines render in the new font with glyphs.
 
+**Second round with the author:**
+- **Footsteps:** the author set their gain to −7 in `sfx_map.json`; rebuilt (peak −10 dBFS).
+- **The hint font:** the author found Extra Condensed SemiBold too bold.
+  - Compared, rendered with the glyphs on a game background: Fira Sans Extra Condensed Regular and Light, Barlow Condensed and Semi Condensed, Alegreya Sans.
+  - The author chose **Alegreya Sans Regular** (SIL OFL 1.1), at scale 0.78 (its capitals are 41 px at size 64, against 32 for the default font).
+  - The unused Fira Sans Extra Condensed files were removed.
+- **Hint text fixed in the world:** the "keep on screen" clamp made a wall's text slide with Tunjo when the anchor neared a screen edge. It was removed: the text is placed from its anchor only, and fades with distance like the rest. Measured headless: the seal's text moves on screen exactly as the camera does.
+- **A new hint at the top of the slopes' shaft:** "Leap, then {jump} again in mid-air.", shown once Tunjo has the feather.
+  - The shaft's platforms are 4 tiles apart and a single jump reaches 4.2, so the climb to the ridge door is tight without the double jump, and nothing said so.
+  - The chasm's hint now names the button too: "Leap, and {jump} again on the rising air."
+- **The condor's wake-up cry:** the author doesn't like the synthesized one. The author chose to fetch a CC0 bird-of-prey call. freesound.org didn't respond for the author (and refuses scripts), so the author took **"Bald Eagle Screams" by pla1554alaska** from OpenGameArt. The page says **CC-BY 3.0** (also GPL): credit required, modifying is allowed.
+  - **Previews:** four stony versions were rendered (pitch 0.75, a light bit-crush, an echo, over the Kenney stone rumble at 0.6), and the author picked **cry 2**.
+  - **`prep_sfx.py` gained per-file `pitch` and `filters`** (a layer may be `{"file", "pitch", "filters"}`) and a mix-wide `filters`, so the chosen preview is reproduced exactly from `sfx_map.json`.
+  - **Files:** `eagle2.flac` is kept in `art_src/sfx/opengameart_bald-eagle-screams/` with a `SOURCE.txt` (author, link, license, the changes); the other three were removed.
+  - **Result:** `condor_cry` is 1.14 s, peak −7 dBFS. The game now loads 26 files and synthesizes 4.
+  - **Credits:** a CC-BY row in `assets/CREDITS.md`, which the in-game Credits screen points to and the builds include.
+
 ---
 
 ## Not verified yet (needs a person, a real screen or the Ally)

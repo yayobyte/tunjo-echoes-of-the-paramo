@@ -358,9 +358,9 @@ Andean-inspired instrumentation, mostly quiet and atmospheric: **quena** (flute)
 
 ### 6.4 Sound ambience
 - **Sound effects** come from three sources, by name (`src/audio/sfx.py` lists all 30):
-  - **22 recordings** from Kenney's CC0 packs (impacts on stone for the stone creatures, a metal ring in Tunjo's hurt because he is gold, grass footsteps, coins, a blade, menu clicks). They're cut, layered, pitched and leveled by `tools/prep_sfx.py` from a mapping file (`art_src/sfx/sfx_map.json`), so the whole set rebuilds with one command;
+  - **23 recordings**: 22 from Kenney's CC0 packs (impacts on stone for the stone creatures, a metal ring in Tunjo's hurt because he is gold, grass footsteps, coins, a blade, menu clicks). They're cut, layered, pitched and leveled by `tools/prep_sfx.py` from a mapping file (`art_src/sfx/sfx_map.json`), so the whole set rebuilds with one command; and the Stone Condor's cry, a bald eagle's scream (CC-BY 3.0, pla1554alaska, OpenGameArt) pitched down, bit-crushed and echoed over a stone rumble, so it sounds like a huge stone bird;
   - **3 musical stingers** from Artlist (an ability, the condor freed, the end);
-  - **5 synthesized sounds** for the magic: the double jump, healing, resting, the condor's cry and the fog doors.
+  - **4 synthesized sounds** for the magic: the double jump, healing, resting and the fog doors.
 - **The synthesizer** (`src/audio/synth.py`, like the jsfxr tool) still holds a recipe for every sound (waveform, pitch slide, vibrato, arpeggio and volume envelope) and is the fallback whenever a file is missing.
 - **Footsteps** follow the run animation: its sheet holds two strides, with the feet widest apart at frames 2.5, 6, 10 and 14, so a step sounds at each contact (every 0.33 s), alternating two grass recordings.
 - **The Fog Seal** has its own sound: low stone and a gold bell. Like the stingers, it is longer than 1.5 s, so it ducks the music.
@@ -437,7 +437,7 @@ HIGH SCORES                           RESULTS
   - **rewards**, for milestones (the condor freed, the Fog Seal broken, the temple gate): a gold glow, a large title, and an ornament that grows from the center.
 
   Key and button names follow the device in use, drawn as glyphs (`src/ui/glyphs.py`): a keycap on the keyboard ("Space"), or the Xbox button in its color on a controller (A green, B red, X blue, Y yellow); the stick appears as a disc with an arrow.
-- **Font:** the UI uses **Fira Sans Condensed SemiBold** (SIL OFL 1.1, bundled in `assets/fonts/`), chosen by the author over Barlow and Saira Condensed for readability on a 7-inch screen. It is scaled so its capitals match the old default font's height, which keeps every screen's layout. The in-world hints use its narrower sibling, **Fira Sans Extra Condensed**, so the help reads as a different voice from the menus. The title screen keeps its own font.
+- **Font:** the UI uses **Fira Sans Condensed SemiBold** (SIL OFL 1.1, bundled in `assets/fonts/`), chosen by the author over Barlow and Saira Condensed for readability on a 7-inch screen. It is scaled so its capitals match the old default font's height, which keeps every screen's layout. The in-world hints use **Alegreya Sans** (SIL OFL 1.1), a lighter, humanist face chosen by the author, so the help reads as the world speaking rather than a menu. The title screen keeps its own font.
 - **In-world hints** (`src/world/hints.py`, Tiled `hint` areas): where a first-time player can get stuck, a faint rune pulses in the world and a short, large pale line fades in above it, clear of Tunjo, while he is near. They fade away once they're no longer needed. There are seven, chosen by the author after an audit of the route:
   - jump and strike at the start (they stay, and show whenever Tunjo passes by);
   - the Fog Seal and its guardian;

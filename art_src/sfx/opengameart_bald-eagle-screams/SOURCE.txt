@@ -1,0 +1,7 @@
+"Bald Eagle Screams" by pla1554alaska (submitted to OpenGameArt by qubodup)
+https://opengameart.org/content/bald-eagle-screams
+License: CC-BY 3.0 (https://creativecommons.org/licenses/by/3.0/); also offered as GPL 2.0/3.0.
+Extracted from the author's video, with the author's permission (per the page).
+Used: eagle2.flac (one scream from the pack's set), modified for the game: pitched down to
+0.75, bit-crushed and echoed, layered with a Kenney CC0 stone rumble (tools/prep_sfx.py,
+entry "condor_cry" in ../sfx_map.json).

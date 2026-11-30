@@ -38,7 +38,7 @@ import pygame
 from src.raster.lines import bresenham
 from src.raster.paint import fill_spans, plot
 from src.raster.scanline import polygon_spans
-from src.core.config import INTERNAL_H, INTERNAL_W, UI_SCALE as S
+from src.core.config import UI_SCALE as S
 from src.ui.glyphs import rich_text
 from src.ui.widgets import blit_center
 
@@ -137,10 +137,8 @@ class HintLayer:
             image.set_alpha(round(255 * h.alpha))
             x, y = h.anchor
             rise = 4 * (1 - h.alpha)                    # drifts up a little as it appears
-            height, half_w = image.get_height() / S, image.get_width() / S / 2
-            cx = (x - offset[0]) * world_to_ui
-            top = (y - TEXT_LIFT - offset[1]) * world_to_ui - height + rise
-            # Keep the whole line on screen (a high anchor, or one near an edge).
-            cx = min(max(cx, half_w + 8), INTERNAL_W - half_w - 8)
-            top = min(max(top, 8), INTERNAL_H - height - 8)
-            blit_center(ui, image, cx, top)
+            # Fixed in the world, like the glyph: it scrolls with the room and
+            # never follows Tunjo (anchors are placed so the text fits).
+            height = image.get_height() / S
+            blit_center(ui, image, (x - offset[0]) * world_to_ui,
+                        (y - TEXT_LIFT - offset[1]) * world_to_ui - height + rise)

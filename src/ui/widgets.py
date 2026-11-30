@@ -34,7 +34,7 @@ FONTS_DIR = GAME_ROOT / "assets" / "fonts"
 # default font at the same design size, so layouts keep their proportions.
 FONT_FAMILIES = {
     "ui": ("FiraSansCondensed-SemiBold.ttf", 0.75),          # menus, HUD, cards, splash
-    "hint": ("FiraSansExtraCondensed-SemiBold.ttf", 0.75),   # in-world hints: narrower
+    "hint": ("AlegreyaSans-Regular.ttf", 0.78),              # in-world hints: humanist, lighter
 }
 UI_FONT_LOADED = None       # set by the first font() call
 from src.raster.bezier import rasterize
@@ -91,9 +91,9 @@ def font(size, family="ui"):
     """A font at a DESIGN size (rendered UI_SCALE x larger).
 
     family "ui" is Fira Sans Condensed SemiBold, used everywhere; "hint" is
-    Fira Sans Extra Condensed SemiBold, narrower, for the in-world hints
-    (both in assets/fonts/, SIL OFL 1.1). Their capitals are 1.37x as tall
-    as pygame's default font at the same size, so sizes are scaled (see
+    Alegreya Sans Regular, a lighter humanist face for the in-world hints
+    (both in assets/fonts/, SIL OFL 1.1). Their capitals are taller than
+    pygame's default font at the same size, so sizes are scaled (see
     FONT_FAMILIES): every screen keeps the layout it was designed with. If
     a file is missing, pygame's default font is used (and UI_FONT_LOADED
     is False)."""

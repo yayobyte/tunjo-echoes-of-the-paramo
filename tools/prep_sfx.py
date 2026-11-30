@@ -15,9 +15,13 @@ src/audio/sfx.py:
       "length": 0.4,       optional: seconds kept (from start)
       "pitch": 1.0,        optional: playback rate (1.2 = higher and shorter)
       "gain": -3.0,        optional: dB relative to the others (the mix)
-      "license": "CC0 (Kenney Impact Sounds)"
+      "filters": "...",    optional: an ffmpeg audio filter chain applied
+                           after the mix (e.g. "aecho=0.6:0.4:60:0.25")
     }
-Paths are relative to art_src/sfx/. Several files are layered (mixed).
+Paths are relative to art_src/sfx/. Several files are layered (mixed). A
+file can also be {"file": "...", "pitch": 0.6, "filters": "..."}: its own
+playback rate and filters, applied before the mix (then "pitch" and
+"filters" above apply to the whole mix).
 
 Processing (ffmpeg, then oggenc), per entry:
 1. each file is cut (start/length) and the leading silence removed
@@ -71,7 +75,8 @@ def peak_db(path):
 
 def build(name, entry, tmp):
     """Render one entry to assets/audio/sfx/<name>.ogg. Returns a summary."""
-    files = [SRC / f for f in entry["files"]]
+    layers = [f if isinstance(f, dict) else {"file": f} for f in entry["files"]]
+    files = [SRC / layer["file"] for layer in layers]
     missing = [str(f.relative_to(SRC)) for f in files if not f.is_file()]
     if missing:
         return f"skipped (missing {', '.join(missing)})"
@@ -81,16 +86,21 @@ def build(name, entry, tmp):
     gain = float(entry.get("gain", 0.0))
 
     inputs, chains = [], []
-    for i, f in enumerate(files):
+    for i, (f, layer) in enumerate(zip(files, layers)):
         inputs += ["-i", str(f)]
         trim = f"atrim=start={start}" + (f":duration={float(length)}" if length else "")
+        own = float(layer.get("pitch", 1.0))
+        rate = f",asetrate={round(44100 * own)},aresample=44100" if own != 1.0 else ""
+        if layer.get("filters"):
+            rate += f",{layer['filters']}"
         chains.append(f"[{i}:a]aformat=sample_rates=44100:channel_layouts=stereo,{trim},"
                       f"asetpts=PTS-STARTPTS,"
-                      f"silenceremove=start_periods=1:start_threshold=-50dB[l{i}]")
+                      f"silenceremove=start_periods=1:start_threshold=-50dB{rate}[l{i}]")
     mix = ("".join(f"[l{i}]" for i in range(len(files)))
            + f"amix=inputs={len(files)}:normalize=0[m]") if len(files) > 1 else "[l0]anull[m]"
-    tone = (f"[m]asetrate={round(44100 * pitch)},aresample=44100[p]" if pitch != 1.0
-            else "[m]anull[p]")
+    extra = entry.get("filters")
+    tone = ((f"[m]asetrate={round(44100 * pitch)},aresample=44100" if pitch != 1.0 else "[m]anull")
+            + (f",{extra}" if extra else "") + "[p]")
     raw = Path(tmp) / f"{name}_raw.wav"
     subprocess.run(["ffmpeg", "-v", "error", "-y", *inputs, "-filter_complex",
                     ";".join(chains + [mix, tone]), "-map", "[p]", "-map_metadata", "-1",
@@ -125,7 +135,8 @@ def main():
                if not k.startswith("_")}
     if args.list:
         for name, entry in mapping.items():
-            print(f"{name:14s} {', '.join(entry['files'])}  gain {entry.get('gain', 0):+}")
+            names = [f if isinstance(f, str) else f["file"] for f in entry["files"]]
+            print(f"{name:14s} {', '.join(names)}  gain {entry.get('gain', 0):+}")
         return
     only = {n.strip() for n in args.only.split(",") if n.strip()}
     with tempfile.TemporaryDirectory() as tmp:

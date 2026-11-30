@@ -1,7 +1,7 @@
 {
-  "_comment": "Recorded sound effects, built by tools/prep_sfx.py into assets/audio/sfx/<name>.ogg. Paths are relative to art_src/sfx/. All sources: Kenney.nl audio packs, CC0 (see each pack's License.txt). gain = dB in the mix (peak -3 dBFS + gain). Names not listed here keep their synthesized sound (src/audio/sfx.py): double_jump, heal, rest, condor_cry, door. pickup, boss_defeated and finish are Artlist stingers (tools/make_loop.py).",
-  "step":       {"files": ["kenney_impact-sounds/Audio/footstep_grass_000.ogg"], "length": 0.22, "gain": -10},
-  "step_alt":   {"files": ["kenney_impact-sounds/Audio/footstep_grass_001.ogg"], "length": 0.22, "gain": -10},
+  "_comment": "Recorded sound effects, built by tools/prep_sfx.py into assets/audio/sfx/<name>.ogg. Paths are relative to art_src/sfx/. Sources: Kenney.nl audio packs, CC0 (see each pack's License.txt), and one CC-BY 3.0 eagle scream from OpenGameArt (opengameart_bald-eagle-screams/SOURCE.txt). gain = dB in the mix (peak -3 dBFS + gain). Names not listed here keep their synthesized sound (src/audio/sfx.py): double_jump, heal, rest, door. condor_cry uses a CC-BY 3.0 recording (credit required, see assets/CREDITS.md). pickup, boss_defeated and finish are Artlist stingers (tools/make_loop.py).",
+  "step":       {"files": ["kenney_impact-sounds/Audio/footstep_grass_000.ogg"], "length": 0.22, "gain": -7},
+  "step_alt":   {"files": ["kenney_impact-sounds/Audio/footstep_grass_001.ogg"], "length": 0.22, "gain": -7},
   "land":       {"files": ["kenney_impact-sounds/Audio/impactSoft_medium_000.ogg"], "gain": -11},
   "jump":       {"files": ["kenney_rpg-audio/Audio/cloth2.ogg"], "length": 0.25, "gain": -12},
   "slash":      {"files": ["kenney_rpg-audio/Audio/knifeSlice.ogg"], "length": 0.35, "gain": -7},
@@ -27,5 +27,10 @@
   "gold":       {"files": ["kenney_rpg-audio/Audio/handleCoins.ogg"], "length": 0.3, "gain": -13},
   "ui_move":    {"files": ["kenney_interface-sounds/Audio/click_001.ogg"], "gain": -14},
   "ui_confirm": {"files": ["kenney_interface-sounds/Audio/confirmation_001.ogg"], "gain": -12},
+  "condor_cry": {"files": [{"file": "opengameart_bald-eagle-screams/eagle2.flac", "pitch": 0.75,
+                            "filters": "acrusher=bits=10:mix=0.25,aecho=0.6:0.4:60:0.25"},
+                           {"file": "kenney_impact-sounds/Audio/impactSoft_heavy_004.ogg", "pitch": 0.6,
+                            "filters": "volume=0.8"}],
+                 "gain": -4, "_source": "Bald Eagle Screams by pla1554alaska, CC-BY 3.0 (see opengameart_bald-eagle-screams/SOURCE.txt)"},
   "ui_back":    {"files": ["kenney_interface-sounds/Audio/back_001.ogg"], "gain": -12}
 }

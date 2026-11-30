@@ -2982,7 +2982,7 @@
       {
        "name": "text",
        "type": "string",
-       "value": "Leap, and leap again on the rising air."
+       "value": "Leap, and {jump} again on the rising air."
       },
       {
        "name": "after",
