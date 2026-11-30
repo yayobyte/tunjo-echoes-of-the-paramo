@@ -50,6 +50,7 @@ CUES = {
     "boss_defeated": Cue("boss_defeated", 0.8, 0.25),
     "wall_hit": Cue("wall_hit", 0.12, 0.03),
     "wall_break": Cue("wall_break", 0.4, 0.05),
+    "seal_break": Cue("wall_break", 0.9, 0.12),      # the Fog Seal giving way: a big moment
     "parry": Cue("parry", 0.06, 0.03),
     # Enemies and the boss
     "spit": Cue("spit"),

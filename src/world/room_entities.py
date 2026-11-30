@@ -42,12 +42,15 @@ from src.physics.tiles import SPIKE
 from src.ui.widgets import blit_center, text
 from src.world.terrain import make_rock_texture
 
-SEALED_MESSAGE = "The Hollow Fog seals this stone"
+# Message cards for the items: (title, line, icon). {jump} becomes the
+# key or button for Jump on the device in use (src/world/hints.with_buttons).
 MESSAGES = {
-    "golden_heart": "Golden Heart: +1 maximum health",
-    "double_jump": "Condor Feather: press Jump again in mid-air",
+    "golden_heart": ("Golden Heart", "Maximum health +1", "heart"),
+    "double_jump": ("Condor Feather", "Press {jump} again in mid-air", "feather"),
 }
 SAFE_MARGIN = TILE        # no spikes this close = safe ground to return to
+CRUMBLE_RANGE = (260, 170)  # px from a freed seal at which it starts to give way (on screen)
+CRUMBLE_TIME = 1.1        # seconds of tremors before it breaks
 
 
 def carve_walls(room):
@@ -108,7 +111,6 @@ class RoomEntities:
         self.gate = None
         self.time = 0.0
         self.near_altar = None
-        self.seal_hint_shown = False
         rid = room.room_id
 
         for index, obj in enumerate(room.objects):
@@ -133,9 +135,13 @@ class RoomEntities:
                                      int(obj.props.get("hits", 3)))
                 wall.set_solid(self.grid, True)
                 self.walls.append(wall)
-            elif obj.type == "sealed_wall" and obj.props.get("opens_after") not in progress.bosses:
+            elif obj.type == "sealed_wall" and key not in progress.broken:
+                # Sealed until its boss is beaten; after that it still stands
+                # until Tunjo sees it give way (the seal-breaking moment).
+                opens = obj.props.get("opens_after")
+                freed = opens in progress.bosses
                 wall = BreakableWall(key, obj.x, obj.y, obj.width, obj.height, 1,
-                                     sealed_by=obj.props.get("opens_after"))
+                                     sealed_by=None if freed else opens, crumbles=freed)
                 wall.set_solid(self.grid, True)
                 self.walls.append(wall)
             elif obj.type == "gate":
@@ -182,6 +188,8 @@ class RoomEntities:
             drop.update(dt, self.grid)
         for wall in self.walls:
             wall.update(dt)
+        for wall in [w for w in self.walls if w.crumbles]:
+            self._crumble(wall, dt, player)
 
         if not player.dead:
             if player.slash.active:
@@ -197,6 +205,36 @@ class RoomEntities:
                         if not e.dead or (e is self.boss and not self._boss_gone())]
         self.drops = [d for d in self.drops if not d.taken]
         return self.events
+
+    def _crumble(self, wall, dt, player):
+        """A freed seal in view: it trembles (CRUMBLE_TIME), then breaks."""
+        cx, cy = wall.x + wall.width / 2, wall.y + wall.height / 2
+        px, py = player.body.center
+        if abs(px - cx) > CRUMBLE_RANGE[0] or abs(py - cy) > CRUMBLE_RANGE[1]:
+            return
+        before = wall.crumble_time
+        wall.crumble_time += dt
+        if int(before / 0.28) != int(wall.crumble_time / 0.28):     # a tremor
+            wall.shake = wall.SHAKE_TIME
+            self.cues.append("wall_hit")
+            for _ in range(4):
+                self.particles.spawn("ash", cx, wall.y + wall.height * 0.3)
+        if wall.crumble_time >= CRUMBLE_TIME:
+            self._break_seal(wall)
+
+    def _break_seal(self, wall):
+        """The Fog Seal gives way: fog, ash and gold, a strong shake, a reward."""
+        wall.broken = True
+        wall.set_solid(self.grid, False)
+        self.progress.broken.add(wall.key)
+        self.walls.remove(wall)
+        cx, cy = wall.x + wall.width / 2, wall.y + wall.height / 2
+        for kind, count in (("mist", 30), ("ash", 30), ("glint", 24)):
+            for _ in range(count):
+                self.particles.spawn(kind, cx, cy)
+        self.cues.append("seal_break")
+        self.events.append(("message", ("The Fog Seal is broken", "The way up is open",
+                                         "seal", "reward")))
 
     def _boss_gone(self):
         """True once the freed condor has left the screen."""
@@ -228,15 +266,14 @@ class RoomEntities:
             if wall.sealed_by:
                 wall.hit(self.grid)                  # it only shakes
                 self.cues.append("wall_hit")
-                if not self.seal_hint_shown:
-                    self.seal_hint_shown = True
-                    self.events.append(("message", SEALED_MESSAGE))
+            elif wall.crumbles:
+                self._break_seal(wall)
             elif wall.hit(self.grid):
                 self.progress.broken.add(wall.key)
                 for _ in range(24):
                     self.particles.spawn("ash", wall.x + wall.width / 2, wall.y + wall.height / 2)
                 self.walls.remove(wall)
-                self.events.append(("message", "The wall crumbles"))
+                self.events.append(("message", ("The wall crumbles", "", None, "toast")))
                 self.cues.append("wall_break")
             else:
                 self.cues.append("wall_hit")
@@ -319,7 +356,7 @@ class RoomEntities:
                 self.cues.append("pickup")
                 for _ in range(14):
                     self.particles.spawn("glint", item.x, item.y - 28)
-                self.events.append(("message", MESSAGES.get(item.kind, item.kind)))
+                self.events.append(("message", MESSAGES.get(item.kind, (item.kind, "", None))))
         self.pickups = [p for p in self.pickups if not p.taken]
         if self.gate and not progress.finished and overlaps(body, self.gate.rect()):
             progress.finished = True

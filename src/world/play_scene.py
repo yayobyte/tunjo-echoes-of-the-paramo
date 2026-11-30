@@ -32,6 +32,11 @@ freeze this scene (it gets no fixed_update while they are shown, so the run
 timer stops). Touching the temple gate shows a banner, then fades into the
 results screen; the save slot is deleted because the run is over.
 
+Guidance: each room's Tiled "hint" areas (src/world/hints.py) show a faint
+glyph and a line when Tunjo is inside them; `learned` records the actions
+used this session, so the control hints vanish once used. Messages are
+cards, toasts or rewards (src/ui/cards.py), shown through the HUD.
+
 Camera: the world view is 640x360 (src/core/config.py). During a boss
 fight the camera aims between Tunjo and the boss (boss_framing) with no
 look-ahead, so the arena's attacks stay on screen.
@@ -69,6 +74,7 @@ from src.fx.shake import ScreenShake
 from src.ui.hud import Hud
 from src.world.biomes import get_biome
 from src.world.feedback import CUES
+from src.world.hints import HintLayer, with_buttons
 from src.world.room_entities import RoomEntities, carve_walls
 from src.world.room_view import RoomView
 from src.world.world import door_side
@@ -130,6 +136,8 @@ class PlayScene(Scene):
         self.death_timer = 0.0
         self.finish_timer = None
         self.load_ms = 0.0
+        self.learned = set()            # actions used this session (hints "used:<action>")
+        self.hints = None
         self.room = self.view = self.entities = None
         if progress and progress.last_altar:
             self.enter_room(progress.last_altar[0], altar_name=progress.last_altar[1])
@@ -166,6 +174,7 @@ class PlayScene(Scene):
         self.player.safe_spot = None
         self.camera.set_room(*self.room.grid.pixel_size)
         self.camera.snap_to(*self.player.body.center)
+        self.hints = HintLayer(self.room, self.progress)
         self.load_ms = (clock.perf_counter() - started) * 1000
 
     def arrive(self, door, carried_vx):
@@ -226,9 +235,9 @@ class PlayScene(Scene):
             self.particles.spawn("glint", altar.x, altar.y - 30)
         error = self.app.saves.save(self.progress)
         if error:
-            self.hud.show(f"Tunjo rests, but the game was not saved: {error}")
+            self.hud.show("Not saved", str(error), "altar")
         else:
-            self.hud.show("Tunjo rests. Health and gourds restored, game saved")
+            self.hud.show("Game saved", icon="altar", kind="toast")
 
     def back_to_safe_ground(self):
         """After spikes or a fall: back to the last safe spot (or the spawn)."""
@@ -258,16 +267,19 @@ class PlayScene(Scene):
         """React to what happened in the room this step."""
         for name, data in events:
             if name == "message":
-                self.hud.show(data)
+                title, line, icon, *kind = data
+                self.hud.show(title, with_buttons(line, self.app.input), icon, *kind)
             elif name == "rest":
                 self.rest(data)
             elif name == "spikes":
                 self.back_to_safe_ground()
             elif name == "boss_defeated":
                 self.progress.bosses.add(data)
-                self.hud.show("The Stone Condor is free")
+                self.hud.show("The Stone Condor is free",
+                              "Far away, the Fog Seal in the Frailejón Slopes breaks",
+                              "feather", "reward")
             elif name == "finished":
-                self.hud.show("The Sunken Temple Gate")
+                self.hud.show("The Sunken Temple Gate", "The journey continues…", None, "reward")
                 self.finish_timer = FINISH_TIME
                 self.cues.append("finish")
 
@@ -328,7 +340,7 @@ class PlayScene(Scene):
         if event.key == pygame.K_F4:
             self.player.abilities ^= {"double_jump"}     # in place: shared with progress
             on = "double_jump" in self.player.abilities
-            self.hud.show(f"Dev: double jump {'ON' if on else 'OFF'}")
+            self.hud.show(f"Dev: double jump {'ON' if on else 'OFF'}", kind="toast")
         elif event.key == pygame.K_F5:
             self.player.respawn()
             self.camera.snap_to(*self.player.body.center)
@@ -370,6 +382,12 @@ class PlayScene(Scene):
         player.step(dt, step_input, self.room.grid)
         self.kick_dust(dt)
         self.handle_events(self.entities.update(dt, player, step_input))
+        for action, used in (("jump", step_input.jump_pressed),
+                             ("attack", step_input.attack_pressed),
+                             ("heal", step_input.heal_held)):
+            if used:
+                self.learned.add(action)
+        self.hints.update(dt, player, self.learned)
 
         if player.body.y > self.room.grid.pixel_size[1] + 2 * TILE:   # fell out
             player.hurt(player.body.center[0])
@@ -420,6 +438,7 @@ class PlayScene(Scene):
         if self.debug.visible:
             self.view.draw_markers(surface, offset)
         self.entities.draw_back(surface, offset)
+        self.hints.draw_world(surface, offset)
         self.entities.draw_front(surface, offset, alpha)
         px, py = self.player.render_position(alpha)
         center = (px + self.player.WIDTH / 2, py + self.player.HEIGHT / 2)
@@ -448,6 +467,8 @@ class PlayScene(Scene):
     def draw_ui(self, ui, alpha):
         """UI layer (full resolution): prompts, HUD, then the fade over all."""
         self.entities.draw_ui(ui, self.shaken_offset(alpha), WORLD_TO_UI)
+        self.hints.draw_ui(ui, self.shaken_offset(alpha), WORLD_TO_UI, self.app.input,
+                           quiet=self.hud.cards.reward_showing)
         self.hud.draw(ui, self.player, self.progress, self.entities.boss)
         if self.fade > 0:
             # Multiply the whole frame (both layers are already on the window)

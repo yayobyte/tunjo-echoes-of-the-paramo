@@ -18,7 +18,9 @@ What is drawn (all built ONCE when the screen opens, as one Surface):
 - links: a Bresenham segment between the two doors of each connection.
   A door's map point is its position inside its room, scaled into the
   room's rectangle:  p = rect.xy + (door.xy / room_size) * rect.wh;
-- altars: a midpoint-circle ring, filled for the altar you last rested at.
+- altars: a midpoint-circle ring, filled for the altar you last rested at;
+- fog seals: a small scanline-filled diamond, grey while sealed and gold
+  once it has broken.
 Per frame only Tunjo's marker pulses (a pre-rendered disc and glow).
 
 Tools / AI assistance: written with Claude Code (Claude Opus 5.5, Anthropic).
@@ -32,7 +34,8 @@ from src.core.config import GOLD, GOLD_DARK, INTERNAL_W, UI_H, UI_SCALE as S, UI
 from src.fx.glow import draw_glow, make_glow
 from src.raster.circle import circle_points, disc_spans
 from src.raster.lines import bresenham
-from src.raster.paint import fill_disc_spans, plot
+from src.raster.paint import fill_disc_spans, fill_spans, plot
+from src.raster.scanline import polygon_spans
 from src.ui.menus import MenuScene
 from src.ui.widgets import TEXT, TEXT_DIM, blit_center, panel, text
 
@@ -134,6 +137,18 @@ class MapScene(MenuScene):
                 plot(image, circle_points(ax, ay, 5 * S), GOLD, 2)
                 if progress.last_altar == (rid, name):
                     fill_disc_spans(image, disc_spans(ax, ay, 3 * S), GOLD)
+        for rid in visited:                                  # fog seals
+            for name, x, y in world.map_info[rid].get("seals", []):
+                sx, sy = (round(v * S) for v in self.point_in_room(rid, x, y))
+                broken = f"{rid}:{name}" in progress.broken
+                r = 5 * S
+                fill_spans(image, polygon_spans([(sx, sy - r), (sx + r, sy), (sx, sy + r),
+                                                 (sx - r, sy)]),
+                           GOLD if broken else (120, 128, 136))
+                if not broken:
+                    plot(image, bresenham(sx - r, sy, sx, sy - r) + bresenham(sx, sy - r, sx + r, sy)
+                         + bresenham(sx + r, sy, sx, sy + r) + bresenham(sx, sy + r, sx - r, sy),
+                         (40, 44, 52), 1)
         return image.convert_alpha()
 
     def on_input(self, inp, moved, confirm, back):

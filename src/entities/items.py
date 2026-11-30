@@ -149,11 +149,15 @@ class BreakableWall:
 
     SHAKE_TIME = 0.15
 
-    def __init__(self, key, x, y, width, height, hits, sealed_by=None):
+    def __init__(self, key, x, y, width, height, hits, sealed_by=None, crumbles=False):
         """The rectangle covers whole tiles of the collision layer.
 
-        sealed_by: a boss kind; the wall then can't be broken by slashes."""
+        sealed_by: a boss kind; the wall then can't be broken by slashes.
+        crumbles: a seal whose boss is beaten: it breaks by itself when
+        Tunjo comes near (RoomEntities plays the moment)."""
         self.key = key
+        self.crumbles = crumbles
+        self.crumble_time = 0.0
         self.x, self.y, self.width, self.height = x, y, width, height
         self.hits = hits
         self.sealed_by = sealed_by

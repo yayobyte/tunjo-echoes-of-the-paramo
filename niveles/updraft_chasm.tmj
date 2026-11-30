@@ -11,7 +11,7 @@
  "tilewidth": 24,
  "tileheight": 24,
  "nextlayerid": 3,
- "nextobjectid": 10,
+ "nextobjectid": 11,
  "properties": [
   {
    "name": "title",
@@ -2965,6 +2965,39 @@
        "name": "amount",
        "type": "int",
        "value": 5
+      }
+     ]
+    },
+    {
+     "id": 10,
+     "name": "hint_climb",
+     "type": "hint",
+     "x": 432,
+     "y": 1344,
+     "width": 528,
+     "height": 192,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Leap, and leap again on the rising air."
+      },
+      {
+       "name": "after",
+       "type": "string",
+       "value": "ability:double_jump"
+      },
+      {
+       "name": "anchor_x",
+       "type": "float",
+       "value": 672
+      },
+      {
+       "name": "anchor_y",
+       "type": "float",
+       "value": 1440
       }
      ]
     }

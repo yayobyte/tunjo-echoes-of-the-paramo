@@ -68,6 +68,8 @@ class World:
                 "doors": [(d.center, d.props.get("target_room"), d.props.get("target_door"),
                            d.name) for d in room.objects_of("door")],
                 "altars": [(a.name, a.x, a.y) for a in room.objects_of("altar")],
+                "seals": [(s.name, s.x + s.width / 2, s.y + s.height / 2)
+                          for s in room.objects_of("sealed_wall")],
             }
         for room_id, room in loaded.items():
             for door in room.objects_of("door"):

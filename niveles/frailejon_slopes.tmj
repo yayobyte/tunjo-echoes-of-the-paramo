@@ -11,7 +11,7 @@
  "tilewidth": 24,
  "tileheight": 24,
  "nextlayerid": 3,
- "nextobjectid": 12,
+ "nextobjectid": 14,
  "properties": [
   {
    "name": "title",
@@ -4790,6 +4790,72 @@
        "name": "opens_after",
        "type": "string",
        "value": "stone_condor"
+      }
+     ]
+    },
+    {
+     "id": 12,
+     "name": "hint_strike",
+     "type": "hint",
+     "x": 144,
+     "y": 720,
+     "width": 264,
+     "height": 240,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "{attack}  Strike"
+      },
+      {
+       "name": "until",
+       "type": "string",
+       "value": "used:attack"
+      },
+      {
+       "name": "anchor_x",
+       "type": "float",
+       "value": 384
+      },
+      {
+       "name": "anchor_y",
+       "type": "float",
+       "value": 888
+      }
+     ]
+    },
+    {
+     "id": 13,
+     "name": "hint_seal",
+     "type": "hint",
+     "x": 1680,
+     "y": 624,
+     "width": 672,
+     "height": 336,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "The Hollow Fog binds this stone. Its guardian nests below the caves."
+      },
+      {
+       "name": "until",
+       "type": "string",
+       "value": "boss:stone_condor"
+      },
+      {
+       "name": "anchor_x",
+       "type": "float",
+       "value": 1992
+      },
+      {
+       "name": "anchor_y",
+       "type": "float",
+       "value": 816
       }
      ]
     }

@@ -12,7 +12,7 @@ The art direction and plan for the art and audio upgrade (`docs/art-audio-upgrad
   - footsteps, a small code change (§7, §8).
 - **Every paid generation** is still quoted and approved one at a time.
 
-**Credits spent:** Phase C (music) used 2,250, as estimated: 7 Lyria 3 Pro tracks at 300 (one test, then five) and 3 Lyria 3 clips at 150. The balance went from 15,820 to 13,570.
+**Credits spent:** Phase C (music) used 2,250, as estimated: 7 Lyria 3 Pro tracks at 300 (one test, then five) and 3 Lyria 3 clips at 150. The balance went from 15,820 to 13,570. Then 150 more replaced the `pickup` cue, which the author found too much like salsa: 13,420 left.
 
 ## 1. Services available (checked on 30 November 2026)
 

@@ -11,7 +11,7 @@
  "tilewidth": 24,
  "tileheight": 24,
  "nextlayerid": 3,
- "nextobjectid": 9,
+ "nextobjectid": 10,
  "properties": [
   {
    "name": "title",
@@ -2059,6 +2059,39 @@
        "name": "amount",
        "type": "int",
        "value": 5
+      }
+     ]
+    },
+    {
+     "id": 9,
+     "name": "hint_jump",
+     "type": "hint",
+     "x": 288,
+     "y": 336,
+     "width": 264,
+     "height": 144,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "{jump}  Jump"
+      },
+      {
+       "name": "until",
+       "type": "string",
+       "value": "used:jump"
+      },
+      {
+       "name": "anchor_x",
+       "type": "float",
+       "value": 540.0
+      },
+      {
+       "name": "anchor_y",
+       "type": "float",
+       "value": 456
       }
      ]
     }

@@ -11,7 +11,7 @@
  "tilewidth": 24,
  "tileheight": 24,
  "nextlayerid": 3,
- "nextobjectid": 15,
+ "nextobjectid": 16,
  "properties": [
   {
    "name": "title",
@@ -3099,6 +3099,39 @@
        "name": "amount",
        "type": "int",
        "value": 5
+      }
+     ]
+    },
+    {
+     "id": 15,
+     "name": "hint_ridge_wall",
+     "type": "hint",
+     "x": 1824,
+     "y": 288,
+     "width": 288,
+     "height": 168,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Cracked stone. It may yield to the blade."
+      },
+      {
+       "name": "until",
+       "type": "string",
+       "value": "wall:ridge_wall"
+      },
+      {
+       "name": "anchor_x",
+       "type": "float",
+       "value": 2136
+      },
+      {
+       "name": "anchor_y",
+       "type": "float",
+       "value": 336
       }
      ]
     }

@@ -1,6 +1,6 @@
 """
-In-game HUD: health masks, water gourds, gold, the boss's health bar and
-short message banners.
+In-game HUD: health masks, water gourds, gold, the boss's health bar, and
+the message cards (src/ui/cards.py: cards, toasts and rewards).
 
 It is drawn on the full-resolution UI layer (see core/game.py), laid out in
 design units (960x540) through a UiLayer. Masks and gourds are midpoint-
@@ -9,7 +9,7 @@ size, so their edges are smooth: a full mask is a gold disc with a dark rim
 and a highlight; an empty one is only its outline. They are built once.
 
 Memory: text is rendered only when it changes (the gold count) or when a
-new message arrives; every frame only blits cached Surfaces. The heal and
+new message card is built; every frame only blits cached Surfaces. The heal and
 boss bars are plain fill rectangles.
 
 Tools / AI assistance: written with Claude Code (Claude Opus 5.5, Anthropic).
@@ -21,12 +21,12 @@ from src.core.config import GOLD, GOLD_DARK, INTERNAL_H, INTERNAL_W, MIST, UI_SC
 from src.entities.player import HEAL_TIME
 from src.raster.circle import circle_points, disc_spans
 from src.raster.paint import fill_disc_spans, plot
-from src.ui.widgets import font, text, ui_size
+from src.ui.cards import MessageCards
+from src.ui.widgets import text
 
 SHADOW = (10, 12, 18)
 WATER = (120, 190, 210)
 WATER_DARK = (50, 90, 110)
-BANNER_TIME = 3.0        # seconds a message stays (fading for the last 0.6 s)
 
 
 def disc(surface, cx, cy, r, color):
@@ -77,26 +77,19 @@ class Hud:
         self.mask_full, self.mask_empty = mask_sprites()
         self.gourd_full, self.gourd_empty = gourd_sprites()
         self.gold_icon = gold_icon()
-        self.banner = None
-        self.banner_timer = 0.0
+        self.cards = MessageCards()
         self.boss_label = text("The Stone Condor", 24, MIST)
 
-    def show(self, message):
-        """Show a message banner for a few seconds (its own Surface: it fades)."""
-        front = font(32).render(message, True, (240, 226, 180))
-        back = font(32).render(message, True, SHADOW)
-        banner = pygame.Surface((front.get_width() + 3, front.get_height() + 3), pygame.SRCALPHA)
-        banner.blit(back, (3, 3))
-        banner.blit(front, (0, 0))
-        self.banner = banner.convert_alpha()
-        self.banner_timer = BANNER_TIME
+    def show(self, title, line="", icon=None, kind="card"):
+        """Show a message: kind "card", "toast" or "reward" (src/ui/cards.py)."""
+        self.cards.show(title, line, icon, kind)
 
     def update(self, dt):
-        """Age the banner."""
-        self.banner_timer = max(0.0, self.banner_timer - dt)
+        """Age the message cards."""
+        self.cards.update(dt)
 
     def draw(self, ui, player, progress, boss=None):
-        """Masks, gourds and gold at the top-left; boss bar; banner."""
+        """Masks, gourds and gold at the top-left; boss bar; message cards."""
         x = 16
         for i in range(player.max_hp):
             ui.blit(self.mask_full if i < player.hp else self.mask_empty, (x + i * 22, 14))
@@ -119,6 +112,4 @@ class Hud:
             ui.fill((60, 50, 40), (bx, by, width, 6))
             ui.fill(GOLD, (bx, by, width * boss.hp / boss.max_hp, 6))
 
-        if self.banner_timer > 0:
-            self.banner.set_alpha(round(255 * min(1.0, self.banner_timer / 0.6)))
-            ui.blit(self.banner, ((INTERNAL_W - ui_size(self.banner)[0]) / 2, 96))
+        self.cards.draw(ui)

@@ -309,10 +309,10 @@ The intended feel is a **painted canvas that breathes**: layered depth, constant
 
 | Algorithm (hand-written, `src/raster/`) | Where it appears in the game |
 | --- | --- |
-| **Bresenham line** | Map screen (room frames, links between doors), cracks on breakable walls and the condor, carvings on altars and the gate, menu panel frames, the belt and eyes on Tunjo |
+| **Bresenham line** | Map screen (room frames, links between doors, seal markers), cracks on breakable walls and the condor, carvings on altars and the gate, menu panel frames, the message cards' fading rules, the hint rune, the feather icon's barbs, the belt and eyes on Tunjo |
 | **Midpoint circle** | The slash arcs (concentric circles cut to the swing's sector), health masks and gourds in the HUD, map altars, glow halos, particles, shells and eyes of the enemies |
-| **Cubic Bézier curve** | Hanging vines and the moss edges along the terrain, frailejón leaves, the Stone Condor's swoop path, the feather's spine, menu and splash ornaments |
-| **Scanline polygon fill** | Mountain and ridge silhouettes in the parallax layers, terrain shapes, the bodies of every character (Tunjo's limbs are thin filled quads), the menu's selection diamond |
+| **Cubic Bézier curve** | Hanging vines and the moss edges along the terrain, frailejón leaves, the Stone Condor's swoop path, the feather's spine (and the feather icon on the message cards), menu, splash and reward ornaments |
+| **Scanline polygon fill** | Mountain and ridge silhouettes in the parallax layers, terrain shapes, the bodies of every character (Tunjo's limbs are thin filled quads), the menu's selection diamond, the message icons (heart, seal, altar) and the map's seal markers |
 | **Value noise** | Rock texture, the drifting fog, ridge profiles in the parallax, and the screen shake (smooth random motion) |
 | **AABB collision** (`src/physics/`) | Tunjo, enemies and gold nuggets against the tile grid, one axis at a time; one-way platforms |
 | **Projectile motion** | Jumps (v₀ = √(2gh)), the Lagoon Toad's aimed glob (solved for a flight time), gold drops |
@@ -425,6 +425,20 @@ HIGH SCORES                           RESULTS
 +--------------------------------+    +--------------------------------+
 ```
 
+- **Messages** (`src/ui/cards.py`) come in three styles, all drawn with the game's algorithms:
+  - **cards**, for items gained: a small panel slides down at the top, with a drawn icon, a gold title and one line, e.g. *Condor Feather / Press [A] again in mid-air*;
+  - **toasts**, for routine notices like *Game saved*: quiet, in the bottom-right corner;
+  - **rewards**, for milestones (the condor freed, the Fog Seal broken, the temple gate): a gold glow, a large title, and an ornament that grows from the center.
+
+  Key and button names follow the device in use.
+- **In-world hints** (`src/world/hints.py`, Tiled `hint` areas): where a first-time player can get stuck, a faint rune pulses in the world and a short pale line fades in above it while Tunjo is near. They fade away once they're no longer needed. There are seven, chosen by the author after an audit of the route:
+  - jump and strike at the start (gone once used);
+  - the Fog Seal and its guardian;
+  - dropping through the caves' floor to the nest;
+  - the cracked heart wall;
+  - climbing the chasm with the feather;
+  - the cracked ridge wall.
+- **The seal-breaking moment:** when the condor is freed, a reward card says the Fog Seal far away breaks. The first time Tunjo comes near the seal afterwards, it trembles, then bursts into fog, ash and gold, with a strong shake and a reward card. The map marks seals: grey while sealed, gold once broken.
 - **Splash:** a short course card before the title: the university and course names, "Final project · Unit 6" and the tools, on a gold-framed card over a night sky with stars, a páramo ridge and drifting fog. Its parts fade in one after another and the ornament grows from the center; everything is drawn by the game's own algorithms (`src/ui/splash.py`). Any button skips it.
 - **Options:** master, music and effects volume (0–10 bars, heard at once), fullscreen on/off, screen shake on/off. Saved when leaving.
 - **Controls:** the three-column table (action, keyboard, controller) read from `bindings.json`, plus tips (slash up, pogo, drop through, double jump).

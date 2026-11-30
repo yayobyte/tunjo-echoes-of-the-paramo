@@ -537,6 +537,75 @@ After the closer camera, the author found Tunjo "pixeled".
 - `pickup` plays on Tunjo's own channel, so a `hurt` or `heal` right after it cuts the stinger short.
 - The `boss` music keeps playing after the condor is freed. That was already true before; the room's track doesn't change.
 
+**After the author listened:** the `pickup` cue (the feather) sounded like salsa, "a sudden party after the peaceful music". It was regenerated (Lyria 3, 150 credits) with "slow, solemn, sacred, no percussion, no Latin or dance rhythm" and cut to 3.8 s. Balance: 13,420.
+
+---
+
+## Guidance and message UI
+
+**Why:** the author found that a first-time player doesn't know the condor opens the Fog Seal in the slopes, and that the messages ("The wall crumbles"…) looked like a console. It wasn't written down anywhere; the author asked for it before Phase D.
+
+**Message cards** (`src/ui/cards.py`) replace the text banner. `Hud.show(title, line, icon, kind)` keeps one entry point.
+- **The three styles:**
+  - **card** (items): a panel that slides down at the top, with a drawn icon, a gold title and one line;
+  - **toast** (*Game saved*, *The wall crumbles*): quiet, bottom-right;
+  - **reward** (the condor freed, the Fog Seal broken, the temple gate): an additive gold glow, a large title, and the splash's ornament growing from the center.
+- **Drawn with the game's algorithms:**
+  - the panels' rules are Bresenham lines that fade toward their ends;
+  - the icons are Bresenham, Bézier, midpoint circle and scanline drawings: a feather, a heart, the seal, an altar.
+- **Memory:**
+  - each card is built once;
+  - the glow's fade rescales a pre-built working copy in place;
+  - cards queue, while toasts are independent.
+- **Key names:** `{jump}`-style tokens become "[Space]" or "[A]" for the device in use (`hints.with_buttons`).
+
+**In-world hints** (`src/world/hints.py`, a new Tiled object type `hint`, documented in the README's Tiled table):
+- **How they look:**
+  - while Tunjo is inside a hint's area, a small pixel-art rune pulses at its anchor (a Bresenham diamond around a dot);
+  - a pale line, wrapped at 300 design units, fades in just above it;
+  - it fades out again when he leaves, or for good once its `until` condition holds;
+  - hints step back while a reward card shows.
+- **Conditions:** `boss:`, `ability:`, `wall:` and `used:<action>`. `PlayScene.learned` records jump, attack and heal for the session.
+- **Seven hints,** chosen by the author from an audit of the route:
+  - "[Space] Jump" at the lagoon's first ledge;
+  - "[J] Strike" before the first beetle;
+  - the Fog Seal: "The Hollow Fog binds this stone. Its guardian nests below the caves.", on both sides of the seal, until the condor is freed;
+  - the caves' drop, a one-way floor: "A cold wind rises from below. Hold [S], press [Space].";
+  - the heart wall: "The stone here is cracked.";
+  - the chasm, after the feather: "Leap, and leap again on the rising air.";
+  - the ridge wall: "Cracked stone. It may yield to the blade."
+
+**The seal-breaking moment:**
+- **When the condor is freed:** a reward card says *Far away, the Fog Seal in the Frailejón Slopes breaks*.
+- **In the slopes:** a sealed wall whose boss is beaten is now loaded as `crumbles` instead of vanishing.
+  - When Tunjo is within 260×170 px, it trembles every 0.28 s for 1.1 s, with ash and a crack sound.
+  - Then it bursts into mist, ash and gold glints, with the new `seal_break` cue (a strong shake and hit-stop) and the reward card *The Fog Seal is broken / The way up is open*.
+  - It's saved in `progress.broken`, so it happens once. Slashing it during the tremble breaks it the same way.
+- **Older saves:** where the condor is already freed, the moment plays on the next visit.
+- **The map** marks seals: a grey diamond while sealed, gold once broken (`world.map_info["seals"]`).
+
+**Removed:**
+- the "The Hollow Fog seals this stone" line on slashing the seal; its hint replaces it;
+- the long "Tunjo rests… game saved" banner; a toast replaces it.
+
+**Verified headless:**
+- **Each hint** fades in inside its area and stays hidden elsewhere. The jump hint disappears after a jump; the climb hint waits for the feather.
+- **Through the real flows:**
+  - freeing the condor (the reward card);
+  - taking the feather (the card shows "Press [Space] again in mid-air");
+  - resting (the toast);
+  - the temple gate (the reward, then the results screen).
+- **The seal:**
+  - after the condor, it loads as crumbling and breaks near Tunjo;
+  - its tile becomes empty and its key is saved;
+  - it isn't there on re-entry, and the map shows it gold.
+- **Frame cost** with a hint and a card on screen: 1.92 ms per frame.
+
+**Not verified:**
+- how the timings feel (fades, the tremble, the card durations);
+- whether a first-time player now finds the way: this needs a real person, ideally the teacher;
+- on the Ally.
+
 ---
 
 ## Not verified yet (needs a person, a real screen or the Ally)
@@ -554,7 +623,10 @@ After the closer camera, the author found Tunjo "pixeled".
 - The sprite pipeline with a real Tripo export (only a hand-built test figure was rendered), and on Blender 4.x.
 
 ## Next
-- **Assets from the author** (the code is ready for them): the Artlist music tracks (`menu`, `exploration`, `caves`, `altar`, `boss`, `temple`) and the Tripo characters through the pipeline. Still open: the font choice (a pixel font for the UI was discussed).
+- **The art and audio upgrade** (`docs/art-audio-upgrade-prompt.md`):
+  - done: A (audit), B (camera), C (music), and the guidance UI;
+  - next: D (sound effects), E (parallax and scenery), F (the enemies and the condor through Tripo), G (integration).
+  - Still open: the font choice (a pixel font for the UI was discussed).
 - **The author's part of the delivery:** the GDD's Word/PDF export, the video, the delivery date, the optional self-assessment.
 
 ---
