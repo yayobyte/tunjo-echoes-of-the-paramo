@@ -14,6 +14,10 @@ The pan uses a cosine so it slows down and reverses smoothly at each end
 instead of bouncing:
     x(t) = -travel * (1 - cos(2*pi*t / PERIOD)) / 2
 
+Resolution: the title is drawn on the full-resolution UI layer (1920x1080,
+see core/game.py), so the painting, the logo and the text stay sharp. The
+sizes below are the original 960x540 values multiplied by S = UI_SCALE.
+
 Memory: every Surface (scaled images, text, glows, gradients, mist, the
 fade) is built once in __init__; each frame only blits them.
 
@@ -30,16 +34,15 @@ from math import cos, pi, sin
 
 import pygame
 
-from src.core.config import (GAME_ROOT, GOLD, GOLD_DARK, INTERNAL_H, INTERNAL_W,
-                             MIST)
+from src.core.config import GAME_ROOT, GOLD, GOLD_DARK, MIST, UI_H, UI_SCALE as S, UI_W
 from src.core.scene import Scene
 
 UI_DIR = GAME_ROOT / "assets" / "ui"
 DEVELOPER = "Cristian (Yayo) Gutierrez"
 
 PAN_PERIOD = 70.0        # seconds for a full left-right-left pan
-LOGO_WIDTH = 520         # logo width on the 960x540 screen
-LOGO_TOP = 22
+LOGO_WIDTH = 520 * S     # logo width (520 on the 960x540 design)
+LOGO_TOP = 22 * S
 FADE_IN = 1.2            # seconds
 FADE_OUT = 0.6
 INPUT_DELAY = 0.4        # ignore presses right at startup
@@ -92,7 +95,7 @@ def mist_band(width, height, alpha, seed):
     band = pygame.Surface((width, height), pygame.SRCALPHA)
     puff = pygame.Surface((width, height), pygame.SRCALPHA)
     for _ in range(26):
-        w = rng.randint(180, 380)
+        w = rng.randint(180 * S, 380 * S)
         h = rng.randint(height // 3, height)
         x = rng.randint(-w // 2, width - w // 2)
         y = rng.randint(0, height - h)
@@ -106,23 +109,24 @@ def mist_band(width, height, alpha, seed):
 
 
 def text_with_shadow(font, text, color):
-    """Render text once with a 2 px drop shadow behind it."""
+    """Render text once with a drop shadow behind it."""
     front = font.render(text, True, color)
     back = font.render(text, True, SHADOW)
-    surface = pygame.Surface((front.get_width() + 2, front.get_height() + 2),
+    offset = 2 * S
+    surface = pygame.Surface((front.get_width() + offset, front.get_height() + offset),
                              pygame.SRCALPHA)
-    surface.blit(back, (2, 2))
+    surface.blit(back, (offset, offset))
     surface.blit(front, (0, 0))
     return surface
 
 
 def xbox_a_glyph(font, size):
     """The Xbox A button: a green disc with a white 'A'."""
-    glyph = pygame.Surface((size + 2, size + 2), pygame.SRCALPHA)
-    center = (size // 2 + 1, size // 2 + 1)
-    pygame.draw.circle(glyph, SHADOW, (center[0] + 1, center[1] + 2), size // 2)
+    glyph = pygame.Surface((size + 2 * S, size + 2 * S), pygame.SRCALPHA)
+    center = (size // 2 + S, size // 2 + S)
+    pygame.draw.circle(glyph, SHADOW, (center[0] + S, center[1] + 2 * S), size // 2)
     pygame.draw.circle(glyph, XBOX_A_GREEN, center, size // 2)
-    pygame.draw.circle(glyph, (210, 245, 210), center, size // 2, 2)
+    pygame.draw.circle(glyph, (210, 245, 210), center, size // 2, 2 * S)
     letter = font.render("A", True, (255, 255, 255))
     glyph.blit(letter, letter.get_rect(center=(center[0], center[1] + 1)))
     return glyph
@@ -131,12 +135,12 @@ def xbox_a_glyph(font, size):
 def key_cap_glyph(font, label):
     """A keyboard key: a rounded light rectangle with the key's name."""
     text = font.render(label, True, SHADOW)
-    w, h = text.get_width() + 22, text.get_height() + 8
-    glyph = pygame.Surface((w + 2, h + 3), pygame.SRCALPHA)
-    pygame.draw.rect(glyph, SHADOW, (1, 3, w, h), border_radius=6)
-    pygame.draw.rect(glyph, TEXT_LIGHT, (0, 0, w, h), border_radius=6)
-    pygame.draw.rect(glyph, GOLD_DARK, (0, 0, w, h), 2, border_radius=6)
-    glyph.blit(text, text.get_rect(center=(w // 2, h // 2 + 1)))
+    w, h = text.get_width() + 22 * S, text.get_height() + 8 * S
+    glyph = pygame.Surface((w + 2 * S, h + 3 * S), pygame.SRCALPHA)
+    pygame.draw.rect(glyph, SHADOW, (S, 3 * S, w, h), border_radius=6 * S)
+    pygame.draw.rect(glyph, TEXT_LIGHT, (0, 0, w, h), border_radius=6 * S)
+    pygame.draw.rect(glyph, GOLD_DARK, (0, 0, w, h), 2 * S, border_radius=6 * S)
+    glyph.blit(text, text.get_rect(center=(w // 2, h // 2 + S)))
     return glyph
 
 
@@ -144,7 +148,7 @@ def compose_prompt(font, glyph):
     """'Press <glyph> to start' as one Surface, vertically centered."""
     before = text_with_shadow(font, "Press", TEXT_LIGHT)
     after = text_with_shadow(font, "to start", TEXT_LIGHT)
-    gap = 12
+    gap = 12 * S
     width = before.get_width() + glyph.get_width() + after.get_width() + gap * 2
     height = max(before.get_height(), glyph.get_height())
     prompt = pygame.Surface((width, height), pygame.SRCALPHA)
@@ -163,15 +167,15 @@ class Mote:
     def __init__(self, rng):
         """Start at a random height so the screen is populated from frame 1."""
         self.rng = rng
-        self.reset(start_y=rng.uniform(0, INTERNAL_H))
+        self.reset(start_y=rng.uniform(0, UI_H))
 
     def reset(self, start_y=None):
         """Place the mote below the screen with a new speed and sway."""
         rng = self.rng
-        self.x = rng.uniform(0, INTERNAL_W)
-        self.y = INTERNAL_H + 10 if start_y is None else start_y
-        self.speed = rng.uniform(8, 22)          # px/s upward
-        self.sway = rng.uniform(6, 18)           # px of side-to-side drift
+        self.x = rng.uniform(0, UI_W)
+        self.y = UI_H + 10 * S if start_y is None else start_y
+        self.speed = rng.uniform(8 * S, 22 * S)  # px/s upward
+        self.sway = rng.uniform(6 * S, 18 * S)   # px of side-to-side drift
         self.phase = rng.uniform(0, 2 * pi)
         self.big = rng.random() < 0.3            # a few larger, nearer motes
 
@@ -179,7 +183,7 @@ class Mote:
         """Rise; when off the top, start again at the bottom."""
         self.y -= self.speed * dt
         self.phase += dt * 1.3
-        if self.y < -10:
+        if self.y < -10 * S:
             self.reset()
 
     def position(self):
@@ -191,6 +195,8 @@ class Mote:
 
 class TitleScene(Scene):
     """Title screen. Jump (A / Space) or Confirm fades into the game."""
+
+    uses_world_layer = False     # everything here is on the full-res UI layer
 
     def __init__(self, make_next_scene):
         """Build every Surface once.
@@ -204,30 +210,29 @@ class TitleScene(Scene):
         self.leaving = False
         self.leave_timer = 0.0
 
-        self.background = load_scaled(UI_DIR / "title_background.png",
-                                       height=INTERNAL_H)
-        self.pan_travel = self.background.get_width() - INTERNAL_W
+        self.background = load_scaled(UI_DIR / "title_background.png", height=UI_H)
+        self.pan_travel = self.background.get_width() - UI_W
         self.logo = load_scaled(UI_DIR / "title_logo.png", width=LOGO_WIDTH)
 
-        self.top_shade = vertical_shade(INTERNAL_W, 200, 150, 0)
-        self.bottom_shade = vertical_shade(INTERNAL_W, 190, 0, 200)
+        self.top_shade = vertical_shade(UI_W, 200 * S, 150, 0)
+        self.bottom_shade = vertical_shade(UI_W, 190 * S, 0, 200)
         self.mists = [  # (surface, y, speed in px/s)
-            (mist_band(INTERNAL_W * 2, 120, 22, seed=1), 300, 9.0),
-            (mist_band(INTERNAL_W * 2, 90, 30, seed=2), 400, 16.0),
+            (mist_band(UI_W * 2, 120 * S, 22, seed=1), 300 * S, 9.0 * S),
+            (mist_band(UI_W * 2, 90 * S, 30, seed=2), 400 * S, 16.0 * S),
         ]
-        self.glow_small = soft_glow(6, GOLD)
-        self.glow_big = soft_glow(11, GOLD)
+        self.glow_small = soft_glow(6 * S, GOLD)
+        self.glow_big = soft_glow(11 * S, GOLD)
         rng = random.Random(7)
         self.motes = [Mote(rng) for _ in range(MOTE_COUNT)]
 
-        prompt_font = pygame.font.Font(None, 34)
-        glyph_font = pygame.font.Font(None, 30)
-        credit_font = pygame.font.Font(None, 24)
-        self.prompt_pad = compose_prompt(prompt_font, xbox_a_glyph(glyph_font, 32))
+        prompt_font = pygame.font.Font(None, 34 * S)
+        glyph_font = pygame.font.Font(None, 30 * S)
+        credit_font = pygame.font.Font(None, 24 * S)
+        self.prompt_pad = compose_prompt(prompt_font, xbox_a_glyph(glyph_font, 32 * S))
         self.prompt_keys = compose_prompt(prompt_font, key_cap_glyph(glyph_font, "SPACE"))
         self.credit = text_with_shadow(credit_font, f"A game by {DEVELOPER}", MIST)
 
-        self.fade = pygame.Surface((INTERNAL_W, INTERNAL_H))
+        self.fade = pygame.Surface((UI_W, UI_H))
         self.fade.fill((0, 0, 0))
         self.pad_connected = False
 
@@ -249,14 +254,15 @@ class TitleScene(Scene):
 
     # -- draw ----------------------------------------------------------------
 
-    def draw(self, surface, alpha):
+    def draw_ui(self, ui, alpha):
         """All layers, back to front (see the module docstring)."""
+        surface = ui.surface              # full-resolution pixels
         t = self.time
         pan = -self.pan_travel * (1 - cos(2 * pi * t / PAN_PERIOD)) / 2
         surface.blit(self.background, (round(pan), 0))
 
         for band, y, speed in self.mists:
-            x = -((t * speed) % INTERNAL_W)
+            x = -((t * speed) % UI_W)
             surface.blit(band, (round(x), y))
 
         for mote in self.motes:
@@ -267,10 +273,10 @@ class TitleScene(Scene):
                          special_flags=pygame.BLEND_ADD)
 
         surface.blit(self.top_shade, (0, 0))
-        surface.blit(self.bottom_shade, (0, INTERNAL_H - self.bottom_shade.get_height()))
+        surface.blit(self.bottom_shade, (0, UI_H - self.bottom_shade.get_height()))
 
-        bob = sin(t * 1.2) * 3
-        surface.blit(self.logo, ((INTERNAL_W - self.logo.get_width()) // 2,
+        bob = sin(t * 1.2) * 3 * S
+        surface.blit(self.logo, ((UI_W - self.logo.get_width()) // 2,
                                  round(LOGO_TOP + bob)))
 
         self._draw_prompt(surface, t)
@@ -288,17 +294,17 @@ class TitleScene(Scene):
             prompt.set_alpha(255 if int(self.leave_timer * 16) % 2 else 120)
         else:
             prompt.set_alpha(round(150 + 105 * (0.5 + 0.5 * sin(t * 3.0))))
-        surface.blit(prompt, prompt.get_rect(center=(INTERNAL_W // 2, 412)))
+        surface.blit(prompt, prompt.get_rect(center=(UI_W // 2, 412 * S)))
 
     def _draw_credit(self, surface):
         """'A game by ...' between two thin gold rules at the bottom."""
-        rect = self.credit.get_rect(center=(INTERNAL_W // 2, INTERNAL_H - 30))
+        rect = self.credit.get_rect(center=(UI_W // 2, UI_H - 30 * S))
         surface.blit(self.credit, rect)
         y = rect.centery
         pygame.draw.line(surface, GOLD_DARK,
-                         (rect.left - 70, y), (rect.left - 14, y))
+                         (rect.left - 70 * S, y), (rect.left - 14 * S, y), S)
         pygame.draw.line(surface, GOLD_DARK,
-                         (rect.right + 12, y), (rect.right + 68, y))
+                         (rect.right + 12 * S, y), (rect.right + 68 * S, y), S)
 
     def _fade_alpha(self):
         """Black overlay alpha: fading in at start, out when leaving."""

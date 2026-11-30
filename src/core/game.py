@@ -16,6 +16,16 @@ has built up:
 Rendering at any rate then shows smooth motion, and the simulation stays
 deterministic.
 
+Two layers per frame:
+    1. the scene draws the WORLD into `canvas` (960x540): terrain, parallax,
+       entities, particles. It is then doubled to 1920x1080 with nearest-
+       neighbour scaling, so the procedural pixel art stays crisp;
+    2. the scene draws the UI (text, HUD, menus, title art) straight onto
+       the 1920x1080 window through a UiLayer (src/ui/widgets.py), so text
+       and images keep their full resolution instead of being doubled.
+Screens without a world (menus, title) skip layer 1. pygame.SCALED then fits
+the 1920x1080 window to the display (1:1 on the ROG Ally X).
+
 Screens: the active scene sets `next_scene` to switch screens (title, menus,
 play, pause, map, results...) and `quit_requested` to close the game. Esc /
 Start are handled by the scenes (pause, back), not here.
@@ -23,15 +33,45 @@ Start are handled by the scenes (pause, back), not here.
 Tools / AI assistance: written with Claude Code (Claude Opus 5.5, Anthropic).
 """
 
+import os
 import time
 
-import pygame
+# pygame.SCALED fits the 1920x1080 frame to the display. pygame-ce does that
+# with "nearest" sampling unless told otherwise; when the window is SMALLER
+# than 1920x1080 (a laptop, a Mac in points) nearest drops whole rows and
+# columns and text gets jagged edges. "linear" blends them instead. At 1:1
+# (the ROG Ally X, fullscreen 1920x1080) it changes nothing, and the world
+# layer is already doubled with nearest by our own code, so it stays crisp.
+# An environment variable is used because SDL lets it override pygame's own
+# default; it must be set before the window is created.
+os.environ.setdefault("SDL_RENDER_SCALE_QUALITY", "linear")
+
+import pygame  # noqa: E402
 
 from src.core.assets import AssetCache
 from src.core.config import (BINDINGS_FILE, FPS_CAP, GAME_TITLE, INTERNAL_H,
-                             INTERNAL_W, MAX_FRAME_TIME, STEP)
+                             INTERNAL_W, MAX_FRAME_TIME, STEP, UI_H, UI_W)
 from src.core.debug import DebugOverlay
 from src.core.input import InputMapper
+from src.ui.widgets import UiLayer
+
+
+def fit_window_to_desktop():
+    """Development window: shrink it to fit a smaller desktop (a laptop).
+
+    The game still draws at 1920x1080; pygame.SCALED scales it to the
+    window. Only a window that doesn't fit is resized: to the largest
+    16:9 size within 90% of the desktop.
+    """
+    try:
+        desk_w, desk_h = pygame.display.get_desktop_sizes()[0]
+        scale = min(1.0, 0.9 * desk_w / UI_W, 0.9 * desk_h / UI_H)
+        if scale < 1.0:
+            window = pygame.Window.from_display_module()
+            window.size = (round(UI_W * scale), round(UI_H * scale))
+            window.position = pygame.WINDOWPOS_CENTERED
+    except (pygame.error, AttributeError, IndexError):
+        pass                       # keep the default size
 
 
 class Game:
@@ -41,8 +81,12 @@ class Game:
         """Open the window (fullscreen unless windowed) and the input."""
         pygame.init()
         flags = pygame.SCALED | (0 if windowed else pygame.FULLSCREEN)
-        self.window = pygame.display.set_mode((INTERNAL_W, INTERNAL_H), flags, vsync=1)
+        self.window = pygame.display.set_mode((UI_W, UI_H), flags, vsync=1)
         pygame.display.set_caption(GAME_TITLE)
+        if windowed:
+            fit_window_to_desktop()
+        self.canvas = pygame.Surface((INTERNAL_W, INTERNAL_H)).convert()
+        self.ui = UiLayer(self.window)
         # For tunjo.sh's launch log: when the game's window actually exists.
         print(f"[game {time.strftime('%H:%M:%S')}] window open "
               f"(video driver: {pygame.display.get_driver()})", flush=True)
@@ -70,7 +114,11 @@ class Game:
                     self.scene.fixed_update(self.input.take_step_input(), STEP)
                     accumulator -= STEP
 
-                self.scene.draw(self.window, accumulator / STEP)
+                alpha = accumulator / STEP
+                if self.scene.uses_world_layer:
+                    self.scene.draw(self.canvas, alpha)
+                    pygame.transform.scale(self.canvas, (UI_W, UI_H), self.window)
+                self.scene.draw_ui(self.ui, alpha)
                 self.debug.draw(self.window, self.frame_dt, self.debug_lines)
                 pygame.display.flip()
 

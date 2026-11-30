@@ -30,10 +30,11 @@ from src.entities.enemies import ENEMY_KINDS, Context
 from src.entities.items import (AbilityPickup, Altar, BreakableWall, GoldDrop, GoldPile,
                                 TempleGate)
 from src.entities.sprites import (make_altar, make_beetle, make_condor, make_gate, make_items,
-                                  make_moth, make_projectiles, make_prompt, make_shadow,
+                                  make_moth, make_projectiles, make_shadow,
                                   make_toad, make_wall)
 from src.fx.glow import draw_glow, make_glow
 from src.physics.tiles import SPIKE
+from src.ui.widgets import blit_center, text
 from src.world.terrain import make_rock_texture
 
 MESSAGES = {
@@ -62,7 +63,6 @@ def load_sprites(assets):
         "items": get("sprite_items", make_items, "global"),
         "altar": get("sprite_altar", make_altar, "global"),
         "slash": get("sprite_slash", make_slash_sprites, "global"),
-        "rest_prompt": get("sprite_rest_prompt", lambda: make_prompt("Up: rest"), "global"),
         "telegraph": get("glow_telegraph", lambda: make_glow(34, (220, 210, 190), 0.9),
                          "global"),
         "altar_glow": get("glow_altar", lambda: make_glow(70, (232, 176, 80), 0.8), "global"),
@@ -334,8 +334,14 @@ class RoomEntities:
                 draw_glow(surface, sprites["telegraph"], (x + w / 2, y + h / 2), offset)
             enemy.draw(surface, offset, alpha, sprites)
         self.projectiles.draw(surface, offset, sprites["projectiles"], alpha)
+
+    def draw_ui(self, ui, offset):
+        """Text over the world (full resolution): the "Up: rest" hint.
+
+        offset is the camera offset; room point - offset is the point on the
+        960x540 screen, which the UiLayer scales to the full-res layer.
+        """
         if self.near_altar:
-            tag = sprites["rest_prompt"]
             a = self.near_altar
-            surface.blit(tag, (round(a.x - tag.get_width() / 2 - offset[0]),
-                               round(a.y - 76 - offset[1])))
+            blit_center(ui, text("Up: rest", 20, (240, 226, 180)), a.x - offset[0],
+                        a.y - 76 - offset[1])

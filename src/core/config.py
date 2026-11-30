@@ -12,8 +12,11 @@ from pathlib import Path
 GAME_TITLE = "Tunjo: Echoes of the Páramo"
 
 # --- Display -----------------------------------------------------------------
-INTERNAL_W = 960          # internal resolution; pygame.SCALED scales it x2
-INTERNAL_H = 540          # to 1920x1080 on the ROG Ally X screen
+INTERNAL_W = 960          # the WORLD is drawn at this size and doubled
+INTERNAL_H = 540          # (each pixel becomes 2x2) to fill the screen
+UI_SCALE = 2              # the UI layer (text, HUD, menus, title art) is drawn
+UI_W = INTERNAL_W * UI_SCALE      # at full 1920x1080, so it stays sharp
+UI_H = INTERNAL_H * UI_SCALE
 FPS_CAP = 120             # render cap; vsync usually limits it first
 
 # --- Timing ------------------------------------------------------------------

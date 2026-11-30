@@ -330,13 +330,3 @@ def make_gate(width, height):
         plot(s, bresenham(10, y, width - 11, y), (60, 62, 70))
     return s.convert_alpha()
 
-
-def make_prompt(text):
-    """Small text tag with a shadow, e.g. the "Up: Rest" hint over an altar."""
-    font = pygame.font.Font(None, 20)
-    front = font.render(text, True, (240, 226, 180))
-    back = font.render(text, True, OUTLINE)
-    s = canvas(front.get_width() + 1, front.get_height() + 1)
-    s.blit(back, (1, 1))
-    s.blit(front, (0, 0))
-    return s.convert_alpha()

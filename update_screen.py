@@ -29,19 +29,25 @@ from pathlib import Path
 GAME_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(GAME_DIR))
 
+# Smooth fitting when the window is smaller than 1920x1080 (see core/game.py).
+import os  # noqa: E402
+
+os.environ.setdefault("SDL_RENDER_SCALE_QUALITY", "linear")
+
 import pygame  # noqa: E402
 
 from src.raster.circle import disc_spans  # noqa: E402
 from src.raster.paint import fill_disc_spans  # noqa: E402
 
-W, H = 960, 540
+W, H = 1920, 1080         # full resolution, like the game's UI layer: sharp text
 GOLD = (232, 186, 74)
 TEXT = (236, 232, 220)
 DIM = (150, 170, 178)
 HOLD_TIME = 1.2          # s the final message stays on screen
 GIVE_UP = 150.0          # s; tunjo.sh's own timeouts end well before this
 DOTS = 10
-SPIN_RADIUS = 20
+SPIN_RADIUS = 40
+DOT_RADIUS = 8
 
 
 def load_background():
@@ -63,11 +69,11 @@ def load_background():
 
 
 def load_logo():
-    """The title logo scaled to 400 px wide, or None."""
+    """The title logo scaled to 800 px wide, or None."""
     try:
         logo = pygame.image.load(str(GAME_DIR / "assets" / "ui" / "title_logo.png"))
         w, h = logo.get_size()
-        return pygame.transform.smoothscale(logo, (400, round(h * 400 / w))).convert_alpha()
+        return pygame.transform.smoothscale(logo, (800, round(h * 800 / w))).convert_alpha()
     except (pygame.error, FileNotFoundError):
         return None
 
@@ -83,8 +89,8 @@ def text(font, message, color):
     """Text with a soft shadow, rendered once per message."""
     front = font.render(message, True, color)
     back = font.render(message, True, (8, 10, 16))
-    surface = pygame.Surface((front.get_width() + 2, front.get_height() + 2), pygame.SRCALPHA)
-    surface.blit(back, (2, 2))
+    surface = pygame.Surface((front.get_width() + 4, front.get_height() + 4), pygame.SRCALPHA)
+    surface.blit(back, (4, 4))
     surface.blit(front, (0, 0))
     return surface
 
@@ -122,9 +128,9 @@ def main():
     clock = pygame.time.Clock()
 
     background, logo = load_background(), load_logo()
-    dot = make_dot(4)
-    font, small = pygame.font.Font(None, 32), pygame.font.Font(None, 22)
-    hint = text(small, "This can take a moment, depending on how GitHub responds.", DIM)
+    dot = make_dot(DOT_RADIUS)
+    font, small = pygame.font.Font(None, 64), pygame.font.Font(None, 44)
+    hint = text(small, "This can take a moment, depending on your internet connection.", DIM)
     current = ("status", "Checking GitHub for the latest version...")
     message = text(font, current[1], TEXT)
     elapsed, done_timer, poll = 0.0, None, 0.0
@@ -154,8 +160,8 @@ def main():
 
         screen.blit(background, (0, 0))
         if logo:
-            screen.blit(logo, ((W - logo.get_width()) // 2, 40))
-        cx, cy = W // 2, 330
+            screen.blit(logo, ((W - logo.get_width()) // 2, 80))
+        cx, cy = W // 2, 660
         if current[0] != "done":
             # Spinner: DOTS dots on a circle; brightness trails the lead dot.
             lead = elapsed * 1.6 % 1.0 * DOTS
@@ -163,14 +169,14 @@ def main():
                 angle = 2 * pi * k / DOTS - pi / 2
                 behind = (lead - k) % DOTS
                 dot.set_alpha(round(255 * max(0.15, 1 - behind / DOTS)))
-                screen.blit(dot, (round(cx + SPIN_RADIUS * cos(angle)) - 4,
-                                  round(cy + SPIN_RADIUS * sin(angle)) - 4))
+                screen.blit(dot, (round(cx + SPIN_RADIUS * cos(angle)) - DOT_RADIUS,
+                                  round(cy + SPIN_RADIUS * sin(angle)) - DOT_RADIUS))
             if int(elapsed) != seconds_shown:          # re-render once per second
                 seconds_shown = int(elapsed)
                 seconds_text = text(small, f"{seconds_shown} s", DIM)
-            screen.blit(seconds_text, ((W - seconds_text.get_width()) // 2, cy + 90))
-            screen.blit(hint, ((W - hint.get_width()) // 2, H - 50))
-        screen.blit(message, ((W - message.get_width()) // 2, cy + 40))
+            screen.blit(seconds_text, ((W - seconds_text.get_width()) // 2, cy + 180))
+            screen.blit(hint, ((W - hint.get_width()) // 2, H - 100))
+        screen.blit(message, ((W - message.get_width()) // 2, cy + 80))
         pygame.display.flip()
     log(f"gave up after {GIVE_UP:.0f} s without a final message")
 

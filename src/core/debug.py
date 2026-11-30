@@ -13,7 +13,7 @@ import pygame
 REFRESH = 0.1                 # seconds between text refreshes
 PANEL_COLOR = (0, 0, 0, 160)
 TEXT_COLOR = (220, 235, 240)
-LINE_HEIGHT = 16
+LINE_HEIGHT = 30              # the overlay is drawn on the 1920x1080 layer
 
 
 class DebugOverlay:
@@ -22,7 +22,7 @@ class DebugOverlay:
     def __init__(self):
         """Create the font once; the panel is built on first refresh."""
         self.visible = False
-        self.font = pygame.font.Font(None, 18)
+        self.font = pygame.font.Font(None, 32)
         self.panel = None
         self.timer = 0.0
 
@@ -43,14 +43,14 @@ class DebugOverlay:
         if self.panel is None or self.timer <= 0:
             self.panel = self._render(lines_source())
             self.timer = REFRESH
-        surface.blit(self.panel, (4, 4))
+        surface.blit(self.panel, (8, 8))
 
     def _render(self, lines):
         """Build the panel Surface for the given lines."""
         rendered = [self.font.render(line, True, TEXT_COLOR) for line in lines]
-        width = max((r.get_width() for r in rendered), default=0) + 12
-        panel = pygame.Surface((width, len(rendered) * LINE_HEIGHT + 8), pygame.SRCALPHA)
+        width = max((r.get_width() for r in rendered), default=0) + 20
+        panel = pygame.Surface((width, len(rendered) * LINE_HEIGHT + 14), pygame.SRCALPHA)
         panel.fill(PANEL_COLOR)
         for i, text in enumerate(rendered):
-            panel.blit(text, (6, 4 + i * LINE_HEIGHT))
+            panel.blit(text, (10, 7 + i * LINE_HEIGHT))
         return panel

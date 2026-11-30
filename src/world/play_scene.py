@@ -317,7 +317,8 @@ class PlayScene(Scene):
         self.next_scene = ResultsScene(self.app, self.progress)
 
     def draw(self, surface, alpha):
-        """Room back layers, props, creatures, Tunjo, particles, front fog, HUD, fade."""
+        """World layer (960x540): room back layers, props, creatures, Tunjo,
+        particles, front fog."""
         offset = self.camera.offset(alpha)
         self.view.draw_back(surface, offset, self.time)
         if self.debug.visible:
@@ -332,11 +333,16 @@ class PlayScene(Scene):
         self.player.draw(surface, offset, alpha, self.entities.sprites["slash"])
         self.particles.draw(surface, offset)
         self.view.draw_front(surface, offset, self.time)
-        self.hud.draw(surface, self.player, self.progress, self.entities.boss)
+
+    def draw_ui(self, ui, alpha):
+        """UI layer (full resolution): prompts, HUD, then the fade over all."""
+        self.entities.draw_ui(ui, self.camera.offset(alpha))
+        self.hud.draw(ui, self.player, self.progress, self.entities.boss)
         if self.fade > 0:
-            # Multiply the whole frame by (1 - fade): 0 = untouched, 1 = black.
+            # Multiply the whole frame (both layers are already on the window)
+            # by (1 - fade): 0 = untouched, 1 = black.
             shade = round(255 * (1 - self.fade))
-            surface.fill((shade, shade, shade), special_flags=pygame.BLEND_RGB_MULT)
+            ui.fill((shade, shade, shade), special_flags=pygame.BLEND_RGB_MULT)
 
     def debug_lines(self):
         """Room, player, combat, memory and pool state for the overlay."""

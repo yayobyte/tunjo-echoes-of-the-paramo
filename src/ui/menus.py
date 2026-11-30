@@ -24,7 +24,7 @@ Tools / AI assistance: written with Claude Code (Claude Opus 5.5, Anthropic).
 
 import pygame
 
-from src.core.config import GOLD, GOLD_DARK, INTERNAL_H, INTERNAL_W
+from src.core.config import GOLD, GOLD_DARK, INTERNAL_H, INTERNAL_W, UI_SCALE as S
 from src.core.scene import Scene
 from src.persistence.settings import VOLUME_STEPS
 from src.raster.bezier import rasterize
@@ -57,17 +57,27 @@ class MenuScene(Scene):
     def on_input(self, inp, moved, confirm, back):
         """Override: react to this frame's navigation."""
 
-    def draw_backdrop(self, surface):
-        """The paused scene darkened, or the menu painting."""
-        if self.underlay is not None:
-            self.underlay.draw(surface, 1.0)
-            surface.blit(dim_layer(self.app.assets), (0, 0))
-        else:
-            surface.blit(menu_background(self.app.assets), (0, 0))
+    @property
+    def uses_world_layer(self):
+        """Only overlays need the world layer (the paused game behind them)."""
+        return self.underlay is not None
 
-    def draw_hints(self, surface):
+    def draw(self, canvas, alpha):
+        """World layer: the paused scene's world, if any."""
+        if self.underlay is not None:
+            self.underlay.draw(canvas, 1.0)
+
+    def draw_backdrop(self, ui):
+        """The paused scene's UI darkened, or the menu painting."""
+        if self.underlay is not None:
+            self.underlay.draw_ui(ui, 1.0)
+            ui.blit(dim_layer(self.app.assets), (0, 0))
+        else:
+            ui.blit(menu_background(self.app.assets), (0, 0))
+
+    def draw_hints(self, ui):
         """Button hints at the bottom, for the device in use."""
-        blit_center(surface, hints(self.app.input, self.hint_pairs), CX, INTERNAL_H - 32)
+        blit_center(ui, hints(self.app.input, self.hint_pairs), CX, INTERNAL_H - 32)
 
     def debug_lines(self):
         """The screen's name for the F3 overlay."""
@@ -90,10 +100,13 @@ class SplashScene(MenuScene):
 
     @staticmethod
     def _ornament():
-        """A symmetric gold flourish: two Bezier curves (built once)."""
-        s = pygame.Surface((300, 24), pygame.SRCALPHA)
-        plot(s, rasterize((150, 12), (110, 0), (60, 24), (2, 12)), GOLD_DARK, 2)
-        plot(s, rasterize((150, 12), (190, 0), (240, 24), (298, 12)), GOLD_DARK, 2)
+        """A symmetric gold flourish: two Bezier curves (built once, full res)."""
+        s = pygame.Surface((300 * S, 24 * S), pygame.SRCALPHA)
+
+        def p(x, y):
+            return x * S, y * S
+        plot(s, rasterize(p(150, 12), p(110, 0), p(60, 24), p(2, 12)), GOLD_DARK, 2)
+        plot(s, rasterize(p(150, 12), p(190, 0), p(240, 24), p(298, 12)), GOLD_DARK, 2)
         return s.convert_alpha()
 
     def on_input(self, inp, moved, confirm, back):
@@ -101,18 +114,19 @@ class SplashScene(MenuScene):
         if self.time >= self.DURATION or (self.time > 0.3 and (confirm or back)):
             self.next_scene = self.make_next()
 
-    def draw(self, surface, alpha):
+    def draw_ui(self, ui, alpha):
         """Centered text, fading in and out."""
-        surface.fill((6, 8, 12))
-        blit_center(surface, text("UTP  ·  Computer Graphics", 30, TEXT), CX, 200)
-        blit_center(surface, self.ornament, CX, 240)
-        blit_center(surface, text("Final project  ·  Unit 6", 24, TEXT_DIM), CX, 276)
-        blit_center(surface, text("Made with Python and pygame-ce", 22, TEXT_DIM), CX, 318)
+        ui.fill((6, 8, 12))
+        blit_center(ui, text("Universidad Tecnológica de Pereira  ·  Computación Gráfica",
+                                  30, TEXT), CX, 200)
+        blit_center(ui, self.ornament, CX, 240)
+        blit_center(ui, text("Final project", 24, TEXT_DIM), CX, 276)
+        blit_center(ui, text("Made with Python and pygame-ce", 22, TEXT_DIM), CX, 318)
         t = self.time
         fade = min(1.0, t / self.FADE, max(0.0, (self.DURATION - t) / self.FADE))
         if fade < 1:
             shade = round(255 * fade)
-            surface.fill((shade, shade, shade), special_flags=pygame.BLEND_RGB_MULT)
+            ui.fill((shade, shade, shade), special_flags=pygame.BLEND_RGB_MULT)
 
 
 # -- main menu -------------------------------------------------------------------
@@ -182,22 +196,22 @@ class MainMenuScene(MenuScene):
         if back:
             self.menu.index = len(self.menu.items) - 1
 
-    def draw(self, surface, alpha):
+    def draw_ui(self, ui, alpha):
         """Painting, logo, menu panel, notices and hints."""
-        surface.blit(menu_background(self.app.assets), (0, 0))
+        ui.blit(menu_background(self.app.assets), (0, 0))
         image = logo(self.app.assets, 330)
         if image:
-            blit_center(surface, image, CX, 18)
+            blit_center(ui, image, CX, 18)
         top = 196
-        surface.blit(panel(self.app.assets, 340, self.menu.height() + 36), (CX - 170, top - 20))
-        self.menu.draw(surface, self.app.assets, CX, top)
+        ui.blit(panel(self.app.assets, 340, self.menu.height() + 36), (CX - 170, top - 20))
+        self.menu.draw(ui, self.app.assets, CX, top)
         hint = self.menu.selected.hint
         if hint:
-            blit_center(surface, text(hint, 20, TEXT_DIM), CX, top + self.menu.height() + 26)
+            blit_center(ui, text(hint, 20, TEXT_DIM), CX, top + self.menu.height() + 26)
         if self.app.notices:
-            blit_center(surface, text(self.app.notices[-1], 20, (230, 160, 120)), CX,
+            blit_center(ui, text(self.app.notices[-1], 20, (230, 160, 120)), CX,
                         INTERNAL_H - 60)
-        self.draw_hints(surface)
+        self.draw_hints(ui)
 
 
 # -- confirmation ------------------------------------------------------------------
@@ -233,15 +247,15 @@ class ConfirmScene(MenuScene):
         if back:
             self.no()
 
-    def draw(self, surface, alpha):
+    def draw_ui(self, ui, alpha):
         """The question in a panel."""
-        self.draw_backdrop(surface)
-        surface.blit(panel(self.app.assets, 520, 230), (CX - 260, 150))
-        blit_center(surface, text(self.question, 34, TEXT), CX, 180)
+        self.draw_backdrop(ui)
+        ui.blit(panel(self.app.assets, 520, 230), (CX - 260, 150))
+        blit_center(ui, text(self.question, 34, TEXT), CX, 180)
         if self.detail:
-            blit_center(surface, text(self.detail, 22, TEXT_DIM), CX, 222)
-        self.menu.draw(surface, self.app.assets, CX, 270)
-        self.draw_hints(surface)
+            blit_center(ui, text(self.detail, 22, TEXT_DIM), CX, 222)
+        self.menu.draw(ui, self.app.assets, CX, 270)
+        self.draw_hints(ui)
 
 
 # -- pause -----------------------------------------------------------------------
@@ -291,13 +305,13 @@ class PauseScene(MenuScene):
         if back or "pause" in inp.frame_pressed:
             self.resume()
 
-    def draw(self, surface, alpha):
+    def draw_ui(self, ui, alpha):
         """The frozen game, darkened, with the menu."""
-        self.draw_backdrop(surface)
-        surface.blit(panel(self.app.assets, 320, 310), (CX - 160, 110))
-        blit_center(surface, text("Paused", 40, GOLD), CX, 130)
-        self.menu.draw(surface, self.app.assets, CX, 186)
-        self.draw_hints(surface)
+        self.draw_backdrop(ui)
+        ui.blit(panel(self.app.assets, 320, 310), (CX - 160, 110))
+        blit_center(ui, text("Paused", 40, GOLD), CX, 130)
+        self.menu.draw(ui, self.app.assets, CX, 186)
+        self.draw_hints(ui)
 
     def debug_lines(self):
         """The paused game's lines."""
@@ -369,15 +383,15 @@ class OptionsScene(MenuScene):
         if back:
             self.leave()
 
-    def draw(self, surface, alpha):
+    def draw_ui(self, ui, alpha):
         """The options panel."""
-        self.draw_backdrop(surface)
-        surface.blit(panel(self.app.assets, 520, 320), (CX - 260, 90))
-        blit_center(surface, text("Options", 40, GOLD), CX, 110)
-        self.menu.draw(surface, self.app.assets, CX, 166)
-        blit_center(surface, text("Volumes take effect when music and sound arrive (Phase 5).",
+        self.draw_backdrop(ui)
+        ui.blit(panel(self.app.assets, 520, 320), (CX - 260, 90))
+        blit_center(ui, text("Options", 40, GOLD), CX, 110)
+        self.menu.draw(ui, self.app.assets, CX, 166)
+        blit_center(ui, text("Volumes take effect when music and sound arrive (Phase 5).",
                                   18, TEXT_DIM), CX, 420)
-        self.draw_hints(surface)
+        self.draw_hints(ui)
 
 
 # -- controls ------------------------------------------------------------------------
@@ -405,21 +419,21 @@ class ControlsScene(MenuScene):
         if back or confirm:
             self.next_scene = self.back_to
 
-    def draw(self, surface, alpha):
+    def draw_ui(self, ui, alpha):
         """Three columns: action, keyboard, controller."""
-        self.draw_backdrop(surface)
-        surface.blit(panel(self.app.assets, 760, 440), (CX - 380, 40))
-        blit_center(surface, text("Controls", 40, GOLD), CX, 58)
+        self.draw_backdrop(ui)
+        ui.blit(panel(self.app.assets, 760, 440), (CX - 380, 40))
+        blit_center(ui, text("Controls", 40, GOLD), CX, 58)
         columns = (CX - 330, CX - 30, CX + 170)
         for x, title in zip(columns, ("Action", "Keyboard", "Controller")):
-            surface.blit(text(title, 22, TEXT_DIM), (x, 104))
+            ui.blit(text(title, 22, TEXT_DIM), (x, 104))
         for i, row in enumerate(self.rows):
             y = 132 + i * 30
             for x, value in zip(columns, row):
-                surface.blit(text(value, 24, TEXT), (x, y))
+                ui.blit(text(value, 24, TEXT), (x, y))
         for i, note in enumerate(self.NOTES):
-            blit_center(surface, text(note, 20, TEXT_DIM), CX, 412 + i * 22)
-        self.draw_hints(surface)
+            blit_center(ui, text(note, 20, TEXT_DIM), CX, 412 + i * 22)
+        self.draw_hints(ui)
 
 
 # -- credits ---------------------------------------------------------------------------
@@ -456,14 +470,14 @@ class CreditsScene(MenuScene):
         if back or confirm:
             self.next_scene = self.back_to
 
-    def draw(self, surface, alpha):
+    def draw_ui(self, ui, alpha):
         """Centered lines on a panel."""
-        surface.blit(menu_background(self.app.assets), (0, 0))
-        surface.blit(panel(self.app.assets, 800, 430), (CX - 400, 50))
-        blit_center(surface, text("Credits", 40, GOLD), CX, 68)
+        ui.blit(menu_background(self.app.assets), (0, 0))
+        ui.blit(panel(self.app.assets, 800, 430), (CX - 400, 50))
+        blit_center(ui, text("Credits", 40, GOLD), CX, 68)
         y = 120
         for line, size, color in self.lines:
             if line:
-                blit_center(surface, text(line, size, color), CX, y)
+                blit_center(ui, text(line, size, color), CX, y)
             y += size + 6
-        self.draw_hints(surface)
+        self.draw_hints(ui)

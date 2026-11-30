@@ -24,7 +24,7 @@ import pygame
 from src.core.config import GOLD, INTERNAL_W
 from src.persistence.scores import NAME_MAX, RunRecord
 from src.ui.menus import MainMenuScene, MenuScene
-from src.ui.widgets import TEXT, TEXT_DIM, blit_center, diamond, panel, text
+from src.ui.widgets import TEXT, TEXT_DIM, blit_center, diamond, panel, text, ui_size
 
 CX = INTERNAL_W // 2
 GRID = ["ABCDEFGHIJ", "KLMNOPQRST", "UVWXYZ0123", "456789-.!?"]
@@ -67,20 +67,20 @@ class ResultsScene(MenuScene):
         else:
             self.next_scene = HighScoresScene(self.app, note="Not in the top 10 this time")
 
-    def draw(self, surface, alpha):
+    def draw_ui(self, ui, alpha):
         """Title, breakdown and total."""
-        self.draw_backdrop(surface)
-        surface.blit(panel(self.app.assets, 640, 400), (CX - 320, 60))
-        blit_center(surface, text("The Sunken Temple Gate", 40, GOLD), CX, 82)
-        blit_center(surface, text("End of the slice. The fog's source lies beyond...", 22,
+        self.draw_backdrop(ui)
+        ui.blit(panel(self.app.assets, 640, 400), (CX - 320, 60))
+        blit_center(ui, text("The Sunken Temple Gate", 40, GOLD), CX, 82)
+        blit_center(ui, text("End of the slice. The fog's source lies beyond...", 22,
                                   TEXT_DIM), CX, 124)
         for i, (label, value) in enumerate(self.lines):
             y = 176 + i * 40
-            surface.blit(text(label, 28, TEXT), (CX - 270, y))
+            ui.blit(text(label, 28, TEXT), (CX - 270, y))
             image = text(value, 28, TEXT)
-            surface.blit(image, (CX + 270 - image.get_width(), y))
-        blit_center(surface, text(f"Score  {self.record.score}", 46, GOLD), CX, 350)
-        self.draw_hints(surface)
+            ui.blit(image, (CX + 270 - ui_size(image)[0], y))
+        blit_center(ui, text(f"Score  {self.record.score}", 46, GOLD), CX, 350)
+        self.draw_hints(ui)
 
 
 class NameEntryScene(MenuScene):
@@ -167,15 +167,15 @@ class NameEntryScene(MenuScene):
             self.app.notices.append(f"High score not saved: {error}")
         self.next_scene = HighScoresScene(self.app, highlight=rank)
 
-    def draw(self, surface, alpha):
+    def draw_ui(self, ui, alpha):
         """The name so far, the grid and the selection."""
-        self.draw_backdrop(surface)
-        surface.blit(panel(self.app.assets, 640, 430), (CX - 320, 46))
-        blit_center(surface, text("A new high score!", 36, GOLD), CX, 64)
-        blit_center(surface, text(f"Score {self.record.score}", 24, TEXT_DIM), CX, 102)
+        self.draw_backdrop(ui)
+        ui.blit(panel(self.app.assets, 640, 430), (CX - 320, 46))
+        blit_center(ui, text("A new high score!", 36, GOLD), CX, 64)
+        blit_center(ui, text(f"Score {self.record.score}", 24, TEXT_DIM), CX, 102)
         cursor = "_" if int(self.time * 2) % 2 == 0 and len(self.name) < NAME_MAX else " "
-        blit_center(surface, text(self.name + cursor, 44, TEXT), CX, 132)
-        surface.fill((150, 104, 38), (CX - 150, 176, 300, 2))
+        blit_center(ui, text(self.name + cursor, 44, TEXT), CX, 132)
+        ui.fill((150, 104, 38), (CX - 150, 176, 300, 2))
         marker = diamond(self.app.assets, 5)
         for r, row in enumerate(self.rows):
             y = 200 + r * 44
@@ -186,10 +186,10 @@ class NameEntryScene(MenuScene):
                 selected = (r, c) == (self.row, self.col)
                 image = text(key, 26 if special else 32, GOLD if selected else TEXT)
                 x = x0 + c * step
-                blit_center(surface, image, x, y)
+                blit_center(ui, image, x, y)
                 if selected:
-                    surface.blit(marker, (round(x - marker.get_width() / 2), y + 30))
-        self.draw_hints(surface)
+                    ui.blit(marker, (x - ui_size(marker)[0] / 2, y + 30))
+        self.draw_hints(ui)
 
 
 class HighScoresScene(MenuScene):
@@ -210,16 +210,16 @@ class HighScoresScene(MenuScene):
         if self.time > 0.3 and (confirm or back):
             self.next_scene = MainMenuScene(self.app)
 
-    def draw(self, surface, alpha):
+    def draw_ui(self, ui, alpha):
         """Title, column headers and up to ten rows."""
-        self.draw_backdrop(surface)
-        surface.blit(panel(self.app.assets, 780, 440), (CX - 390, 40))
-        blit_center(surface, text("High Scores", 40, GOLD), CX, 58)
+        self.draw_backdrop(ui)
+        ui.blit(panel(self.app.assets, 780, 440), (CX - 390, 40))
+        blit_center(ui, text("High Scores", 40, GOLD), CX, 58)
         for title, dx in self.COLUMNS:
-            surface.blit(text(title, 22, TEXT_DIM), (CX + dx, 104))
+            ui.blit(text(title, 22, TEXT_DIM), (CX + dx, 104))
         entries = self.app.scores.entries
         if not entries:
-            blit_center(surface, text("No runs yet. Reach the Sunken Temple Gate!", 26,
+            blit_center(ui, text("No runs yet. Reach the Sunken Temple Gate!", 26,
                                       TEXT_DIM), CX, 220)
         for i, e in enumerate(entries):
             y = 132 + i * 30
@@ -228,7 +228,7 @@ class HighScoresScene(MenuScene):
             values = [str(i + 1), e["name"], str(e["score"]), clock(e["time"]),
                       str(e["gold"]), str(e["deaths"]), e["date"]]
             for (_, dx), value in zip(self.COLUMNS, values):
-                surface.blit(text(value, 24, color), (CX + dx, y))
+                ui.blit(text(value, 24, color), (CX + dx, y))
         if self.note:
-            blit_center(surface, text(self.note, 20, (230, 160, 120)), CX, 446)
-        self.draw_hints(surface)
+            blit_center(ui, text(self.note, 20, (230, 160, 120)), CX, 446)
+        self.draw_hints(ui)

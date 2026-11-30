@@ -18,6 +18,7 @@ class Scene:
 
     next_scene = None
     quit_requested = False
+    uses_world_layer = True      # False: the screen is UI only (menus, title)
 
     def handle_event(self, event, inp):
         """One pygame event (after the InputMapper has seen it)."""
@@ -29,7 +30,11 @@ class Scene:
         """Zero or more times per frame at the fixed physics rate."""
 
     def draw(self, surface, alpha):
-        """Draw the scene; alpha in [0, 1) interpolates between steps."""
+        """Draw the WORLD layer (960x540); alpha in [0, 1) interpolates
+        between steps."""
+
+    def draw_ui(self, ui, alpha):
+        """Draw the UI layer (full resolution) through a UiLayer."""
 
     def debug_lines(self):
         """Lines of text for the F3 overlay."""
