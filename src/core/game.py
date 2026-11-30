@@ -62,8 +62,19 @@ class Game:
                 self.scene.draw(self.window, accumulator / STEP)
                 self.debug.draw(self.window, self.frame_dt, self.debug_lines)
                 pygame.display.flip()
+
+                if self.scene.next_scene is not None:
+                    self.change_scene(self.scene.next_scene)
+                    accumulator = 0.0
         finally:
             pygame.quit()
+
+    def change_scene(self, scene):
+        """Switch screens. Pending presses are dropped, so the press that
+        left the old screen never reaches the new one (e.g. the A that
+        starts the game does not also make Tunjo jump)."""
+        self.scene = scene
+        self.input.clear_presses()
 
     def process_events(self):
         """Feed events to the input mapper and the scene; handle global keys."""

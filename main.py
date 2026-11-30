@@ -21,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from src.core.config import GAME_TITLE  # noqa: E402
 from src.core.game import Game  # noqa: E402
+from src.ui.title_scene import TitleScene  # noqa: E402
 from src.world.play_scene import PlayScene  # noqa: E402
 
 
@@ -33,10 +34,10 @@ def parse_args():
 
 
 def main():
-    """Create the game and run the play scene."""
+    """Create the game and open the title screen, which starts the play scene."""
     args = parse_args()
     game = Game(windowed=args.windowed)
-    game.run(PlayScene(game.debug))
+    game.run(TitleScene(lambda: PlayScene(game.debug)))
 
 
 if __name__ == "__main__":

@@ -1,15 +1,21 @@
 """
 Scene interface: what the game loop asks of every screen.
 
-For now there is one scene (the play scene). Phase 4 adds the full state
-machine: title, menus, pause, map, results.
+For now: title -> play scene. Phase 4 adds the full state machine:
+menus, pause, map, results.
 
 Tools / AI assistance: written with Claude Code (Claude Opus 5.5, Anthropic).
 """
 
 
 class Scene:
-    """Base class. The loop calls these methods in this order each frame."""
+    """Base class. The loop calls these methods in this order each frame.
+
+    To change screens, a scene sets next_scene; the loop switches to it at
+    the end of the frame.
+    """
+
+    next_scene = None
 
     def handle_event(self, event, inp):
         """One pygame event (after the InputMapper has seen it)."""

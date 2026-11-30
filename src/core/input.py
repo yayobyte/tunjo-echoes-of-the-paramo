@@ -187,6 +187,11 @@ class InputMapper:
 
     # -- consumers -----------------------------------------------------------
 
+    def clear_presses(self):
+        """Forget presses not yet consumed (used when screens change)."""
+        self.frame_pressed = set()
+        self._pending.clear()
+
     def take_step_input(self):
         """Input for one physics step; consumes the pending presses."""
         step = StepInput(
