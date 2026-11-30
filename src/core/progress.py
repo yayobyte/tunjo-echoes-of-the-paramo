@@ -1,8 +1,9 @@
 """
 Progress of the current run: everything that outlives a room.
 
-Phase 4 saves this to the save slot and reads it back for Continue, which
-is why it holds plain sets, numbers and strings only.
+The save slot (src/persistence/save_slot.py) stores it when Tunjo rests
+and reads it back for Continue, which is why it holds plain sets, numbers
+and strings only. `killed` is not saved: resting clears it anyway.
 
 Keys of collected or broken things are "<room>:<object name or index>",
 so the same pile of gold is never counted twice.
@@ -35,6 +36,7 @@ class Progress:
     broken: set = field(default_factory=set)       # breakable walls opened
     bosses: set = field(default_factory=set)       # "stone_condor"
     killed: set = field(default_factory=set)       # enemies dead until next rest
+    visited: set = field(default_factory=set)      # rooms seen (the map screen)
     last_altar: tuple = None                       # (room_id, altar name)
     finished: bool = False
 

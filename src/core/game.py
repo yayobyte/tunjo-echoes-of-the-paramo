@@ -16,6 +16,10 @@ has built up:
 Rendering at any rate then shows smooth motion, and the simulation stays
 deterministic.
 
+Screens: the active scene sets `next_scene` to switch screens (title, menus,
+play, pause, map, results...) and `quit_requested` to close the game. Esc /
+Start are handled by the scenes (pause, back), not here.
+
 Tools / AI assistance: written with Claude Code (Claude Opus 5.5, Anthropic).
 """
 
@@ -65,7 +69,9 @@ class Game:
                 self.debug.draw(self.window, self.frame_dt, self.debug_lines)
                 pygame.display.flip()
 
-                if self.scene.next_scene is not None:
+                if self.scene.quit_requested:
+                    self.running = False
+                elif self.scene.next_scene is not None:
                     self.change_scene(self.scene.next_scene)
                     accumulator = 0.0
         finally:
@@ -74,7 +80,12 @@ class Game:
     def change_scene(self, scene):
         """Switch screens. Pending presses are dropped, so the press that
         left the old screen never reaches the new one (e.g. the A that
-        starts the game does not also make Tunjo jump)."""
+        starts the game does not also make Tunjo jump).
+
+        The old scene's next_scene is reset, so a scene that is resumed
+        later (the play scene after the pause menu) doesn't switch away
+        again at once."""
+        self.scene.next_scene = None
         self.scene = scene
         self.input.clear_presses()
 
@@ -89,9 +100,12 @@ class Game:
         self.input.update()
         if "debug" in self.input.frame_pressed:
             self.debug.toggle()
-        # Until the pause menu exists (Phase 4), Esc / Start quits.
-        if "pause" in self.input.frame_pressed:
-            self.running = False
+
+    def set_fullscreen(self, fullscreen):
+        """Switch between fullscreen and a window (Options screen)."""
+        if bool(self.window.get_flags() & pygame.FULLSCREEN) != fullscreen:
+            pygame.display.toggle_fullscreen()
+        pygame.mouse.set_visible(not fullscreen)
 
     def debug_lines(self):
         """All overlay lines: timing, the scene's state, raw input."""

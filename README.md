@@ -6,7 +6,7 @@ You play Tunjo, a small golden votive figure awakened at the edge of a drained s
 
 The design lives in [docs/GDD.md](docs/GDD.md).
 
-> **Status:** Phase 3 of 8 (combat and progression). The slice can be played from start to end: slash and pogo, health and healing, the three enemy types, spikes, breakable walls, altars, the Stone Condor and the Condor Feather. Menus, the map and saving arrive in Phase 4.
+> **Status:** Phase 4 of 8 (screens and persistence). The full game loop works: splash, title, main menu, pause, map, options, controls, credits, results, name entry and the top-10 table, with a save slot written at every altar. Art and audio arrive in Phase 5.
 
 ---
 
@@ -43,7 +43,14 @@ Requirements: Python 3.12 or newer and `pygame-ce` 2.5.8.
 | `art_src/` | Source `.blend` files (not loaded by the game) |
 | `docs/` | GDD and video script |
 
-Saved games and high scores are **not** stored here. They go to the per-user data folder: `~/Library/Application Support/` on macOS and `~/.local/share/` on Linux.
+Settings, the save slot and high scores are **not** stored here. They go to the per-user data folder:
+
+| System | Folder |
+| --- | --- |
+| macOS | `~/Library/Application Support/Tunjo/` |
+| Linux / Bazzite | `~/.local/share/tunjo/` (or `$XDG_DATA_HOME/tunjo/`) |
+
+It holds `settings.json`, `save.json` and `scores.json`. Files are written atomically (a temporary file, then a rename), so a crash never leaves one half-written. A damaged or hand-edited file is never fatal: the game falls back to defaults and says so in the main menu. Delete the folder to start completely fresh, or set `TUNJO_DATA_DIR` to use another folder.
 
 ## Controls
 
@@ -57,10 +64,12 @@ Keyboard and controller work at the same time. Bindings live in [data/bindings.j
 | Attack (hold ↑ to slash up; hold ↓ in the air to pogo) | J | X |
 | Heal (hold while standing: a gourd becomes 2 masks) | K | Y |
 | Rest at a lit altar | W or ↑ beside it | Up |
-| Quit (until the pause menu exists, Phase 4) | Esc | Start |
+| Map | M or Tab | View |
+| Pause | Esc or P | Menu (Start) |
+| Menus: select / back | Enter or Space / Esc | A / B |
 | Debug overlay | F3 | — |
 
-Map is already bound but does nothing until Phase 4.
+Every screen, including the name entry for high scores (an on-screen letter grid), works with the controller alone. The in-game **Controls** screen reads `bindings.json`, so it always matches.
 
 **Dev keys** (only while the F3 overlay is open): **F4** toggles the double jump (normally unlocked by the Condor Feather), **F5** respawns, **F6** reloads the room, and **PageUp / PageDown** switch rooms.
 
@@ -108,6 +117,7 @@ Rooms are made in [Tiled](https://www.mapeditor.org) (free). In Tiled you only d
 - **Vertical links:** the upper room has a hole in its floor covered by a **one-way hatch**, with the door rectangle in the hole below the hatch. The lower room has an opening in its ceiling with the door rectangle there. Going down = Down + Jump on the hatch; going up = jump into the ceiling opening (Tunjo is launched up through the hatch).
 
 ### Testing a room straight away
+The `--room` option skips the splash, title and menus and starts a new run in that room:
 ```bash
 .venv/bin/python unidad-6/game/main.py --windowed --room fog_caves             # start in a room
 .venv/bin/python unidad-6/game/main.py --windowed --room fog_caves --door down  # arrive through a door

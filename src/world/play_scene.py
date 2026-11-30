@@ -24,8 +24,13 @@ Health, death and progress (Phase 3):
 - At 0 masks Tunjo falls; after DEATH_TIME the screen fades and Tunjo
   wakes at the last altar rested at (or the start of the world) with full
   health and gourds. Deaths are counted for the score; enemies return.
-- Resting at an altar refills health and gourds and sets the respawn point.
-  (Saving to disk arrives in Phase 4.)
+- Resting at an altar refills health and gourds, sets the respawn point
+  and writes the save slot.
+
+Screens (Phase 4): Pause opens the pause menu and Map the map screen; both
+freeze this scene (it gets no fixed_update while they are shown, so the run
+timer stops). Touching the temple gate shows a banner, then fades into the
+results screen; the save slot is deleted because the run is over.
 
 Dev keys, active while the F3 overlay is visible:
     F4 toggle double jump     F5 respawn     F6 reload the room (after
@@ -40,7 +45,7 @@ from math import sqrt
 import pygame
 
 from src.core.camera import Camera
-from src.core.config import GAME_ROOT, INTERNAL_H, INTERNAL_W, TILE
+from src.core.config import INTERNAL_H, INTERNAL_W, TILE
 from src.core.progress import Progress
 from src.core.scene import Scene
 from src.entities.player import Player
@@ -51,29 +56,29 @@ from src.ui.hud import Hud
 from src.world.biomes import get_biome
 from src.world.room_entities import RoomEntities, carve_walls
 from src.world.room_view import RoomView
-from src.world.tiled import RoomFormatError
-from src.world.world import World, door_side
+from src.world.world import door_side
 
-LEVELS_DIR = GAME_ROOT / "niveles"
 FADE_TIME = 0.18                    # seconds to fade out (and again to fade in)
 ARRIVAL_INSET = 1.2 * TILE          # how far inside a side door Tunjo appears
 RISE_MARGIN = 2.5 * TILE            # extra height when arriving from below
 DEATH_TIME = 1.2                    # seconds between falling and the fade
+FINISH_TIME = 3.0                   # seconds of the gate banner before the results
 ALTAR_OFFSET = 40                   # px beside the altar where Tunjo wakes
 
 
 class PlayScene(Scene):
     """Gameplay: the current room, Tunjo, entities, camera, HUD, transitions."""
 
-    def __init__(self, debug_overlay, assets, start_room=None, start_door=None):
-        """Load the world, check its doors and enter the first room."""
-        self.debug = debug_overlay
-        self.assets = assets
-        self.world = World(LEVELS_DIR)
-        problems = self.world.validate()
-        if problems:
-            raise RoomFormatError("world.json / door errors:\n  " + "\n  ".join(problems))
-        self.progress = Progress()
+    def __init__(self, app, start_room=None, start_door=None, progress=None):
+        """Start a new run (optionally in a dev room) or continue a saved one.
+
+        progress: a loaded save; the run then starts at its last altar.
+        """
+        self.app = app
+        self.debug = app.debug
+        self.assets = assets = app.assets
+        self.world = app.world
+        self.progress = progress or Progress()
         self.player = Player((0, 0))
         self.player.abilities = self.progress.abilities      # one shared set
         self.player.refill(self.progress.max_hp, self.progress.max_gourds)
@@ -84,12 +89,16 @@ class PlayScene(Scene):
         self.player_glow = assets.get("player_glow",
                                       lambda: make_glow(46, (232, 186, 74), 0.35), "global")
         self.time = 0.0
-        self.fade = 0.0                 # 0 = clear, 1 = black
+        self.fade = 1.0                 # 0 = clear, 1 = black: the run fades in
         self.transition = None          # what to load once the fade-out ends
         self.death_timer = 0.0
+        self.finish_timer = None
         self.load_ms = 0.0
         self.room = self.view = self.entities = None
-        self.enter_room(start_room or self.world.start_room, start_door)
+        if progress and progress.last_altar:
+            self.enter_room(progress.last_altar[0], altar_name=progress.last_altar[1])
+        else:
+            self.enter_room(start_room or self.world.start_room, start_door)
 
     # -- rooms ---------------------------------------------------------------
 
@@ -98,6 +107,7 @@ class PlayScene(Scene):
         started = clock.perf_counter()
         self.assets.unload("room")                # free the previous room's art
         self.room = self.world.load(room_id)
+        self.progress.visited.add(room_id)
         carve_walls(self.room)                    # terrain is drawn without them
         self.view = RoomView(self.room, self.assets)
         self.entities = RoomEntities(self.room, self.progress, self.assets, self.particles,
@@ -172,7 +182,11 @@ class PlayScene(Scene):
         self.player.spawn = (altar.x + ALTAR_OFFSET, altar.y)
         for _ in range(12):
             self.particles.spawn("glint", altar.x, altar.y - 30)
-        self.hud.show("Tunjo rests. Health and gourds restored")
+        error = self.app.saves.save(self.progress)
+        if error:
+            self.hud.show(f"Tunjo rests, but the game was not saved: {error}")
+        else:
+            self.hud.show("Tunjo rests. Health and gourds restored, game saved")
 
     def back_to_safe_ground(self):
         """After spikes or a fall: back to the last safe spot (or the spawn)."""
@@ -211,9 +225,21 @@ class PlayScene(Scene):
                 self.progress.bosses.add(data)
                 self.hud.show("The Stone Condor is free")
             elif name == "finished":
-                self.hud.show(f"The Sunken Temple Gate. Score: {self.progress.score()}")
+                self.hud.show("The Sunken Temple Gate")
+                self.finish_timer = FINISH_TIME
 
     # -- scene interface -----------------------------------------------------
+
+    def frame_update(self, inp, frame_dt):
+        """Pause and Map open their screens (not during fades or death)."""
+        if self.transition or self.fade > 0 or self.player.dead or self.finish_timer:
+            return
+        if "pause" in inp.frame_pressed:
+            from src.ui.menus import PauseScene
+            self.next_scene = PauseScene(self.app, self)
+        elif "map" in inp.frame_pressed:
+            from src.ui.map_screen import MapScene
+            self.next_scene = MapScene(self.app, self)
 
     def handle_event(self, event, inp):
         """Dev keys (only with the overlay open)."""
@@ -244,6 +270,8 @@ class PlayScene(Scene):
                 self.transition = None
                 if kind == "door":
                     self.enter_room(*args)
+                elif kind == "results":
+                    self.show_results()
                 else:
                     self.wake_at_altar()
             return
@@ -261,6 +289,10 @@ class PlayScene(Scene):
             player.hurt(player.body.center[0])
             self.back_to_safe_ground()
 
+        if self.finish_timer is not None:
+            self.finish_timer -= dt
+            if self.finish_timer <= 0:
+                self.transition = ("results",)
         if player.dead:
             self.death_timer += dt
             if self.death_timer >= DEATH_TIME:
@@ -275,6 +307,14 @@ class PlayScene(Scene):
         view = (self.camera.cx - INTERNAL_W / 2, self.camera.cy - INTERNAL_H / 2,
                 INTERNAL_W, INTERNAL_H)
         self.particles.update(dt, view)
+
+    def show_results(self):
+        """The run is over: delete the save slot and show the results."""
+        from src.ui.results import ResultsScene
+        error = self.app.saves.delete()
+        if error:
+            self.app.notices.append(error)
+        self.next_scene = ResultsScene(self.app, self.progress)
 
     def draw(self, surface, alpha):
         """Room back layers, props, creatures, Tunjo, particles, front fog, HUD, fade."""

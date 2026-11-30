@@ -1,0 +1,154 @@
+"""
+Map screen: the rooms Tunjo has visited, how they connect, the altars and
+where Tunjo is.
+
+Layout: each room has a rectangle in niveles/world.json ("map": x, y, w, h
+in screen units). Those are scaled to fit the panel:
+    scale = min(available width / map width, available height / map height)
+    screen = origin + (map - map_min) * scale
+
+What is drawn (all built ONCE when the screen opens, as one Surface):
+- visited rooms: filled, with a Bresenham frame and their name;
+- rooms not visited yet but reachable through a door of a visited room:
+  a dashed Bresenham outline (a hint of where to explore);
+- links: a Bresenham segment between the two doors of each connection.
+  A door's map point is its position inside its room, scaled into the
+  room's rectangle:  p = rect.xy + (door.xy / room_size) * rect.wh;
+- altars: a midpoint-circle ring, filled for the altar you last rested at.
+Per frame only Tunjo's marker pulses (a pre-rendered disc and glow).
+
+Tools / AI assistance: written with Claude Code (Claude Opus 5.5, Anthropic).
+"""
+
+from math import sin
+
+import pygame
+
+from src.core.config import GOLD, GOLD_DARK, INTERNAL_H, INTERNAL_W
+from src.fx.glow import draw_glow, make_glow
+from src.raster.circle import circle_points, disc_spans
+from src.raster.lines import bresenham
+from src.raster.paint import fill_disc_spans, plot
+from src.ui.menus import MenuScene
+from src.ui.widgets import TEXT, TEXT_DIM, blit_center, panel, text
+
+CX = INTERNAL_W // 2
+AREA = pygame.Rect(110, 110, 740, 330)      # where the rooms are drawn
+ROOM_FILL = (44, 58, 70)
+ROOM_DIM = (110, 122, 130)
+
+
+def rect_outline(surface, rect, color, dashed=False):
+    """Bresenham rectangle; dashed keeps 4 of every 8 pixels."""
+    x0, y0, x1, y1 = rect.left, rect.top, rect.right - 1, rect.bottom - 1
+    for segment in ((x0, y0, x1, y0), (x1, y0, x1, y1), (x1, y1, x0, y1), (x0, y1, x0, y0)):
+        pixels = bresenham(*segment)
+        if dashed:
+            pixels = [p for i, p in enumerate(pixels) if i % 8 < 4]
+        plot(surface, pixels, color)
+
+
+class MapScene(MenuScene):
+    """The map overlay. Map, Back or Pause closes it."""
+
+    hint_pairs = [("View / B", "M / Esc", "close")]
+
+    def __init__(self, app, play, back_to=None):
+        """play: the paused play scene (drawn behind; its state is read)."""
+        super().__init__(app, underlay=play)
+        self.play = play
+        self.back_to = back_to or play
+        self.rects = self._layout(app.world)
+        self.image = self._build(app.world, play.progress, play.room.room_id)
+        self.marker = pygame.Surface((9, 9), pygame.SRCALPHA)
+        fill_disc_spans(self.marker, disc_spans(4, 4, 4), (255, 236, 180))
+        self.marker = self.marker.convert_alpha()
+        self.glow = app.assets.get("map_glow", lambda: make_glow(16, GOLD, 1.0), "global")
+
+    @staticmethod
+    def _layout(world):
+        """{room id: pygame.Rect on screen} from the world.json map rectangles."""
+        boxes = {rid: room["map"] for rid, room in world.rooms.items()}
+        min_x = min(b[0] for b in boxes.values())
+        min_y = min(b[1] for b in boxes.values())
+        max_x = max(b[0] + b[2] for b in boxes.values())
+        max_y = max(b[1] + b[3] for b in boxes.values())
+        scale = min(AREA.width / (max_x - min_x), AREA.height / (max_y - min_y))
+        left = AREA.centerx - (max_x - min_x) * scale / 2
+        top = AREA.centery - (max_y - min_y) * scale / 2
+        return {rid: pygame.Rect(round(left + (x - min_x) * scale), round(top + (y - min_y) * scale),
+                                 round(w * scale) - 4, round(h * scale) - 4)
+                for rid, (x, y, w, h) in boxes.items()}
+
+    def point_in_room(self, room_id, x, y):
+        """A room-pixel point -> its point on the map."""
+        rect = self.rects[room_id]
+        width, height = self.app.world.map_info[room_id]["size"]
+        return (rect.left + x / width * rect.width, rect.top + y / height * rect.height)
+
+    def _build(self, world, progress, current):
+        """The static part of the map as one Surface."""
+        image = pygame.Surface((INTERNAL_W, INTERNAL_H), pygame.SRCALPHA)
+        visited = set(progress.visited) | {current}
+        known = set()
+        for rid in visited:
+            for _, target, _, _ in world.map_info[rid]["doors"]:
+                known.add(target)
+
+        for rid in sorted(known - visited):
+            rect_outline(image, self.rects[rid], ROOM_DIM, dashed=True)
+        for rid in sorted(visited):
+            rect = self.rects[rid]
+            image.fill((*ROOM_FILL, 235), rect)
+            rect_outline(image, rect, GOLD if rid == current else GOLD_DARK)
+            label = text(world.map_info[rid]["title"], 18, TEXT if rid == current else TEXT_DIM)
+            if label.get_width() < rect.width - 6:
+                image.blit(label, (rect.centerx - label.get_width() // 2, rect.top + 5))
+
+        # Links between the doors of visited rooms (each drawn from both ends).
+        for rid in visited:
+            for (dx, dy), target, target_door, _ in world.map_info[rid]["doors"]:
+                info = world.map_info.get(target)
+                other = next((c for c, t, n, name in info["doors"]
+                              if name == target_door), None) if info else None
+                if other is None:
+                    continue
+                a = self.point_in_room(rid, dx, dy)
+                b = self.point_in_room(target, *other)
+                plot(image, bresenham(round(a[0]), round(a[1]), round(b[0]), round(b[1])),
+                     GOLD, 2)
+
+        for rid in visited:                                  # altars
+            for name, x, y in world.map_info[rid]["altars"]:
+                ax, ay = (round(v) for v in self.point_in_room(rid, x, y - 20))
+                plot(image, circle_points(ax, ay, 5), GOLD)
+                if progress.last_altar == (rid, name):
+                    fill_disc_spans(image, disc_spans(ax, ay, 3), GOLD)
+        return image.convert_alpha()
+
+    def on_input(self, inp, moved, confirm, back):
+        """Close with Map, Back or Pause."""
+        if back or inp.frame_pressed & {"map", "pause"}:
+            self.next_scene = self.back_to
+
+    def draw(self, surface, alpha):
+        """Frozen game, panel, the cached map and Tunjo's pulsing marker."""
+        self.draw_backdrop(surface)
+        surface.fill((10, 13, 20), (CX - 396, 54, 792, 422))     # opaque: the map must read clearly
+        surface.blit(panel(self.app.assets, 800, 430), (CX - 400, 50))
+        blit_center(surface, text("Páramo de las Brumas", 34, GOLD), CX, 66)
+        surface.blit(self.image, (0, 0))
+        body = self.play.player.body
+        x, y = self.point_in_room(self.play.room.room_id, *body.center)
+        if sin(self.time * 6) > -0.3:
+            draw_glow(surface, self.glow, (x, y))
+        surface.blit(self.marker, (round(x) - 4, round(y) - 4))
+        progress = self.play.progress
+        blit_center(surface, text(f"Gold {progress.gold}     Deaths {progress.deaths}     "
+                                  f"Time {int(progress.time) // 60}:{int(progress.time) % 60:02d}",
+                                  22, TEXT_DIM), CX, 448)
+        self.draw_hints(surface)
+
+    def debug_lines(self):
+        """The paused game's lines."""
+        return ["screen: MapScene"] + self.play.debug_lines()

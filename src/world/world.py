@@ -8,6 +8,10 @@ target_room + target_door). validate() checks at start-up that every door
 points to an existing door that points back, so a typo in Tiled is caught
 immediately instead of mid-game.
 
+validate() also keeps a small summary of every room for the map screen
+(map_info): its size in pixels, its doors and its altars, so the map can be
+drawn without loading the rooms again.
+
 Door sides: a door touching the left/right edge is a side door; one on the
 top/bottom edge is a vertical door. The side decides where the player
 appears in the target room (see play_scene.arrive).
@@ -45,6 +49,7 @@ class World:
             data = json.load(file)
         self.start_room = data["start_room"]
         self.rooms = {room["id"]: room for room in data["rooms"]}
+        self.map_info = {}
 
     def load(self, room_id):
         """Load one room's data from its Tiled file."""
@@ -56,6 +61,14 @@ class World:
         """Check every door's target exists and links back. Returns problems."""
         problems = []
         loaded = {room_id: self.load(room_id) for room_id in self.rooms}
+        for room_id, room in loaded.items():
+            self.map_info[room_id] = {
+                "size": room.grid.pixel_size,
+                "title": room.props.get("title", room_id),
+                "doors": [(d.center, d.props.get("target_room"), d.props.get("target_door"),
+                           d.name) for d in room.objects_of("door")],
+                "altars": [(a.name, a.x, a.y) for a in room.objects_of("altar")],
+            }
         for room_id, room in loaded.items():
             for door in room.objects_of("door"):
                 target_room = door.props.get("target_room")

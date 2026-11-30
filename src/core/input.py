@@ -47,6 +47,13 @@ CONTROLLER_BUTTONS = {
     "dpad_right": pygame.CONTROLLER_BUTTON_DPAD_RIGHT,
 }
 
+# How controller buttons are named on screen (Xbox layout, as on the Ally X).
+BUTTON_LABELS = {
+    "a": "A", "b": "B", "x": "X", "y": "Y", "back": "View", "start": "Menu",
+    "leftshoulder": "LB", "rightshoulder": "RB", "dpad_up": "D-pad up",
+    "dpad_down": "D-pad down", "dpad_left": "D-pad left", "dpad_right": "D-pad right",
+}
+
 DEVICE_EVENTS = (pygame.JOYDEVICEADDED, pygame.JOYDEVICEREMOVED,
                  pygame.CONTROLLERDEVICEADDED, pygame.CONTROLLERDEVICEREMOVED)
 
@@ -210,6 +217,25 @@ class InputMapper:
         )
         self._pending.clear()
         return step
+
+    def action_names(self, action):
+        """(keyboard keys, controller buttons) bound to an action, as text.
+
+        "move" is the left/right pair; "up" also lists the stick.
+        """
+        if action == "move":
+            pairs = zip(self._key_names("left"), self._key_names("right"))
+            return "  or  ".join(f"{a} / {b}" for a, b in pairs), "Left stick / D-pad"
+        keys = " / ".join(self._key_names(action)) or "-"
+        names = {code: name for name, code in CONTROLLER_BUTTONS.items()}
+        buttons = [BUTTON_LABELS[names[b]] for b in self.pad_bindings.get(action, [])]
+        if action in ("up", "down"):
+            buttons = ["Left stick " + action] + buttons
+        return keys, " / ".join(buttons) or "-"
+
+    def _key_names(self, action):
+        """Readable names of the keys bound to an action."""
+        return [pygame.key.name(code).capitalize() for code in sorted(self.key_bindings.get(action, ()))]
 
     def describe(self):
         """Text lines for the debug overlay: devices and raw state."""
