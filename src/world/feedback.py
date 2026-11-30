@@ -38,6 +38,8 @@ CUES = {
     "jump": Cue("jump"),
     "double_jump": Cue("double_jump"),
     "land": Cue("land"),
+    "step": Cue("step"),
+    "step_alt": Cue("step_alt"),
     "attack": Cue("slash"),
     "pogo": Cue("pogo", 0.08, 0.03),
     "hurt": Cue("hurt", 0.45, 0.09),
@@ -50,7 +52,7 @@ CUES = {
     "boss_defeated": Cue("boss_defeated", 0.8, 0.25),
     "wall_hit": Cue("wall_hit", 0.12, 0.03),
     "wall_break": Cue("wall_break", 0.4, 0.05),
-    "seal_break": Cue("wall_break", 0.9, 0.12),      # the Fog Seal giving way: a big moment
+    "seal_break": Cue("seal_break", 0.9, 0.12),      # the Fog Seal giving way: a big moment
     "parry": Cue("parry", 0.06, 0.03),
     # Enemies and the boss
     "spit": Cue("spit"),

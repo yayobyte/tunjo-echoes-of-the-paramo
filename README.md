@@ -242,6 +242,11 @@ Other options:
 - **Sound effects** are made in code by a small synthesizer, so there are no files to ship. To replace one, put a file with its name in `assets/audio/sfx/` (e.g. `jump.wav`). The names are in [src/audio/sfx.py](src/audio/sfx.py).
   - Three are replaced by short musical **stingers** made from Artlist clips: `pickup`, `boss_defeated` and `finish` (`make_loop.py --stinger 4 --lufs -16`).
   - An effect longer than 1.5 s **ducks** the music to 35 % while it plays.
+  - **22 effects are Kenney CC0 recordings**, built from `art_src/sfx/sfx_map.json` (source files, cut, pitch, level in the mix) by:
+    ```bash
+    python3 tools/prep_sfx.py                 # all, or --only hit,slash
+    ```
+    To change a sound, edit its entry and run it again; to go back to the synthesized one, delete `assets/audio/sfx/<name>.ogg`.
 - List every added file and its license in [assets/CREDITS.md](assets/CREDITS.md).
 - Volumes are in **Options**. Without an audio device the game runs muted.
 

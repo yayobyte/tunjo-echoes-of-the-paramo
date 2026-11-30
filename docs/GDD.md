@@ -357,7 +357,13 @@ Andean-inspired instrumentation, mostly quiet and atmospheric: **quena** (flute)
 - The game is fully playable with the sound off: every audio cue has a visual cue too.
 
 ### 6.4 Sound ambience
-- **Sound effects are synthesized in code at start-up** (`src/audio/synth.py`), like the jsfxr tool. Each of the 27 sounds is a short recipe: waveform, pitch slide, vibrato, arpeggio and volume envelope. That means no audio files, and a small algorithm of its own. Any sound can be replaced by a recorded file of the same name.
+- **Sound effects** come from three sources, by name (`src/audio/sfx.py` lists all 30):
+  - **22 recordings** from Kenney's CC0 packs (impacts on stone for the stone creatures, a metal ring in Tunjo's hurt because he is gold, grass footsteps, coins, a blade, menu clicks). They're cut, layered, pitched and leveled by `tools/prep_sfx.py` from a mapping file (`art_src/sfx/sfx_map.json`), so the whole set rebuilds with one command;
+  - **3 musical stingers** from Artlist (an ability, the condor freed, the end);
+  - **5 synthesized sounds** for the magic: the double jump, healing, resting, the condor's cry and the fog doors.
+- **The synthesizer** (`src/audio/synth.py`, like the jsfxr tool) still holds a recipe for every sound (waveform, pitch slide, vibrato, arpeggio and volume envelope) and is the fallback whenever a file is missing.
+- **Footsteps** follow the run animation: its sheet holds two strides, with the feet widest apart at frames 2.5, 6, 10 and 14, so a step sounds at each contact (every 0.33 s), alternating two grass recordings.
+- **The Fog Seal** has its own sound: low stone and a gold bell. Like the stingers, it is longer than 1.5 s, so it ducks the music.
   - Three are: `pickup`, `boss_defeated` and `finish` are short musical **stingers** (4–5 s, cut from Artlist clips at a quiet moment and faded).
   - While an effect longer than 1.5 s plays, the music is **ducked** to 35 % and eased back afterwards, so the stinger and the track don't clash.
   - **Tunjo:** jump, double jump, land, slash, pogo, hurt, heal, death.

@@ -648,6 +648,64 @@ After the closer camera, the author found Tunjo "pixeled".
 
 ---
 
+## Art and audio upgrade, Phase D: sound effects
+
+**Sources:**
+- kenney.nl refuses scripted downloads (403), so the author downloaded *Impact Sounds*, *RPG Audio* and *Interface Sounds* into `art_src/sfx/`. All three are CC0 (checked in each `License.txt`).
+- Only the 27 source files the mapping uses were kept, plus the license files (320 KB); 262 unused files, previews and shortcuts were removed, at the author's request.
+
+**New tool: `tools/prep_sfx.py`.** It builds `assets/audio/sfx/<name>.ogg` from `art_src/sfx/sfx_map.json`. Per sound it:
+- cuts the source and trims leading silence (below −50 dBFS);
+- layers the files;
+- changes the pitch by sample rate;
+- adds a 15 ms end fade;
+- sets the peak to −3 dBFS plus the entry's `gain` (the mix);
+- encodes with `oggenc`.
+
+**The 22 recordings:**
+
+| Sound | Source |
+| --- | --- |
+| `step`, `step_alt` | grass footsteps, cut to 0.22 s |
+| `land` | soft impact |
+| `jump` | cloth |
+| `slash` | knife slice |
+| `pogo` | light plate, pitched up |
+| `hurt` | punch + light metal: Tunjo is gold |
+| `death` | heavy metal + soft heavy |
+| `hit`, `boss_hit`, `wall_hit` | the mining impact (pickaxe on stone), lower for the boss and the wall: the enemies are stone |
+| `enemy_die`, `wall_break` | mining + soft heavy, lower |
+| `seal_break` | soft heavy + heavy bell |
+| `slam` | soft heavy + mining, at 0.6 |
+| `parry` | light metal, pitched up |
+| `spit` | the "drop" bloop |
+| `volley` | cloth, pitched up |
+| `gold` | coins |
+| `ui_move`, `ui_confirm`, `ui_back` | click, confirmation, back |
+
+- **Kept synthesized:** the "magic" sounds `double_jump`, `heal`, `rest`, `condor_cry` and `door`.
+- **Unchanged:** `pickup`, `boss_defeated` and `finish` (the Artlist stingers).
+- **Result:** 25 files + 5 synthesized; sound start-up 109 ms (was 224 ms, all synthesized).
+
+**New in code:**
+- **Footsteps** (`step`, `step_alt`):
+  - they're cued from the run animation's clock;
+  - its 16-frame sheet holds two strides, with the feet widest apart at frames 2.5, 6, 10 and 14 (measured from the sprite), so `STEPS_PER_RUN_CYCLE` is 4 and the phase is 2.5/16;
+  - this gives a step every 0.33 s, measured headless;
+  - only on the ground and above 60 px/s.
+- **`seal_break`** is its own sound, an outcome sound longer than 1.5 s, so it ducks the music. It was `wall_break` before.
+- Both have synthesized fallbacks.
+
+**Verified headless:**
+- the game loads 25 files and synthesizes 5;
+- the ducking set is `pickup`, `boss_defeated`, `finish` and `seal_break`;
+- the footstep timing;
+- the condor, feather, rest and gate flows.
+
+**Not verified** (it needs ears): every choice above, and the mix (the `gain` values are first guesses matched to the synthesized levels). **Credits:** 0.
+
+---
+
 ## Not verified yet (needs a person, a real screen or the Ally)
 - The menus driven with the Ally's controller. They use the same actions confirmed on the Ally, but haven't been tried there.
 - The Fullscreen toggle in Options, on the Ally.
@@ -664,8 +722,8 @@ After the closer camera, the author found Tunjo "pixeled".
 
 ## Next
 - **The art and audio upgrade** (`docs/art-audio-upgrade-prompt.md`):
-  - done: A (audit), B (camera), C (music), and the guidance UI;
-  - next: D (sound effects), E (parallax and scenery), F (the enemies and the condor through Tripo), G (integration).
+  - done: A (audit), B (camera), C (music), the guidance UI, D (sound effects);
+  - next: E (parallax and scenery), F (the enemies and the condor through Tripo), G (integration).
   - Still open: the font choice (a pixel font for the UI was discussed).
 - **The author's part of the delivery:** the GDD's Word/PDF export, the video, the delivery date, the optional self-assessment.
 

@@ -56,7 +56,7 @@ Tools / AI assistance: written with Claude Code (Claude Opus 5.5, Anthropic).
 """
 
 import time as clock
-from math import sqrt
+from math import floor, sqrt
 
 import pygame
 
@@ -87,6 +87,11 @@ FINISH_TIME = 3.0                   # seconds of the gate banner before the resu
 ALTAR_OFFSET = 40                   # px beside the altar where Tunjo wakes
 RUN_DUST_EVERY = 0.16               # s between dust puffs while running fast
 RUN_DUST_SPEED = 150                # px/s: slower than this raises no dust
+STEP_SPEED = 60                     # px/s: slower than this makes no footsteps
+# Tunjo's run sheet (16 frames) holds two strides: its feet are widest apart
+# (a contact) at frames 2.5, 6, 10 and 14, measured from the sprite.
+STEPS_PER_RUN_CYCLE = 4
+STEP_PHASE = 2.5 / 16               # where the first contact falls in the cycle
 BOSS_PULL = 0.5                     # boss camera: how far it leans from Tunjo toward the boss
 BOSS_MARGIN = (110, 70)             # boss camera: Tunjo stays this far inside the view (x, y)
 
@@ -125,6 +130,7 @@ class PlayScene(Scene):
         self.shake = ScreenShake()
         self.hitstop = 0.0
         self.run_dust = 0.0
+        self.step_beat = -1             # last footstep beat of the run animation
         self.cues = []
         self.player_anims = assets.get(("anim", "tunjo"),
                                        lambda: load_animations("tunjo", make_tunjo), "global")
@@ -319,6 +325,17 @@ class PlayScene(Scene):
         if body.on_ground and abs(body.vx) > RUN_DUST_SPEED and self.run_dust <= 0:
             self.run_dust = RUN_DUST_EVERY
             self.particles.spawn("dust", feet[0] - player.facing * 6, feet[1])
+        # Footsteps on the run animation's foot contacts, so the sound follows
+        # the legs; left and right variants alternate.
+        name, t = player.animation()
+        if name == "run" and body.on_ground and abs(body.vx) > STEP_SPEED:
+            cycle = self.player_anims.duration("run")
+            beat = floor((t / cycle - STEP_PHASE) * STEPS_PER_RUN_CYCLE)
+            if beat != self.step_beat:
+                self.step_beat = beat
+                self.cues.append("step" if beat % 2 == 0 else "step_alt")
+        else:
+            self.step_beat = -1
 
     # -- scene interface -----------------------------------------------------
 
