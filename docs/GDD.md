@@ -467,8 +467,8 @@ At the end of each phase the game runs and can be shown. If time runs out, the l
 | Exact jump height, speeds, damage and HP values | Tune in Phase 1 and Phase 3 playtests; update this document |
 | Whether 2 water gourds make the slice too easy | Playtest room 4 and the Stone Condor; adjust charges or heal amount |
 | Score formula weights | Check after a few full runs that time, gold and deaths all matter |
-| Whether the Lagoon Toad (optional) is included | Decide in Phase 3 depending on time left |
-| Title/UI font | Choose in Phase 4 from Google Fonts (OFL) |
+| Whether the Lagoon Toad (optional) is included | **Decided (Phase 3):** included, in the Updraft Chasm and on the Ridge |
+| Title/UI font | Moved to Phase 5. Phase 4 uses pygame's default font on a full-resolution UI layer; a pixel font is an option |
 | Music source | Artlist AI generation (see 6.3). Before any commercial release, re-check Artlist's current license for AI output used in games |
 | Delivery date | Fill in with the course calendar |
 

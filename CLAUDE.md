@@ -1,0 +1,77 @@
+# CLAUDE.md: context for AI assistants in this repository
+
+**Tunjo: Echoes of the Páramo** is a 2D Metroidvania vertical slice in Python and pygame-ce. It's the Unit 6 final project of the Computer Graphics course (Computación Gráfica, Universidad Tecnológica de Pereira). The author develops on macOS and plays on an ASUS ROG Ally X running Bazzite, launched from Steam as a non-Steam game.
+
+Read these before working:
+- [docs/DEVLOG.md](docs/DEVLOG.md): every decision so far, the fixes made in each phase, and what hasn't been verified. **Keep it updated** at the end of each piece of work.
+- [docs/course/game-build-prompt.md](docs/course/game-build-prompt.md): the phased build spec (§7 lists the phases). Its paths say `unidad-6/game/`, which is the old location; the game is now at this repo's root.
+- [docs/course/requirement.txt](docs/course/requirement.txt): the course rubric. [docs/GDD.md](docs/GDD.md): the design document.
+
+## Working rules
+
+1. **Phase by phase.** The game is built in the phases of the build prompt §7. Phases 0–4 are done. After each phase, stop and report:
+   - what changed;
+   - a headless screenshot;
+   - what to try by hand;
+   - what couldn't be verified.
+
+   Don't start the next phase until the author says "next phase".
+2. **Everything in English:** code, comments, docstrings, UI text, docs. Spanish appears only in names that belong to the world or the university (páramo, frailejón, Universidad Tecnológica de Pereira), with correct accents.
+3. **No automated test code in the repo.** Verify by running the game headless from a scratch folder outside the repo:
+   - `SDL_VIDEODRIVER=dummy`, plus `TUNJO_DATA_DIR=<scratch folder>` so the author's saves are never touched;
+   - scripted inputs and screenshots;
+   - before delivering, run every changed file.
+4. **Honesty:** never invent playtest results, timings or bugs the author didn't experience. Say plainly what was verified headless and what needs a real screen, controller or the Ally.
+5. **AI disclosure:** every source file's header docstring ends with `Tools / AI assistance: written with Claude Code (<model>, Anthropic).`
+6. **Do only what is asked.** Propose extras; don't implement them unasked.
+7. **Git: the author commits and pushes.** Don't commit unless asked. The branch is `main`.
+8. **Privacy:** keep the author's email out of files and requests. The developer name shown in the game is the `DEVELOPER` constant in `src/ui/title_scene.py`, which the author chose.
+9. **The author's own files and edits are respected.** They wrote `src/ui/title_scene.py`, the Steam Grid DB art in `art_src/steamgriddb/` and the title images. If a change of theirs breaks a requirement, tell them instead of reverting it.
+
+## Technical rules (graded or required by the course)
+
+- **Stack:** Python 3.12+ and `pygame-ce==2.5.8` only (imported as `pygame`). No Pymunk, no pytmx; numpy only if justified. Run with `.venv/bin/python main.py --windowed`.
+- **Hand-written algorithms** in `src/raster/`: Bresenham, midpoint circle, cubic Bézier, scanline polygon fill, value noise.
+  - They must really be used in the game; each file says where.
+  - Game art and UI shapes avoid `pygame.draw` and use these instead. The author's `title_scene.py` uses `pygame.draw`; that's accepted.
+- **Hand-written physics:** AABB collision against the tile grid, resolved one axis at a time (`src/physics/`).
+- **Memory management is graded:**
+  - `AssetCache` scopes: "global" persists; "room" is unloaded on every room change;
+  - pools for particles and projectiles;
+  - `convert()` / `convert_alpha()` on every image;
+  - no Surfaces or fonts created per frame;
+  - the F3 overlay shows pool and cache usage.
+- **Rendering: two layers** (`src/core/game.py`).
+  - **World layer:** `scene.draw(canvas, alpha)` draws at 960×540. It's doubled to 1920×1080 with nearest-neighbour scaling, which keeps the pixel look.
+  - **UI layer:** `scene.draw_ui(ui, alpha)` draws text, HUD, menus and title art at full 1920×1080.
+  - UI code is laid out in **design units** (960×540 coordinates). `UiLayer` multiplies positions by `UI_SCALE` (2). Everything built for the UI (`widgets.text`, `panel`, `diamond`, HUD sprites) is rendered at 2×. Use `ui_size(image)` for an image's size in design units.
+  - Menu and title screens set `uses_world_layer = False`.
+- **Scenes** (`src/core/scene.py`):
+  - methods: `handle_event`, `frame_update` (UI rate), `fixed_update` (physics at 120 Hz), `draw`, `draw_ui`, `debug_lines`;
+  - switching screens: set `next_scene`; closing the game: set `quit_requested`;
+  - services (world, settings, saves, scores, assets, input) come through `App` (`src/core/app.py`).
+- **Input:** actions only, never raw keys. The bindings are in `data/bindings.json`. Every screen must work with the controller alone.
+- **Persistence** (`src/persistence/`):
+  - JSON in the per-user data folder, never in the repo: `~/Library/Application Support/Tunjo` on macOS, `~/.local/share/tunjo` on Linux;
+  - writes are atomic (temporary file, then `os.replace`);
+  - a bad file falls back to defaults with a notice, never a crash.
+- **Rooms:**
+  - Tiled JSON in `niveles/` is the source of truth, read by our own loader;
+  - room art is generated in code from the collision layer;
+  - `--room <id> [--door <name>]` starts a run straight in a room.
+- **Performance target:** a steady 60 FPS on the Ally X. Heavy work happens at load time, into cached Surfaces.
+
+## Running and deploying
+
+- **Mac:**
+  ```bash
+  .venv/bin/python main.py --windowed [--room fog_caves] [--debug]
+  ```
+  `--debug` opens the F3 overlay at start. With the overlay open, the dev keys are: F4 toggles the double jump, F5 respawns, F6 reloads the room, PageUp/PageDown switch rooms.
+- **Ally X:** Steam runs `tunjo.sh`. On each launch it:
+  1. creates `.venv` on a fresh clone;
+  2. runs `git pull --ff-only` while `update_screen.py` shows "Updating…";
+  3. runs `pip install -r requirements.txt` when that file changed;
+  4. starts the game.
+
+  So **adding a dependency means adding it to `requirements.txt`.** The launch log is at `~/.local/state/tunjo/launch.log`.

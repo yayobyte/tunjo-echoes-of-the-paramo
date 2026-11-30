@@ -6,7 +6,9 @@ You play Tunjo, a small golden votive figure awakened at the edge of a drained s
 
 The design lives in [docs/GDD.md](docs/GDD.md).
 
-> **Status:** Phase 4 of 8 (screens and persistence). The full game loop works: splash, title, main menu, pause, map, options, controls, credits, results, name entry and the top-10 table, with a save slot written at every altar. Art and audio arrive in Phase 5.
+> **Status:** Phase 4 of 8 (screens and persistence). The full game loop works: splash, title, main menu, pause, map, options, controls, credits, results, name entry and the top-10 table, with a save slot written at every altar. Text, HUD and menus are drawn at full 1920×1080. Art and audio arrive in Phase 5.
+>
+> Decisions, fixes and what is still unverified are recorded in [docs/DEVLOG.md](docs/DEVLOG.md).
 
 ---
 
@@ -44,7 +46,7 @@ On the ROG Ally X (or any Linux), `./tunjo.sh` does all of this by itself: it cr
 | `data/` | Default settings and controller bindings |
 | `tools/` | Blender sprite renderer and sheet packer |
 | `art_src/` | Source `.blend` files (not loaded by the game) |
-| `docs/` | GDD and video script |
+| `docs/` | GDD, development log (`DEVLOG.md`), video script, and the course's assignment documents (`course/`) |
 
 Settings, the save slot and high scores are **not** stored here. They go to the per-user data folder:
 
