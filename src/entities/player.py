@@ -362,7 +362,9 @@ class Player:
         while invulnerable, squashed or stretched), then the slash arc."""
         x, y = self.render_position(alpha)
         ox, oy = camera_offset
-        blink = self.flash <= 0 and self.invuln > 0 and int(self.invuln * 16) % 2 == 0
+        # Blink while invulnerable, but not once dead: the death animation shows whole.
+        blink = (not self.dead and self.flash <= 0 and self.invuln > 0
+                 and int(self.invuln * 16) % 2 == 0)
         if not blink:
             name, t = self.animation()
             anims.draw(surface, name, t, self.facing, (x + self.WIDTH / 2, y + self.HEIGHT),

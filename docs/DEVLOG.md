@@ -291,6 +291,25 @@ Reported by the author:
   - **Verified headless:** the door check passes. Arriving from the Altar's door and walking west: stopped at tile 84 before the condor (a slash gave the sound and the message), and walked into the shaft after it. Screenshots of both states. Also, from the nest's west door, single jumps up the left platforms reach the Fog Caves with the condor still dormant, so the caves and the Altar can be visited before the fight.
   - **Not verified:** the author's own play through the new passage.
 
+### Tunjo's Tripo AI sprite
+- **Made by the author in Tripo AI:**
+  - a model from a concept image, rigged Humanoid with the Mixamo skeleton;
+  - a first model hung its arms straight down with plain cylinder ends, and the auto-rig put the wrist bones in the hips; regenerated in a wide A-pose with block hands;
+  - animations from presets and Tripo's AI box (paste-ready prompts in `docs/tripo-prompts.md`; a first jump prompt with "bob… looping" came out as a dance, and was rewritten as one physical action, "not dancing");
+  - exported as one GLB with 13 animations. A first export had no animation at all (checked in the file's own data).
+- **Pipeline fixes found with the real model:**
+  - **`render_sprites.py`:** `--turn` did nothing on glTF imports, which use quaternion rotation (fixed). Stray scene objects such as the importer's bone-display "Icosphere" are hidden from the render. New `@start-end` frame ranges per game animation. New `--in-place` pins the hips over the origin, because the run preset travelled 168 px of a 256 px frame and made the camera zoom out.
+  - **`pack_sheets.py`:** `--height` now measures the standing (idle) height, so jumps and raised arms don't shrink the character. New `--brightness`/`--warmth`: the weathered texture rendered at about half brightness and read as muddy brown. `--brightness 1.75` measured closest to the game's `GOLD`. New `--speed name=factor`; a bug in it (it overwrote the sheet's name, giving `dead.png`) was fixed before use.
+- **Choices:**
+  - a three-quarter view (`--turn -35`): a flat figure in profile is a sliver, and positive turns show his back;
+  - frame ranges that cut each attack's wind-up, since the game shows the attack pose only 0.16 s;
+  - the jump split into a rise and a fall;
+  - the death sped up to land within the 1.2 s before the fade;
+  - the full recipe is in `docs/tripo-prompts.md`.
+- **Game change:** Tunjo no longer blinks while dead. The invulnerability blink hid the new death animation on alternate frames; the old placeholder blinked too.
+- **Verified headless** (a copy of the game, then the repo): the sheet loads (`sprites: sheets tunjo` in F3), 166 frames of 41×45 (273 KB). Idle, run, jump, fall, attack (aligned with the slash arc), hurt (the white flash) and the full death were captured during scripted play; `main.py` starts.
+- **Not verified:** how it looks and feels in motion on a real screen (frame timing against the run speed, the attack's readability), the down-attack pose, and on the Ally.
+
 ---
 
 ## Not verified yet (needs a person, a real screen or the Ally)

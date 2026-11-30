@@ -21,14 +21,24 @@ Steps:
 1. Crop: the union of every frame's opaque area (alpha > 0) is found and
    all frames are cropped to it, so empty borders aren't stored and every
    frame keeps the same size and the same anchor.
-2. Scale (--height): the frames are resized so the character is that many
-   pixels tall in the game (the world is 960x540; Tunjo's collision box is
-   40 px tall). Downscaling uses smoothscale (averaging), then alpha is cut
+2. Scale (--height): the frames are resized so the character, STANDING,
+   is that many pixels tall in the game (the world is 960x540; Tunjo's
+   collision box is 40 px tall). The standing height is measured on the idle
+   frames (or the first animation), so a jump's rise or raised arms don't
+   shrink the character. Downscaling uses smoothscale (averaging), then alpha is cut
    at 50 % so edges stay crisp over the pixel-art world.
-3. Pack: a grid, one row per animation, 1 px of padding between frames.
-4. Durations: 1 / fps per frame. Loop flags: everything loops except the
+3. Color (--brightness, --warmth): optional, after scaling. Every RGB value
+   is multiplied by --brightness (clipped at 255); --warmth then keeps red,
+   lowers blue by that fraction and green by a third of it, pushing the
+   color toward the game's gold. A dark texture renders as muddy brown at
+   game size; e.g. --brightness 1.7 --warmth 0.4 brings a gold figure back
+   to the palette. The transparent pixels are untouched.
+4. Pack: a grid, one row per animation, 1 px of padding between frames.
+5. Durations: 1 / fps per frame, divided by the animation's --speed
+   factor if it has one (e.g. --speed dead=1.5 plays a slow fall 1.5x
+   faster, to fit the game's 1.2 s before the death fade). Loop flags: everything loops except the
    names in --once (by default: attacks, hurt, dead, land).
-5. Hitbox: the opaque area of the idle frames, relative to the frame (the
+6. Hitbox: the opaque area of the idle frames, relative to the frame (the
    game uses its own collision boxes; this is reported for reference).
 
 Runs with the game's Python (pygame-ce, no window needed).
@@ -64,6 +74,12 @@ def parse_args():
     parser.add_argument("--once", default=ONCE, help="animations that play once (comma-separated)")
     parser.add_argument("--facing", choices=("right", "left"), default="right",
                         help="which way the frames face (left: the game mirrors them)")
+    parser.add_argument("--speed", default="",
+                        help="per-animation playback speed, e.g. 'dead=1.5,heal=0.8'")
+    parser.add_argument("--brightness", type=float, default=1.0,
+                        help="multiply every color by this (e.g. 1.7 for a dark render)")
+    parser.add_argument("--warmth", type=float, default=0.0,
+                        help="0..1: lower blue (and some green) toward gold")
     return parser.parse_args()
 
 
@@ -108,6 +124,23 @@ def crisp_alpha(surface):
     return surface
 
 
+def adjust_color(surface, brightness, warmth):
+    """Brighten and warm the opaque pixels in place (see step 3)."""
+    if brightness == 1.0 and warmth == 0.0:
+        return surface
+    green = brightness * (1 - warmth / 3)
+    blue = brightness * (1 - warmth)
+    w, h = surface.get_size()
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = surface.get_at((x, y))
+            if a:
+                surface.set_at((x, y), (min(255, round(r * brightness)),
+                                        min(255, round(g * green)),
+                                        min(255, round(b * blue)), a))
+    return surface
+
+
 def main():
     """Crop, scale, pack and describe the frames."""
     args = parse_args()
@@ -122,7 +155,8 @@ def main():
     ax, ay = meta.get("anchor", (crop.centerx, crop.bottom))
     ax, ay = ax - crop.x, ay - crop.y                    # into cropped coordinates
 
-    scale = args.height / crop.height if args.height else 1.0
+    standing = union_rect(frames.get("idle") or next(iter(frames.values())))
+    scale = args.height / standing.height if args.height else 1.0
     cell_w, cell_h = max(1, round(crop.width * scale)), max(1, round(crop.height * scale))
     ax, ay = ax * scale, ay * scale
 
@@ -131,6 +165,13 @@ def main():
                            pygame.SRCALPHA)
     fps = args.fps or float(meta.get("fps", 12))
     once = {n.strip() for n in args.once.split(",") if n.strip()}
+    speeds = {}
+    for item in (i.strip() for i in args.speed.split(",") if i.strip()):
+        anim, _, factor = item.partition("=")
+        try:
+            speeds[anim.strip()] = float(factor)
+        except ValueError:
+            fail(f"--speed '{item}' should look like name=1.5")
     animations = {}
     for row, (anim_name, surfaces) in enumerate(frames.items()):
         entries = []
@@ -138,10 +179,11 @@ def main():
             cell = surface.subsurface(crop).copy()
             if scale != 1.0:
                 cell = crisp_alpha(pygame.transform.smoothscale(cell, (cell_w, cell_h)))
+            cell = adjust_color(cell, args.brightness, args.warmth)
             x, y = col * (cell_w + PADDING), row * (cell_h + PADDING)
             sheet.blit(cell, (x, y))
             entries.append({"x": x, "y": y, "w": cell_w, "h": cell_h,
-                            "duration": round(1 / fps, 4)})
+                            "duration": round(1 / (fps * speeds.get(anim_name, 1.0)), 4)})
         animations[anim_name] = {"loop": anim_name not in once, "frames": entries}
 
     idle = frames.get("idle") or next(iter(frames.values()))

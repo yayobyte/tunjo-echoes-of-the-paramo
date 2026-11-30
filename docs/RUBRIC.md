@@ -53,7 +53,7 @@ Paths are relative to the repository root. "F3" means the debug overlay (also op
 ## 5. Known gaps at delivery (stated openly)
 
 - **Music:** the system is complete, but the six Artlist tracks aren't generated yet, so the game is silent where music would play.
-- **Character art:** all characters use the animated code-drawn placeholders; the Tripo models aren't made yet. The pipeline was tested with a test figure.
+- **Character art:** Tunjo uses his Tripo AI sprite sheet (10 animations). The enemies and the Stone Condor still use the animated code-drawn placeholders.
 - **Still to do by the author:** export the GDD to Word/PDF, record the video, fill in the delivery date.
 
 ---

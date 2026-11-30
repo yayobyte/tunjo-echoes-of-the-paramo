@@ -14,11 +14,21 @@ beginner.
 
 What it does, in order:
 1. Finds the armature (the character's skeleton) and its meshes: those
-   with an Armature modifier pointing at it, or parented to it.
+   with an Armature modifier pointing at it, or parented to it. Any other
+   visible object is hidden from the render.
 2. Picks the actions to render. --actions takes game names; each one is
    matched to a Blender action by name, ignoring case and prefixes such as
    "Armature|" (so "run" finds "Armature|Run_Loop"). Give an exact action
    with game_name=Action Name, e.g. --actions "idle=Idle_02,run=Run".
+   A frame range after "@" takes only part of an action, so one motion can
+   give two game animations, e.g. a full jump:
+       --actions "jump=Jump@15-23,fall=Jump@23-30"
+   (the frames are Blender's, as --list shows the action's range).
+   --in-place run,hurt (or "all") removes the sideways travel of those
+   animations: on every frame the character is slid so its hips stay over
+   its origin, where the feet anchor is (up and down movement is kept). Many
+   Tripo and Mixamo presets run or stagger forward, which would make the
+   shared camera zoom out and the character tiny.
 3. Frames the character ONCE for all actions: it plays every action,
    measures the deformed meshes' bounds on each sampled frame, and fits an
    orthographic side camera around the union of those bounds. The same
@@ -76,7 +86,8 @@ def parse_args():
     parser = argparse.ArgumentParser(prog="render_sprites.py")
     parser.add_argument("--out", help="output folder for the frames and meta.json")
     parser.add_argument("--actions", default="",
-                        help="comma-separated game names, or name=Blender action (default: all)")
+                        help="comma-separated game names, or name=Blender action, optionally "
+                             "with @start-end frames (default: all)")
     parser.add_argument("--size", type=int, default=256, help="frame size in pixels (square)")
     parser.add_argument("--fps", type=float, default=12, help="frames per second to sample")
     parser.add_argument("--bands", type=int, default=3, help="toon shading bands (2-4)")
@@ -85,6 +96,9 @@ def parse_args():
     parser.add_argument("--margin", type=float, default=0.06, help="empty border around the character")
     parser.add_argument("--turn", type=float, default=0.0,
                         help="degrees to turn the character before rendering (wrong facing)")
+    parser.add_argument("--in-place", default="",
+                        help="game names (comma-separated, or 'all') whose sideways travel "
+                             "is removed")
     parser.add_argument("--no-toon", action="store_true", help="keep the original materials")
     parser.add_argument("--list", action="store_true", help="list the armature and actions, then stop")
     args = parser.parse_args(argv)
@@ -115,23 +129,45 @@ def find_character():
     return armature, meshes
 
 
+def hide_extras(meshes):
+    """Keep only the character in the render. Anything else that would show
+    (e.g. the "Icosphere" that Blender's glTF importer adds as a bone display
+    shape, or a ground plane from the export) is hidden from rendering."""
+    for obj in bpy.context.scene.objects:
+        if obj.type in ("MESH", "CURVE", "SURFACE", "META", "FONT") and obj not in meshes:
+            obj.hide_render = True
+            say(f"not rendering '{obj.name}' (not part of the character)")
+
+
 def normalize(name):
     """'Armature|Run_Loop' -> 'run_loop' (for matching)."""
     return name.split("|")[-1].strip().lower()
 
 
+def split_range(wanted):
+    """'Jump@15-23' -> ('Jump', (15, 23)); 'Jump' -> ('Jump', None)."""
+    name, at, frames = wanted.rpartition("@")
+    start, dash, end = frames.partition("-")
+    if at and dash and start.strip().isdigit() and end.strip().isdigit():
+        first, last = int(start), int(end)
+        if last < first:
+            fail(f"frame range @{frames} ends before it starts")
+        return name.strip(), (first, last)
+    return wanted, None
+
+
 def pick_actions(spec):
-    """[(game name, bpy action)] for the --actions option."""
+    """[(game name, bpy action, frame range or None)] for the --actions option."""
     actions = list(bpy.data.actions)
     if not actions:
         fail("the file has no actions (animations). In Tripo, add animation presets before "
              "exporting, or check the importer's 'Animation' option.")
     if not spec:
-        return [(normalize(a.name).replace(" ", "_"), a) for a in actions]
+        return [(normalize(a.name).replace(" ", "_"), a, None) for a in actions]
     chosen = []
     for item in (s.strip() for s in spec.split(",") if s.strip()):
         game_name, _, wanted = item.partition("=")
-        wanted = wanted.strip() or game_name
+        wanted, frame_range = split_range(wanted.strip() or game_name)
         exact = [a for a in actions if a.name == wanted]
         loose = [a for a in actions if normalize(a.name) == wanted.lower()] or \
                 [a for a in actions if wanted.lower() in normalize(a.name)]
@@ -142,7 +178,7 @@ def pick_actions(spec):
                  f"Use --actions \"{game_name.strip()}=<one of those names>\".")
         if len(found) > 1 and not exact:
             say(f"'{wanted}' matches several actions; using '{found[0].name}'")
-        chosen.append((game_name.strip(), found[0]))
+        chosen.append((game_name.strip(), found[0], frame_range))
     return chosen
 
 
@@ -159,12 +195,13 @@ def use_action(armature, action):
             data.action_slot = objects[0]
 
 
-def sample_frames(action, fps):
-    """The scene frames to render for an action, at the requested fps."""
+def sample_frames(action, fps, frame_range=None):
+    """The scene frames to render for an action (or part of it), at the
+    requested fps."""
     scene = bpy.context.scene
     scene_fps = scene.render.fps / scene.render.fps_base
     step = max(1.0, scene_fps / fps)
-    start, end = (int(round(v)) for v in action.frame_range)
+    start, end = frame_range or (int(round(v)) for v in action.frame_range)
     frames, f = [], float(start)
     while f <= end + 1e-6:
         frames.append(int(round(f)))
@@ -172,15 +209,58 @@ def sample_frames(action, fps):
     return frames or [start]
 
 
-def measure(armature, meshes, actions, fps):
+def root_bone(armature):
+    """The hips (or the first parentless bone): the bone that carries travel."""
+    for bone in armature.data.bones:
+        if "hips" in bone.name.lower():
+            return bone.name
+    return next(b.name for b in armature.data.bones if b.parent is None)
+
+
+class Pin:
+    """Keeps the root bone horizontally over the armature's origin (where
+    the feet anchor is measured from), by sliding the whole armature on
+    every frame. Up and down movement is untouched (see --in-place)."""
+
+    def __init__(self, armature, active):
+        self.armature, self.active = armature, active
+        self.base = armature.location.copy()
+        self.bone = root_bone(armature)
+
+    def root(self):
+        """The root bone's head in world space."""
+        return self.armature.matrix_world @ self.armature.pose.bones[self.bone].head
+
+    def show(self, frame, first=False):
+        """Go to frame; if active, cancel the root's sideways offset.
+        (first is accepted for symmetry with the callers; the target is the
+        origin, the same for every frame.)"""
+        self.armature.location = self.base
+        bpy.context.scene.frame_set(frame)
+        if not self.active:
+            return
+        bpy.context.view_layer.update()
+        here = self.root()
+        origin = self.armature.matrix_world.translation
+        self.armature.location = self.base - Vector((here.x - origin.x, here.y - origin.y, 0.0))
+        bpy.context.view_layer.update()
+
+
+def wants_pin(spec, game_name):
+    """True if --in-place lists this game animation (or says 'all')."""
+    names = {n.strip() for n in spec.split(",") if n.strip()}
+    return "all" in names or game_name in names
+
+
+def measure(armature, meshes, actions, fps, in_place=""):
     """World-space bounds (min, max Vectors) over every sampled frame."""
-    scene = bpy.context.scene
     low = Vector((1e9, 1e9, 1e9))
     high = Vector((-1e9, -1e9, -1e9))
-    for _, action in actions:
+    for game_name, action, frame_range in actions:
         use_action(armature, action)
-        for frame in sample_frames(action, fps):
-            scene.frame_set(frame)
+        pin = Pin(armature, wants_pin(in_place, game_name))
+        for i, frame in enumerate(sample_frames(action, fps, frame_range)):
+            pin.show(frame, first=i == 0)
             depsgraph = bpy.context.evaluated_depsgraph_get()
             for mesh in meshes:
                 evaluated = mesh.evaluated_get(depsgraph)
@@ -188,6 +268,7 @@ def measure(armature, meshes, actions, fps):
                     p = evaluated.matrix_world @ Vector(corner)
                     low = Vector(map(min, low, p))
                     high = Vector(map(max, high, p))
+        armature.location = pin.base
     if high.z <= low.z:
         fail("the character has no size (empty meshes?)")
     return low, high
@@ -338,12 +419,17 @@ def main():
             say(f"  action '{action.name}'  frames {start:.0f}-{end:.0f}")
         return
     actions = pick_actions(args.actions)
+    hide_extras(meshes)
     if args.turn:
+        # glTF imports use quaternion rotation, which ignores rotation_euler:
+        # switch to Euler first (Blender converts the current rotation).
+        armature.rotation_mode = "XYZ"
         armature.rotation_euler.z += radians(args.turn)
     say(f"armature '{armature.name}', {len(meshes)} mesh(es), actions: "
-        + ", ".join(f"{g} <- '{a.name}'" for g, a in actions))
+        + ", ".join(f"{g} <- '{a.name}'" + (f" @{r[0]}-{r[1]}" if r else "")
+                    for g, a, r in actions))
 
-    low, high = measure(armature, meshes, actions, args.fps)
+    low, high = measure(armature, meshes, actions, args.fps, args.in_place)
     say(f"character bounds: {high.y - low.y:.2f} wide, {high.z - low.z:.2f} tall")
     if not args.no_toon:
         done = set()
@@ -363,18 +449,21 @@ def main():
     meta = {"format": "tunjo-render/1", "size": [args.size, args.size], "fps": args.fps,
             "anchor": list(anchor), "actions": {}}
     scene = bpy.context.scene
-    for game_name, action in actions:
+    for game_name, action, frame_range in actions:
         use_action(armature, action)
         folder = out / game_name
         folder.mkdir(exist_ok=True)
         for old in folder.glob("*.png"):
             old.unlink()                       # a re-render replaces the old frames
-        frames = sample_frames(action, args.fps)
+        frames = sample_frames(action, args.fps, frame_range)
+        pin = Pin(armature, wants_pin(args.in_place, game_name))
         for i, frame in enumerate(frames, 1):
-            scene.frame_set(frame)
+            pin.show(frame, first=i == 1)
             scene.render.filepath = str(folder / f"{game_name}_{i:04d}.png")
             bpy.ops.render.render(write_still=True)
-        meta["actions"][game_name] = {"frames": len(frames), "source": action.name}
+        armature.location = pin.base
+        meta["actions"][game_name] = {"frames": len(frames), "source": action.name,
+                                      "range": list(frame_range) if frame_range else None}
         say(f"{game_name}: {len(frames)} frames")
     (out / "meta.json").write_text(json.dumps(meta, indent=2))
     say(f"done: {out}  (anchor at {anchor[0]}, {anchor[1]} px)")

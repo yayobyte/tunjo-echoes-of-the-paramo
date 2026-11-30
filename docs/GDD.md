@@ -102,7 +102,7 @@ The course budgets **24 hours**. A vertical slice with a 3D-to-sprite pipeline r
 | 2 | World: Tiled loader, doors, procedural terrain and backgrounds | 9 | Done |
 | 3 | Combat, enemies, altars, mini-boss, double jump | 10 | Done |
 | 4 | Menus, map, scores, save slot | 6 | Done |
-| 5 | Art pipeline, animations, game feel, audio | 10 | Done (code); music tracks and Tripo sprites pending |
+| 5 | Art pipeline, animations, game feel, audio | 10 | Done (code); Tunjo's Tripo sprite done; the enemies' sprites and the music pending |
 | 6 | Performance and builds (ROG Ally X, macOS, Windows) | 4 | Done |
 | 7 | Delivery: final GDD, video script, rubric checklist | 3 | Done |
 | | **Total** | **≈ 51** | |
@@ -304,7 +304,7 @@ The intended feel is a **painted canvas that breathes**: layered depth, constant
   2. rendered in **Blender** by `tools/render_sprites.py`: an orthographic side camera framed once for all animations, a **toon look** (2–3 flat shading bands and an inverted-hull outline), a transparent background;
   3. packed by `tools/pack_sheets.py` into one sheet and its JSON.
 
-  Until a character's sheet exists, the game uses an **animated placeholder drawn in code** with the same animation names (Tunjo: idle, run, jump, fall, three attacks, heal, hurt, dead). Swapping in the real art needs no code change; this was checked with a test character rendered in Blender. *Current state:* all characters use the placeholders; the Tripo models are pending.
+  Until a character's sheet exists, the game uses an **animated placeholder drawn in code** with the same animation names (Tunjo: idle, run, jump, fall, three attacks, heal, hurt, dead). Swapping in the real art needs no code change; this was checked with a test character rendered in Blender. *Current state:* **Tunjo** uses his Tripo AI sheet: a three-quarter view, so the flat figure shows its face and chest spiral; 10 animations. The enemies and the condor still use the placeholders.
 
 | Algorithm (hand-written, `src/raster/`) | Where it appears in the game |
 | --- | --- |
@@ -513,7 +513,7 @@ How each rubric criterion and deliverable of the assignment is met. The detailed
 | Whether the Lagoon Toad is included | **Decided (Phase 3):** included, in the Updraft Chasm and on the Ridge |
 | Title/UI font | **Decided for now:** pygame's built-in font, rendered at full resolution. A pixel font remains an option |
 | Music | **Decided:** Artlist AI generation (see 6.3). The six tracks are still to be generated. Before any commercial release, re-check Artlist's current license for AI output used in games |
-| Character art | **Decided:** Tripo AI → Blender → sheets (the tools are ready); until then, the code-drawn placeholders |
+| Character art | **Decided:** Tripo AI → Blender → sheets. Tunjo is done; the enemies and the condor still use the code-drawn placeholders |
 | Delivery date | Fill in with the course calendar |
 
 ---
