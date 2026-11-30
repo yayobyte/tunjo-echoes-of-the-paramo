@@ -251,6 +251,26 @@ Reported by the author: the title showed SPACE instead of the A button, and the 
   - On tags, it attaches the zip to the GitHub Release; `docs/WINDOWS_INSTALL.md` now leads with that download.
   - **Not verified:** the workflow hasn't run yet. It runs on the first tag push or manual run. Checked here only that the YAML parses and that the README text comes out without indentation. A PowerShell string mistake (`"$zip:"` read as a drive-qualified variable) was caught by reading before any run.
 
+### Phase 7: delivery
+- **GDD version 1.0** (`docs/GDD.md`), updated from the Phase 0 draft to the finished game. Every number was checked against the code and the Tiled rooms:
+  - room 2 is 2.5 screens wide, not 3;
+  - enemy counts per room;
+  - 115 gold in piles + 43 from one pass of enemies;
+  - the HUD has no run timer (the draft's mockup had one);
+  - hit-stop is 45–250 ms by event, not about 50;
+  - the condor's real attacks and phase changes;
+  - the results → name entry (only for a top-10 score) → high scores flow.
+
+  Also new: the algorithm table now lists where each algorithm really appears, a platforms table (macOS, Ally, Windows), phase statuses, the current-state notes (placeholders, music pending), the open decisions, and a requirement mapping. The *(initial)* markers are gone: the values are the code's, still open to playtest tuning (9.2).
+- **`docs/RUBRIC.md`:** each rubric row, weighted criterion, deliverable and learning outcome (RAA1–6) with its evidence and how to see it; a blank self-assessment column for the author; the known gaps at delivery.
+- **`docs/video_script.md`:** about 4:30 in 7 timed sections (show / say), the dev shortcuts for each shot, and a table of which section shows each rubric item.
+- **Checks while writing:**
+  - the documentation claim was tested with an AST scan. Every module and class had a docstring, but 6 top-level functions in `steam_art.py` didn't (now added, plus 3 nested helpers);
+  - the claim "no `pygame.draw`" is precise now: only the author's title screen uses it;
+  - two statements were corrected before delivery: the footer said "reviewed by the author" (it's to be reviewed), and the values were described as playtest-tuned (they aren't);
+  - the video script wrongly showed Continue after finishing a run (the save is deleted at the gate).
+- **Still to do by the author:** export the GDD to Word/PDF (the Mermaid flowchart in 7.2 needs a renderer; the table below it carries the same flow), record the video, fill in the delivery date, and optionally the self-assessment.
+
 ---
 
 ## Not verified yet (needs a person, a real screen or the Ally)
@@ -271,7 +291,7 @@ Reported by the author: the title showed SPACE instead of the A button, and the 
 
 ## Next
 - **Assets from the author** (the code is ready for them): the Artlist music tracks (`menu`, `exploration`, `caves`, `altar`, `boss`, `temple`) and the Tripo characters through the pipeline. Still open: the font choice (a pixel font for the UI was discussed).
-- **Phase 7:** delivery (final GDD, video script, rubric mapping).
+- **The author's part of the delivery:** the GDD's Word/PDF export, the video, the delivery date, the optional self-assessment.
 
 ---
 

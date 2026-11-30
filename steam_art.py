@@ -55,6 +55,7 @@ RECORD = STATE_DIR / "steam_art.json"
 
 
 def say(message):
+    """One line in the launch log."""
     print(f"[tunjo steam-art] {message}", flush=True)
 
 
@@ -87,6 +88,7 @@ def read_binary_vdf(data):
     pos = 0
 
     def cstring():
+        """Read a NUL-terminated UTF-8 string."""
         nonlocal pos
         end = data.index(b"\0", pos)
         text = data[pos:end].decode("utf-8", "replace")
@@ -94,6 +96,7 @@ def read_binary_vdf(data):
         return text
 
     def read_map():
+        """Read items until the map's 0x08 end byte."""
         nonlocal pos
         result = {}
         while True:
@@ -145,6 +148,7 @@ def shortcuts(vdf_path):
 
 
 def our_launchers():
+    """Resolved paths a shortcut of this game may point at."""
     paths = {(GAME_DIR / "tunjo.sh").resolve()}
     if os.environ.get("TUNJO_LAUNCHER"):
         paths.add(Path(os.environ["TUNJO_LAUNCHER"]).resolve())
@@ -160,10 +164,12 @@ def env_appid():
 
 
 def sha256(path):
+    """Hex SHA-256 of a file's bytes."""
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def load_record():
+    """{grid file: hash this script wrote}, or {} if missing or damaged."""
     try:
         record = json.loads(RECORD.read_text())
         return record if isinstance(record, dict) else {}
@@ -172,6 +178,7 @@ def load_record():
 
 
 def save_record(record):
+    """Write the record atomically (temporary file, then a rename)."""
     STATE_DIR.mkdir(parents=True, exist_ok=True)
     tmp = RECORD.with_name(RECORD.name + ".tmp")
     tmp.write_text(json.dumps(record, indent=2))
@@ -202,6 +209,7 @@ def install_art(grid, appid, sources, record):
 
 
 def main():
+    """Copy the art for every Steam user whose shortcuts point at this game."""
     roots = steam_roots()
     if not roots:
         return  # no Steam on this machine (e.g. the development Mac)

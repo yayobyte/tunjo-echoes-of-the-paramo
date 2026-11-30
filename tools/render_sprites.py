@@ -104,6 +104,7 @@ def find_character():
              "animations (FBX or GLB), import it into Blender, and save the .blend.")
 
     def meshes_of(arm):
+        """Meshes deformed by, or parented to, this armature."""
         return [o for o in scene.objects if o.type == "MESH" and (
             o.parent == arm or any(m.type == "ARMATURE" and m.object == arm for m in o.modifiers))]
     armature = max(armatures, key=lambda a: len(meshes_of(a)))

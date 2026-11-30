@@ -6,7 +6,7 @@ You play Tunjo, a small golden votive figure awakened at the edge of a drained s
 
 The design lives in [docs/GDD.md](docs/GDD.md).
 
-> **Status:** Phase 6 of 8 (Ally X build). The full game loop works, from the splash screen to the top-10 table, and runs from source or as a packaged build made with PyInstaller (Linux and macOS). Characters are drawn from sprite sheets when they exist, else from animated placeholders drawn in code. Hits have weight (hit-stop, screen shake, squash and stretch, dust), every action has a sound, and each area has its music slot with crossfades. The music tracks and the Tripo characters are still to be made. Next: delivery (Phase 7).
+> **Status:** all 8 phases done (Phase 7: delivery documents). The full game loop works, from the splash screen to the top-10 table, and runs from source or as a packaged build made with PyInstaller (Linux and macOS). Characters are drawn from sprite sheets when they exist, else from animated placeholders drawn in code. Hits have weight (hit-stop, screen shake, squash and stretch, dust), every action has a sound, and each area has its music slot with crossfades. The music tracks and the Tripo characters are still to be made. For grading: the [GDD](docs/GDD.md), the [rubric checklist](docs/RUBRIC.md) and the [video script](docs/video_script.md).
 >
 > Decisions, fixes and what is still unverified are recorded in [docs/DEVLOG.md](docs/DEVLOG.md).
 
@@ -53,7 +53,7 @@ On the ROG Ally X (or any Linux), `./tunjo.sh` does all of this by itself: it cr
 | `data/` | Default settings and controller bindings |
 | `tools/` | Blender sprite renderer (`render_sprites.py`), sheet packer (`pack_sheets.py`) and the PyInstaller build (`build.sh`) |
 | `art_src/` | Source `.blend` files and the Steam library art (`steamgriddb/`); not loaded by the game |
-| `docs/` | GDD, development log (`DEVLOG.md`), Steam, Windows and build guides (`STEAM_INSTALL.md`, `WINDOWS_INSTALL.md`, `BUILD.md`), video script, and the course's assignment documents (`course/`) |
+| `docs/` | GDD, rubric checklist (`RUBRIC.md`), development log (`DEVLOG.md`), Steam, Windows and build guides (`STEAM_INSTALL.md`, `WINDOWS_INSTALL.md`, `BUILD.md`), video script, and the course's assignment documents (`course/`) |
 
 Settings, the save slot and high scores are **not** stored here. They go to the per-user data folder:
 

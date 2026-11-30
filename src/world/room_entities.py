@@ -59,6 +59,7 @@ def load_sprites(assets):
     get = assets.get
 
     def creature(name, placeholder):
+        """The creature's AnimationSet, cached for the whole run."""
         return get(("anim", name), lambda: load_animations(name, placeholder), "global")
     return {
         "moss_beetle": creature("moss_beetle", make_beetle),

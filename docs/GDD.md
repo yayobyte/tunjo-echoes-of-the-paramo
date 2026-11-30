@@ -1,10 +1,11 @@
 # Tunjo: Echoes of the Páramo
-### Game Design Document — version 0.1 (Phase 0 draft)
+### Game Design Document, version 1.0 (final, Phase 7)
 
-Computer Graphics (UTP) · Unidad 6 final project · solo project
-Engine: Python + pygame-ce · Genre: 2D Metroidvania (vertical slice)
+Computer Graphics (Computación Gráfica), Universidad Tecnológica de Pereira · Unit 6 final project · solo project
+Engine: Python + pygame-ce 2.5.8 · Genre: 2D Metroidvania (vertical slice)
+Repository: https://github.com/yayobyte/tunjo-echoes-of-the-paramo
 
-> This is a living document. Numbers marked *(initial)* are starting values to be tuned during playtesting. When a value changes, the related rules and examples are updated too, not just the number. Undecided points are listed in [Open decisions](#open-decisions), each with how it will be resolved.
+> This version describes the game **as built**. Every number is the value currently in the code. A value still open to tuning by playtesting is listed in [Open decisions](#92-open-decisions). Chapter 9 maps each item of the course rubric to where the game meets it. The full checklist is in `docs/RUBRIC.md`.
 
 ---
 
@@ -24,31 +25,36 @@ Engine: Python + pygame-ce · Genre: 2D Metroidvania (vertical slice)
 ## 1. Introduction
 
 ### 1.1 Short description of the concept
-*Tunjo: Echoes of the Páramo* is a side-view 2D action platformer in the Metroidvania tradition. The player explores a set of interconnected rooms in the high Andean páramo and fights creatures twisted by a grey mist. An ability earned from a mini-boss opens a path that was out of reach at the start.
+*Tunjo: Echoes of the Páramo* is a side-view 2D action platformer in the Metroidvania tradition. The player explores eight interconnected rooms in the high Andean páramo and fights creatures twisted by a grey mist. An ability earned from a mini-boss opens a path that was out of reach at the start.
 
 The core experience is **precise, responsive movement in a world that feels alive**:
 - parallax mountains, drifting fog and spores;
 - swaying frailejones (the tall, furry-leaved plants of the páramo);
 - light glowing from the lagoon.
 
-Everything is drawn by algorithms written by hand for the course.
+All the scenery is drawn by graphics algorithms written by hand for the course; no image files are used for it.
 
-The project is a **vertical slice**: one zone of about 8 rooms, completed in 15–25 minutes. It is built so it can grow later.
+The project is a **vertical slice**: one zone of 8 rooms, completed in about 15–25 minutes. It is built so it can grow later.
 
 ### 1.2 Short description of the story and characters
 A small golden votive figure, a **tunjo**, wakes at the edge of a sacred lagoon that has been drained. The **Hollow Fog**, a grey mist that drains color and life from everything it touches, is creeping down from the mountains. Guided by the faint glow of the lagoon, Tunjo climbs the páramo toward a sunken temple where the fog seems to begin.
 
-On the way, Tunjo frees the **Stone Condor**, the ancient guardian of the heights, who has been petrified and corrupted by the fog. In gratitude the condor gives Tunjo one of its feathers, which lets Tunjo jump a second time in mid-air.
+On the way, Tunjo frees the **Stone Condor**, the ancient guardian of the heights, who has been petrified and corrupted by the fog. In gratitude the condor leaves one of its feathers, which lets Tunjo jump a second time in mid-air.
 
 ### 1.3 Purpose, target audience and platforms
 - **Purpose:**
   - **Course:** apply the course's content in one integrated project: vector math and transformations, hand-written rasterization algorithms, real-time animation and physics, interactive interfaces, and persistence.
   - **Player:** a short, atmospheric challenge with a sense of discovery.
 - **Target audience:** teenagers and adults (13+) who enjoy atmospheric 2D platformers and exploration. Combat is light; there is no gore.
-- **Platforms:**
-  - **macOS**, where it is developed (keyboard or controller);
-  - **Linux / Bazzite** (a SteamOS-like system) on an **ASUS ROG Ally X** handheld, launched from Steam as a non-Steam game with full controller support. This is a target, not a requirement.
-  - Display: internal resolution 960×540, scaled ×2 to 1920×1080.
+- **Platforms** (keyboard and controller on all of them):
+
+  | Platform | How it runs |
+  | --- | --- |
+  | **macOS** (development) | From source (`main.py`), or a packaged app built with `tools/build.sh` |
+  | **Linux / Bazzite** on the **ASUS ROG Ally X** handheld | From Steam as a non-Steam game: `tunjo.sh` updates and starts it, or a packaged build. Controller through Steam Input |
+  | **Windows** | A ready-to-run download (`Tunjo.exe`, built by GitHub Actions), or a one-command install from source |
+
+- **Display:** the world is drawn at 960×540 and scaled ×2 to 1920×1080 (the Ally X's screen), keeping the pixel look. Text, HUD and menus are drawn directly at 1920×1080 so they stay sharp.
 
 ---
 
@@ -80,36 +86,38 @@ Solo project. One person covers every role:
 | Role | Tasks |
 | --- | --- |
 | Game design | GDD, rules, room layout, balancing |
-| Programming | Engine, physics, algorithms, entities, UI, persistence (with AI assistance, declared) |
-| Art | Tripo AI 3D models, Blender sprite rendering, color palette, procedural scenery |
-| Level design | Rooms in the Tiled editor |
-| Audio | Selecting/editing sound effects and music |
-| QA and delivery | Playtesting, build for the ROG Ally X, video, documentation |
+| Programming | Engine, physics, algorithms, entities, UI, persistence, audio (with AI assistance from Claude Code, declared in every file) |
+| Art | Color palette and procedural scenery; title and Steam art (Artlist AI); the Tripo AI → Blender character pipeline |
+| Level design | The 8 rooms in the Tiled editor |
+| Audio | Sound effects (synthesized in code); music (Artlist AI, pending) |
+| QA and delivery | Playtesting on Mac and the ROG Ally X, builds for Linux, macOS and Windows, video, documentation |
 
 ### 3.2 Development time estimate
-The course budgets **24 hours**. A polished vertical slice with a 3D-to-sprite pipeline realistically needs more, so the estimate is stated honestly. Each phase leaves a working game, so the project can be handed in at the end of any phase.
+The course budgets **24 hours**. A vertical slice with a 3D-to-sprite pipeline realistically needs more, so the estimate was stated honestly from the start. The work was done in phases, each ending with a working game, so the project could be handed in at the end of any of them.
 
-| Phase | Content | Estimate (h) |
-| --- | --- | --- |
-| 0 | Setup, GDD | 3 |
-| 1 | Movement feel: loop, input, player physics, camera | 6 |
-| 2 | World: Tiled loader, doors, procedural terrain and backgrounds | 9 |
-| 3 | Combat, enemies, altars, mini-boss, double jump | 10 |
-| 4 | Menus, map, scores, save slot | 6 |
-| 5 | Art pipeline, animations, game feel, audio | 10 |
-| 6 | Performance and ROG Ally X build | 4 |
-| 7 | Delivery: GDD final, video | 3 |
-| | **Total** | **≈ 51** |
+| Phase | Content | Estimate (h) | Status |
+| --- | --- | --- | --- |
+| 0 | Setup, GDD | 3 | Done |
+| 1 | Movement feel: loop, input, player physics, camera | 6 | Done |
+| 2 | World: Tiled loader, doors, procedural terrain and backgrounds | 9 | Done |
+| 3 | Combat, enemies, altars, mini-boss, double jump | 10 | Done |
+| 4 | Menus, map, scores, save slot | 6 | Done |
+| 5 | Art pipeline, animations, game feel, audio | 10 | Done (code); music tracks and Tripo sprites pending |
+| 6 | Performance and builds (ROG Ally X, macOS, Windows) | 4 | Done |
+| 7 | Delivery: final GDD, video script, rubric checklist | 3 | Done |
+| | **Total** | **≈ 51** | |
+
+Real hours were not logged per phase. The development log (`docs/DEVLOG.md`) records what each phase changed and what was verified.
 
 ### 3.3 Associated costs
 
 | Item | Cost |
 | --- | --- |
-| Python, pygame-ce, Tiled, Blender, Audacity | Free (open source) |
-| Fonts (Google Fonts, SIL OFL) | Free |
+| Python, pygame-ce, Tiled, Blender, PyInstaller | Free (open source) |
+| Font: pygame's built-in default (GNU FreeFont) | Free |
 | Tripo AI (3D models, rigging) | Existing personal membership; no extra cost |
-| Mixamo (extra animations, optional) | Free account |
-| Artlist (AI music generation, Steam library art) | Existing personal membership (AI Suite); no extra cost |
+| Artlist (AI music, title and Steam art) | Existing personal membership (AI Suite); no extra cost |
+| GitHub (repository, Windows builds with Actions) | Free for a public repository |
 | Hardware (Mac for development, ROG Ally X for testing) | Already owned |
 | **Required total** | **USD 0** |
 
@@ -118,74 +126,76 @@ The course budgets **24 hours**. A polished vertical slice with a 3D-to-sprite p
 ## 4. Mechanics and Game Elements
 
 ### 4.1 Detailed description of the game concept
-The player moves through connected rooms seen from the side. The camera follows Tunjo inside each room. Leaving through a door loads the neighboring room.
+The player moves through connected rooms seen from the side. The camera follows Tunjo inside each room. Leaving through a door fades the screen and loads the neighboring room.
 
 The **goal** is to reach the Sunken Temple Gate (room 8). The way is blocked by a tall shaft in room 2 that cannot be climbed with a single jump. To pass it, the player must:
 1. cross the Fog Caves (room 4);
 2. free the Stone Condor (room 5) to earn the **Condor Feather (double jump)**;
-3. return to room 2 by a shortcut (room 6) and climb.
+3. return to room 2 through the Updraft Chasm (room 6) and climb.
 
 This "locked path → ability → return" loop is the defining structure of the genre.
 
 **Victory:** touching the temple gate in room 8 ends the slice and shows the results screen.
-**Defeat:** reaching 0 health respawns Tunjo at the last altar rested at. There is no game over; deaths are counted and lower the score.
+**Defeat:** reaching 0 health wakes Tunjo at the last altar rested at, or at the start. There is no game over; deaths are counted and lower the score.
 
 ### 4.2 Detailed description of the game mechanics
-Each rule states what happens, under what condition, and the consequence.
+Each rule states what happens, under what condition, and the consequence. One tile is 24 px; Tunjo's collision box is 18×40 px.
 
-**Movement** (hand-written physics, one tile = 24 px *(initial)*):
-- **Run:** holding left/right accelerates Tunjo to 230 px/s *(initial)*. Releasing decelerates quickly, so stops are precise.
-- **Jump:** pressing Jump while grounded launches Tunjo up to about 4 tiles. **Releasing Jump early cuts the upward speed** (variable jump height), so short taps give short hops.
-- **Coyote time:** a jump pressed up to 0.10 s *(initial)* after walking off a ledge still counts as grounded.
-- **Jump buffer:** a jump pressed up to 0.12 s *(initial)* before landing fires on landing.
-- **Gravity and fall:** constant gravity with a terminal fall speed, so long falls stay readable.
-- **One-way platforms:** Tunjo can jump up through them and stand on them. Holding down + Jump drops through.
-- **Double jump** (after the Condor Feather): one extra jump in mid-air, up to about 3 tiles. It recharges on landing.
+**Movement** (hand-written physics at a fixed 120 steps per second):
+- **Run:** holding left/right accelerates Tunjo toward 230 px/s (2,600 px/s² on the ground, 1,700 in the air). Releasing decelerates faster (3,400 px/s²), so stops are precise.
+- **Jump:** the jump height is chosen (4.2 tiles) and the launch speed derived from it: v₀ = √(2·g·h), with g = 2,000 px/s². **Releasing Jump while rising multiplies the upward speed by 0.45** (variable jump height): a tap gives a short hop, a hold a full jump.
+- **Gravity shaping:** falling uses 1.35 × g, for a weightier fall; near the top of a jump, while Jump is held, 0.6 × g, a short hang that makes landings easier to aim. Fall speed is capped at 900 px/s.
+- **Coyote time:** a jump pressed up to 0.10 s after walking off a ledge still counts as grounded.
+- **Jump buffer:** a jump pressed up to 0.12 s before landing fires on landing.
+- **One-way platforms:** Tunjo can jump up through them and stand on them. Down + Jump drops through.
+- **Double jump** (after the Condor Feather): one extra jump in mid-air, 3 tiles high. It recharges on landing, and after a pogo.
 
 **Combat:**
-- **Slash:** Attack makes a short arc in front of Tunjo (0.35 s cooldown, 1 damage *(initial)*). Holding up slashes upward.
-- **Pogo:** in the air, holding down + Attack slashes downward. Hitting an enemy or a spike **bounces Tunjo up**. This is how some gaps are crossed.
-- **Taking damage:** touching an enemy, a projectile or spikes costs 1 health mask. Tunjo is knocked back, flashes, and is **invulnerable for 1.0 s** *(initial)*. Spikes also return Tunjo to the last safe ground.
-- **Enemies** flash and are knocked back when hit, and drop gold dust when defeated.
-- **Hit-stop:** a successful hit freezes the action for about 50 ms, and the screen shakes slightly. This makes hits feel heavy.
+- **Slash:** Attack swings a golden arc in front of Tunjo. The hitbox lasts 0.12 s, a new swing needs 0.35 s, and it deals 1 damage. Holding Up slashes upward. A press up to 0.10 s early is remembered.
+- **Pogo:** in the air, Down + Attack slashes downward. Hitting an enemy, a projectile or spikes **bounces Tunjo up** (3.2 tiles). Some gaps are crossed this way.
+- **Projectiles can be slashed** out of the air.
+- **Taking damage:** touching an enemy, a projectile or spikes costs 1 health mask. Tunjo flashes white, is knocked back, loses control for 0.2 s, and is **invulnerable for 1.0 s** (blinking).
+- **Spikes and falling out of a room** cost a mask and put Tunjo back on the last safe ground.
+- **Enemies** flash white and are knocked back when hit (except the heavy toad), and drop gold nuggets when defeated.
+- **Hit-stop and shake:** a successful hit freezes the whole world for 45 ms (70 ms on a kill, 90 ms when Tunjo is hurt, 250 ms when the condor falls), and the screen shakes in proportion. The shake can be turned off in Options.
 
 **Health and healing:**
-- Tunjo starts with **5 health masks** *(initial)*.
-- **Water gourds** (healing charges): Tunjo carries 2 *(initial)*. Holding Heal for 0.8 s while standing still uses one gourd and restores 2 masks. Taking damage while healing cancels it, and the gourd is not used.
-- **Altars:**
-  - resting at an altar (pressing Up beside it) refills health and gourds, sets the respawn point and **saves the game**;
-  - enemies in other rooms respawn when you rest.
+- Tunjo starts with **5 health masks**.
+- **Water gourds** (healing charges): Tunjo carries 2. Holding Heal for 0.8 s while standing on the ground uses one gourd and restores 2 masks; Tunjo can't move meanwhile. Taking damage cancels it and keeps the gourd. Heal must be released before the next one starts.
+- **Altars:** pressing Up beside a lit altar rests there. That refills health and gourds, sets the respawn point and **saves the game**. Defeated enemies return, everywhere.
+- **Death:** at 0 masks, Tunjo falls. After 1.2 s the screen fades, and Tunjo wakes at the last altar (or the start) with full health. The death counts against the score, enemies return, and collected gold is kept.
 
-**Breakable walls:** some walls crack when slashed 3 times and hide secrets (a Golden Heart, extra gold).
+**Breakable walls:** two walls crack when slashed and open after 3 hits. The one in the Fog Caves hides the **Golden Heart**.
 
 **Scoring and time** (the course requires persistent scores or times):
-- The run timer counts only while playing; it stops in menus and pause.
-- Score at the end of the slice *(initial)*:
-  `score = 10 × gold + 500 (condor freed) + max(0, 1800 − seconds) − 100 × deaths`, with a minimum of 0.
-- **High scores:** the **top 10 runs** (name, score, time, gold, deaths, date) are stored on disk. Each finished run is saved once, even if the results screen is confirmed twice.
-- **Save slot:** one slot stores the last altar, abilities, max health, gourds, collected items, gold, deaths and elapsed time. **Continue** restarts at that altar with that progress. It does not restore an exact position, and the menu says so to avoid false expectations.
-- Data is written to the user's data folder, never the game folder. Corrupt files fall back to defaults with a message, never a crash.
+- The run timer counts only while playing. It stops in menus, the map and pause.
+- **Score** at the gate:
+  `score = 10 × gold + 500 (if the condor was freed) + max(0, 1800 − seconds) − 100 × deaths`, never below 0.
+  The slice holds 115 gold in piles, plus 43 more from defeating each enemy once (enemies return, so more can be earned).
+- **High scores:** the **top 10 runs** (name, score, time, gold, deaths, condor, date) are stored on disk. Each finished run is stored once, even if a screen is confirmed twice.
+- **Save slot:** one slot stores the last altar, abilities, max health, gourds, collected items, broken walls, gold, deaths and time. **Continue** restarts at that altar with that progress, not at an exact position; the menu says so. **New Game** doesn't delete the save (it's replaced at the next rest, and the menu warns about it). Reaching the gate deletes it, so a finished run can't be continued.
+- **Where data lives:** in the user's data folder, never the game folder: `~/Library/Application Support/Tunjo` (macOS), `~/.local/share/tunjo` (Linux), `%APPDATA%\Tunjo` (Windows). Files are written atomically (a temporary file, then a rename). A damaged file falls back to defaults with a message, never a crash.
 
 ### 4.3 Controls
-Keyboard and controller work at the same time. Bindings are stored in a JSON file. On the ROG Ally X, Steam Input presents the built-in controls as an Xbox controller.
+Keyboard and controller work at the same time. Bindings are stored in `data/bindings.json` (editable without code). On the ROG Ally X, Steam Input presents the built-in controls as an Xbox controller; the shortcut must use Steam's Gamepad layout.
 
 | Action | Keyboard | Controller (Xbox layout / ROG Ally X) |
 | --- | --- | --- |
 | Move | A / D or ← / → | Left stick or D-pad |
-| Aim slash up / down, drop through platform | W / S or ↑ / ↓ | Left stick or D-pad up / down |
-| Jump | Space | A |
-| Attack | J | X |
+| Jump (hold for higher) | Space | A |
+| Drop through a one-way platform | S or ↓ + Space | Down + A |
+| Attack (hold Up: slash up; hold Down in the air: pogo) | J | X |
 | Heal (hold) | K | Y |
-| Rest at altar / interact | W or ↑ | Up on stick or D-pad |
-| Map | M or Tab | View (≡≡) |
-| Pause | Esc or P | Menu (☰) |
-| Menu confirm / back | Enter / Esc | A / B |
-| Debug overlay (development) | F3 | — |
+| Rest at an altar | W or ↑ beside it | Up |
+| Map | M or Tab | View |
+| Pause | Esc or P | Menu |
+| Menus: select / back | Enter or Space / Esc | A / B |
+| Debug overlay (development) | F3, or start with `--debug` | — |
 
-**Every menu, including name entry, can be used with the controller alone.**
+**Every screen, including name entry, can be used with the controller alone.** The in-game Controls screen reads `bindings.json`, so it always matches.
 
 ### 4.4 Levels and missions
-One zone, the **Páramo de las Brumas** (the Misty Páramo), in 8 rooms. Rooms are built in the Tiled editor. Room sizes are 1–4 screens wide or tall.
+One zone, the **Páramo de las Brumas** (the Misty Páramo), in 8 rooms. Rooms are built in the Tiled editor (`niveles/*.tmj`): only the collision tiles and the objects are placed there, and the game draws all the scenery from them. The game checks at start-up that every door leads to a door that leads back.
 
 ```
                   [7 Ridge of Frailejones] ──── [8 Sunken Temple Gate]  END
@@ -195,32 +205,34 @@ One zone, the **Páramo de las Brumas** (the Misty Páramo), in 8 rooms. Rooms a
                              ↑                                    [5 Stone Condor Nest]
                              │                                       MINI-BOSS
                        [6 Updraft Chasm] ──────────────────────────────────┘
-                        shortcut back to 2          reward: Condor Feather
+                        way back to 2           reward: Condor Feather
 ```
 
 | # | Room | Size (screens) | Purpose | Enemies | Items / features | Exits |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Lagoon Shore | 2 wide | Start; teaches movement and jump with no enemies | — | Gold dust trail | → 2 |
-| 2 | Frailejón Slopes | 3 wide, 2 tall | Teaches attack; shows the shaft that can't be climbed yet | 2 Moss Beetles | Gold; tall shaft (gate) | ← 1, → 3, ↑ 7 (double jump), ↓ 6 (one-way, opens from below) |
-| 3 | Altar of the Mist | 1 | First altar: rest and save | — | Altar | ← 2, → 4 |
-| 4 | Fog Caves | 2 wide, 2 tall | Platforming over spikes; teaches pogo | Moss Beetles, Fog Moths | Breakable wall → **Golden Heart** (+1 max health) | ← 3, ↓ 5 |
-| 5 | Stone Condor Nest | 1.5 wide | Mini-boss arena; doors lock during the fight | Stone Condor | **Condor Feather**; altar appears after the fight | ↑ 4, ← 6 |
-| 6 | Updraft Chasm | 1 wide, 3 tall | Practice the double jump; shortcut back to room 2 | Fog Moths, Lagoon Toad | Gold | → 5, ↑ 2 |
-| 7 | Ridge of Frailejones | 3 wide | Combines all skills: double jump, pogo, combat | All three types | Gold, second breakable wall | ↓ 2, → 8 |
-| 8 | Sunken Temple Gate | 1 | End of the slice | — | The gate: touching it ends the run | ← 7 |
+| 1 | Lagoon Shore | 2 × 1 | Start; teaches movement and jumping, no enemies | — | 5 gold piles, the lagoon's glow | → 2 |
+| 2 | Frailejón Slopes | 2.5 × 2 | Teaches attacking; shows the shaft that can't be climbed yet | 2 Moss Beetles | 4 gold piles; the tall shaft (gate) | ← 1, → 3, ↑ 7 (double jump), ↓ 6 (one-way hatch, opens from below) |
+| 3 | Altar of the Mist | 1 × 1 | First altar: rest and save | — | Altar | ← 2, → 4 |
+| 4 | Fog Caves | 2 × 2 | Platforming over spikes; teaches the pogo | 1 Moss Beetle, 2 Fog Moths | Breakable wall → **Golden Heart**; 4 gold piles | ← 3, ↓ 5 |
+| 5 | Stone Condor Nest | 1.5 × 1 | Mini-boss arena; the doors lock during the fight | The Stone Condor | **Condor Feather** and an altar, after the fight | ↑ 4, ← 6 |
+| 6 | Updraft Chasm | 1 × 3 | Practice the double jump; the way back up to room 2 | 2 Fog Moths, 1 Lagoon Toad | 4 gold piles | → 5, ↑ 2 |
+| 7 | Ridge of Frailejones | 3 × 1 | Combines every skill: double jump, pogo, combat | 2 Moss Beetles, 2 Fog Moths, 1 Lagoon Toad | 6 gold piles, a second breakable wall | ↓ 2, → 8 |
+| 8 | Sunken Temple Gate | 1 × 1 | End of the slice | — | The gate: touching it ends the run | ← 7 |
 
-**Mission (single goal):** reach the Sunken Temple Gate. **Optional:** find the Golden Heart and collect as much gold dust as possible for a better score.
+The fog thickens toward the temple (each room's `fog_level`, from 0.1 at the lagoon to 0.75 at the gate).
+
+**Mission (single goal):** reach the Sunken Temple Gate. **Optional:** find the Golden Heart, and collect gold and avoid deaths for a better score.
 
 ### 4.5 Items, weapons and power-ups
 
 | Item | Effect | Where |
 | --- | --- | --- |
-| **Gold dust** | +1 gold (score); small piles and enemy drops | Everywhere |
+| **Gold dust** | +amount gold (score); piles placed in Tiled, and nuggets dropped by enemies (3 per beetle or moth, 5 per toad) | Every room except 3, 5 and 8 |
 | **Water gourd** | A healing charge; refilled at altars | Start with 2 |
-| **Golden Heart** | +1 max health, permanent | Behind a breakable wall in room 4 |
-| **Condor Feather** | Double jump, permanent | Reward for freeing the Stone Condor (room 5) |
-| **Altar** | Heal, refill gourds, respawn point, save | Rooms 3 and 5 |
-| **Tunjo's slash** | The only weapon: a golden arc | — |
+| **Golden Heart** | +1 max health, permanent, refills health | Behind the breakable wall in room 4 |
+| **Condor Feather** | Double jump, permanent | Appears in room 5 when the Stone Condor is freed |
+| **Altar** | Heal, refill gourds, respawn point, save | Rooms 3 and 5 (room 5's lights up after the fight) |
+| **Tunjo's slash** | The only weapon: a golden arc, sideways, up, or down (pogo) | — |
 
 ---
 
@@ -233,27 +245,28 @@ One season the lagoon drained, and the **Hollow Fog** came down from the peaks. 
 
 **Act structure of the slice:**
 1. **Awakening (rooms 1–3):** Tunjo wakes in the mud of the dry lagoon, the last trace of its glow inside. Tunjo learns to move, meets the first grey creatures, and finds an altar that still holds a little of the lagoon's light.
-2. **The guardian (rooms 4–5):** through the Fog Caves, Tunjo reaches the nest of the Stone Condor. The guardian, petrified by the fog, attacks. When defeated, the stone cracks, the condor is freed, and it leaves a feather behind.
+2. **The guardian (rooms 4–5):** through the Fog Caves, Tunjo reaches the nest of the Stone Condor. The guardian, petrified by the fog, attacks. When defeated, the stone cracks, the freed condor flies away, and it leaves a feather behind.
 3. **The ascent (rooms 6–8):** with the feather, Tunjo rides the updrafts back to the slopes, climbs the ridge, and reaches the gate of the sunken temple. The fog is thicker here, and the gate pulses with grey light. *To be continued.*
 
-The story is told with environment and short text panels (altars, the gate), with little dialogue.
+The story is told through the environment and short banners (pickups, the condor's freedom, the gate), with no dialogue.
 
 ### 5.2 Characters
 
 | Character | Role | Description | Behavior |
 | --- | --- | --- | --- |
-| **Tunjo** | Hero | A small, flat golden figure with a simple face and spiral details, about 2 tiles tall. Glows faintly | Player-controlled. Run, jump, slash, pogo, heal, double jump later |
-| **Moss Beetle** | Enemy (crawler) | A round, mossy stone beetle | Patrols a platform and turns at edges and walls. 2 HP, contact damage |
-| **Fog Moth** | Enemy (flyer) | A grey moth that trails mist | Hovers near its spot. When Tunjo is close, it telegraphs (glows), then dives in a straight line and recovers. 2 HP |
-| **Lagoon Toad** | Enemy (spitter, optional) | A heavy toad with fog-grey skin | Sits still and lobs a slow projectile in an arc (parabola) every 2.5 s *(initial)*. 3 HP |
-| **The Stone Condor** | Mini-boss | A huge condor of cracked grey stone, glowing gold through the cracks | 20 HP *(initial)*; attacks below |
+| **Tunjo** | Hero | A small, flat golden figure with a three-point crown and a spiral on the chest, about 2 tiles tall. Glows faintly | Player-controlled: run, jump, slash in three directions, pogo, heal, rest; double jump later |
+| **Moss Beetle** | Enemy (crawler) | A domed stone beetle with moss on its back and one gold eye | Patrols its platform at 45 px/s and turns at walls, ledges and spikes. 2 HP |
+| **Fog Moth** | Enemy (flyer) | A grey moth | Hovers near its spot. When Tunjo is within 200 px it glows for 0.5 s (the telegraph), then dives in a straight line at 330 px/s, and flies back. 2 HP |
+| **Lagoon Toad** | Enemy (spitter) | A heavy toad with fog-grey skin | Sits still. Every 2.5 s, if Tunjo is in range, it puffs up for 0.4 s (the telegraph) and lobs a glob along a parabola aimed at Tunjo. Isn't knocked back. 3 HP |
+| **The Stone Condor** | Mini-boss | A huge condor of cracked grey stone, glowing gold through the cracks | 20 HP; attacks below |
 
 **Stone Condor attacks** (each is telegraphed so the player can react):
-- **Swoop:** screeches and rises off-screen, then dives along a curved Bézier path across the arena. Its shadow on the floor warns where it will pass.
-- **Feather volley:** lands and fires 3 stone feathers in a fan.
-- **Ground slam** (phase 2 only): crashes down and sends a shockwave along the floor; the player must jump over it.
-- **Phase 2** starts at 50 % HP: the cracks glow brighter, it attacks faster, and the slam is added.
-- **Defeat:** the stone shatters, the freed condor flies away, the Condor Feather drops, and an altar lights up.
+- **Awakening:** a stone statue on its perch until Tunjo comes near; it shakes, glows and cries, and the doors lock.
+- **Swoop:** rises, then dives across the arena along a **cubic Bézier curve** from one perch to the other. The path's lowest point passes just above the floor: a standing Tunjo is hit, a jumping one clears it. Its shadow on the floor warns where it passes.
+- **Feather volley:** wings up and a glow, then a fan of stone feathers aimed at Tunjo: 3 in phase 1, 5 in phase 2.
+- **Ground slam** (phase 2 only): hovers above Tunjo, shivers, crashes down and sends two shockwaves along the floor (jump over them), then sits stunned for 1 s: the best moment to strike.
+- **Phase 2** starts at half health: brighter cracks, about 30 % shorter waits, faster swoops, and the slam.
+- **Defeat:** the stone shakes and sheds ash, bursts into feathers, and the freed golden condor flies away. The Condor Feather appears and the nest's altar lights up.
 
 **Cultural note.** The world is *inspired by* Andean and Muisca imagery: the páramo, frailejones, sacred lagoons, golden votive figures. The creatures and story are original. No real deity or sacred figure is portrayed as an enemy, and the inspiration is acknowledged here and in the credits.
 
@@ -261,13 +274,11 @@ The story is told with environment and short text panels (altars, the gate), wit
 
 | Biome | Rooms | Look | Atmosphere |
 | --- | --- | --- | --- |
-| **Lagoon shore** | 1 | Cracked dry mud, reeds, a faint glow from the lagoon bed | Calm, dawn light, low fog |
-| **Páramo slopes and ridge** | 2, 3, 7 | Rolling grass, moss-edged rocks, rows of frailejones, distant peaks in parallax | Wind, drifting spores, fog banks moving |
-| **Fog caves** | 4 | Dark rock, hanging vines and moss, spikes | Narrow, dim, light only from gold and crystals |
-| **Condor nest and chasm** | 5, 6 | A high cliff ledge with a nest of branches and bones of stone; a deep vertical chasm with updrafts | Open sky, strong wind, feathers in the air |
-| **Temple gate** | 8 | Carved stone half-buried in the mountain | Thick fog, grey light, silence |
-
-The fog grows thicker and greyer as the player gets closer to the temple (a per-room `fog_level`).
+| **Lagoon shore** | 1 | A low shore under a wide sky, the lagoon's glow | Calm, thin fog |
+| **Páramo slopes and ridge** | 2, 3, 7 | Mossy rock, grass, rows of frailejones, distant ridges in parallax | Drifting spores, fog bands moving |
+| **Fog caves** | 4 | Dark rock, hanging vines, spikes | Narrow, dim, a single cold glow |
+| **Condor nest and chasm** | 5, 6 | A high cliff ledge; a deep vertical chasm | Open sky, falling feathers |
+| **Temple gate** | 8 | A carved stone gate with gold inlay, set in the mountain | Thick grey fog, ash |
 
 ---
 
@@ -277,201 +288,230 @@ The fog grows thicker and greyer as the player gets closer to the temple (a per-
 A **cold, misty páramo with gold as the only warm color**:
 - the background palette is blues, blue-greens, mossy greens and ochres;
 - **gold** marks everything important to the player: Tunjo, gold dust, altars, the condor's cracks, the gate;
-- fog desaturates the scenery, but never Tunjo.
+- fog greys the scenery, but never Tunjo.
 
 The intended feel is a **painted canvas that breathes**: layered depth, constant subtle motion (wind, fog, particles), and soft light.
 
 ### 6.2 Visual approach
-- **Resolution:** 960×540 internal, scaled ×2 to 1920×1080. All sprites and tiles are designed for that internal size.
-- **Characters:**
-  1. modeled as stylized 3D figures in **Tripo AI** and rigged/animated (Tripo presets, Mixamo when needed);
-  2. rendered in **Blender** from an orthographic side camera with a **toon shader** (2–3 color bands and a dark outline) on a transparent background;
-  3. a script packs the frames into sprite sheets with a JSON description (frame rectangles, timing, anchor at the feet, hitbox).
-  Until each sheet exists, the game draws a code-made placeholder with the same animation states.
-- **Scenery is drawn by code, not painted**, using the course algorithms written by hand. The heavy work happens once when a room loads, and the result is cached as images, so it doesn't slow down each frame.
+- **Two rendering layers:** the world is drawn at 960×540 and doubled with nearest-neighbour scaling to 1920×1080 (crisp pixels); text, HUD and menus are drawn on top at full 1920×1080 (sharp text).
+- **Scenery is drawn by code, not painted**, from each room's collision layer, with the algorithms written by hand. The heavy work runs once when a room loads, and the result is cached as images, so each frame only copies them.
+- **Characters** are **sprite-sheet animations** read from JSON files (frame rectangles, durations, loop flags, the anchor at the feet):
+  1. modeled and rigged in **Tripo AI** with animation presets;
+  2. rendered in **Blender** by `tools/render_sprites.py`: an orthographic side camera framed once for all animations, a **toon look** (2–3 flat shading bands and an inverted-hull outline), a transparent background;
+  3. packed by `tools/pack_sheets.py` into one sheet and its JSON.
+
+  Until a character's sheet exists, the game uses an **animated placeholder drawn in code** with the same animation names (Tunjo: idle, run, jump, fall, three attacks, heal, hurt, dead). Swapping in the real art needs no code change; this was checked with a test character rendered in Blender. *Current state:* all characters use the placeholders; the Tripo models are pending.
 
 | Algorithm (hand-written, `src/raster/`) | Where it appears in the game |
 | --- | --- |
-| **Bresenham line** | Map screen (room links), slash trails, UI frames |
-| **Midpoint circle** | Health masks, glow halos, map room markers, particles |
-| **Cubic Bézier curve** | Hanging vines, moss and grass edges along the terrain, frailejón leaves, the Stone Condor's swoop path, UI ornaments |
-| **Scanline polygon fill** | Mountain and ridge silhouettes in the parallax layers, rock shapes |
-| **Value noise** | Rock texture, fog bands, sky variation |
-| **AABB collision** (physics) | Tunjo and enemies against the tile grid, one axis at a time |
-| **Parabolic motion** | Jumps, the Lagoon Toad's projectiles, gold drops |
-| **2D transformations** (translation, scaling, mirroring) | Camera, parallax, sprite flip, squash and stretch |
+| **Bresenham line** | Map screen (room frames, links between doors), cracks on breakable walls and the condor, carvings on altars and the gate, menu panel frames, the belt and eyes on Tunjo |
+| **Midpoint circle** | The slash arcs (concentric circles cut to the swing's sector), health masks and gourds in the HUD, map altars, glow halos, particles, shells and eyes of the enemies |
+| **Cubic Bézier curve** | Hanging vines and the moss edges along the terrain, frailejón leaves, the Stone Condor's swoop path, the feather's spine, menu and splash ornaments |
+| **Scanline polygon fill** | Mountain and ridge silhouettes in the parallax layers, terrain shapes, the bodies of every character (Tunjo's limbs are thin filled quads), the menu's selection diamond |
+| **Value noise** | Rock texture, the drifting fog, ridge profiles in the parallax, and the screen shake (smooth random motion) |
+| **AABB collision** (`src/physics/`) | Tunjo, enemies and gold nuggets against the tile grid, one axis at a time; one-way platforms |
+| **Projectile motion** | Jumps (v₀ = √(2gh)), the Lagoon Toad's aimed glob (solved for a flight time), gold drops |
+| **2D transformations** | Camera translation, parallax, sprite mirroring, squash and stretch (scaling that keeps the area), the 2× world scale |
 
 - **Layers (back to front):**
   1. sky gradient;
-  2. 3–4 parallax layers of mountains and frailejón silhouettes;
+  2. parallax layers of mountains and frailejón silhouettes;
   3. fog bands;
   4. terrain;
   5. decor (grass, moss, vines);
-  6. characters;
-  7. foreground silhouettes;
-  8. particles and light.
-- **Motion and game feel:** squash and stretch on jump and land, dust puffs, swaying vines and frailejones (wind function), screen shake and hit-stop on hits, damage flash, ambient particles (spores, gold glints, mist).
+  6. props, characters and the slash;
+  7. particles and light;
+  8. foreground fog.
+- **Motion and game feel:**
+  - squash and stretch on jump and landing (stronger for harder landings);
+  - dust puffs from Tunjo's feet;
+  - swaying vines and frailejones (a wind function);
+  - screen shake and hit-stop on hits, a white flash on damage;
+  - ambient particles per biome (spores, gold glints, mist, feathers, ash) from a fixed pool;
+  - soft additive glows (Tunjo, altars, pickups, enemy telegraphs).
 
 ### 6.3 Music
 Andean-inspired instrumentation, mostly quiet and atmospheric: **quena** (flute), **charango**, soft **bombo** (drum) and wind.
-- One track for exploration, one for the caves, one for the Stone Condor fight; tracks crossfade when the area changes.
-- Sources: original tracks generated with **Artlist's AI music generator** (existing membership). Its terms allow AI-generated output to be used commercially on standard plans, as part of a larger project like this game. Tracks from Artlist's **stock catalog** are not used: their license requires an Enterprise plan for games. CC0 tracks (Freesound, OpenGameArt) are the fallback. Every track is credited, including the AI generator used.
-- The game is fully playable with the sound off, because every audio cue has a visual cue too.
+- **Six tracks:**
+  - `menu` (title and menus);
+  - `exploration` (rooms 1, 2, 6 and 7);
+  - `caves`;
+  - `altar`;
+  - `boss`;
+  - `temple`.
+
+  Each room names its track in Tiled. When the area changes, the tracks **crossfade over 1.6 s**. Each track is held fully decoded in memory to allow the overlap, about 10 MB per minute, at most two at once.
+- **Sources:** original tracks generated with **Artlist's AI music generator** (existing membership). Its terms allow AI-generated output to be used commercially on standard plans, as part of a larger project like this game. Tracks from Artlist's **stock catalog** are not used: their license requires an Enterprise plan for games. Every track is credited in `assets/CREDITS.md`.
+- **Current state:** the music system is complete, but the tracks are not generated yet, so the game is silent where music would play. A track is added by saving it as `assets/audio/music/<name>.ogg`.
+- The game is fully playable with the sound off: every audio cue has a visual cue too.
 
 ### 6.4 Sound ambience
-- **Ambient loops:** wind on the slopes, dripping water in the caves, a distant condor call.
-- **Effects:**
-  - Tunjo: steps, jump, land, slash, hit, hurt, heal;
-  - pickups: gold dust;
-  - world: altar rest, door transition;
-  - Stone Condor: screech, slam, stone shatter.
-- **Mixing:** separate volumes for music and effects in Options. Important sounds (damage, boss telegraphs) take priority over ambient ones.
+- **Sound effects are synthesized in code at start-up** (`src/audio/synth.py`), like the jsfxr tool. Each of the 27 sounds is a short recipe: waveform, pitch slide, vibrato, arpeggio and volume envelope. That means no audio files, and a small algorithm of its own. Any sound can be replaced by a recorded file of the same name.
+  - **Tunjo:** jump, double jump, land, slash, pogo, hurt, heal, death.
+  - **Combat:** hit, enemy defeated, boss hit, boss defeated, wall hit and break, parry (slashing a projectile).
+  - **Enemies:** the toad's spit, the condor's cry, feather volley and slam.
+  - **World:** gold, ability pickup, altar rest, door, the end.
+  - **Menus:** move, select, back.
+- **Mixing:** 16 channels, each with a role:
+  - outcome sounds (death, boss defeated, the end) have their own channel and silence the rest;
+  - Tunjo's own sounds have another;
+  - when the shared channels are full, an action sound takes over a minor one (gold, landings);
+  - two channels carry the music crossfade.
+
+  Master, music and effects volumes are set in Options and apply at once. Without an audio device the game runs muted.
+- **Not implemented:** ambient loops (wind, dripping water). The biome particles carry the ambience visually.
 
 ---
 
 ## 7. Interface
 
 ### 7.1 Basic menu designs
-All screens use the same style: a misty background with a gold accent, a large serif title, and options navigated with the D-pad/stick or arrow keys. The selected option glows gold.
+All screens share one style: the title painting (or the paused game, darkened) behind a dark panel with a gold frame and Bézier corner ornaments. The selected option is marked with a gold diamond. The button hints at the bottom match the device in use (keyboard keys, or controller buttons).
 
 ```
 TITLE SCREEN                          MAIN MENU
 +--------------------------------+    +--------------------------------+
-|                                |    |  TUNJO                         |
-|        T U N J O               |    |  Echoes of the Páramo          |
-|   Echoes of the Páramo         |    |                                |
-|                                |    |   > New Game                   |
-|      press any button          |    |     Continue  (Altar of Mist)  |
-|                                |    |     Options                    |
-|  (fog drifting, Tunjo glowing) |    |     Controls / Help            |
-+--------------------------------+    |     High Scores                |
-                                      |     Credits                    |
+|  (painted páramo, slow pan,    |    |        [title logo]            |
+|   mist bands, gold motes)      |    |                                |
+|        [title logo]            |    |   ◆ New Game                   |
+|                                |    |     Continue  (greyed if none) |
+|   (A) Press to begin           |    |     Options                    |
+|                                |    |     Controls                   |
+|   A game by <developer>        |    |     High Scores                |
++--------------------------------+    |     Credits                    |
                                       |     Quit                       |
                                       +--------------------------------+
 
 IN-GAME HUD                           PAUSE
 +--------------------------------+    +--------------------------------+
-| ◉◉◉◉○  ◆◆   ✦ 128   12:34      |    |            PAUSED              |
-| masks gourds gold   timer      |    |   > Resume                     |
-|                                |    |     Options                    |
-|           (the room)           |    |     Controls                   |
-|                                |    |     Quit to menu               |
-|                                |    |   (game frozen and dimmed)     |
-+--------------------------------+    +--------------------------------+
+| ◉◉◉◉○                          |    |            Paused              |
+| ◆◆  ● 128                      |    |   ◆ Resume                     |
+| masks / gourds / gold          |    |     Map                        |
+|           (the room)           |    |     Options                    |
+|   [ The Stone Condor ▬▬▬▬▬ ]   |    |     Controls                   |
+|   (boss bar, only in a fight)  |    |     Quit to Menu               |
++--------------------------------+    |   (game frozen and dimmed)     |
+                                      +--------------------------------+
 
-MAP (rooms drawn with Bresenham)      NAME ENTRY (controller-friendly)
+MAP (visited rooms, links, altars)    NAME ENTRY (controller-friendly)
 +--------------------------------+    +--------------------------------+
-|    [7]━━━━[8]                  |    |   NEW RECORD! Score 2 340      |
+|    [7]━━━━[8]                  |    |   New high score!              |
 |     ┃                          |    |   Name:  T U N _               |
-| [1]━[2]━[3]━[4]                |    |   A B C D E F G H I J K L M    |
-|     ┃         ┃                |    |   N O P Q R S T U V W X Y Z    |
-|    [6]━━━━━━[5]                |    |   0 1 2 3 ← OK                 |
-|  ◉ you are here   ▲ altar     |    |   (stick to move, A to pick)   |
-+--------------------------------+    +--------------------------------+
-
+| [1]━[2]━[3]━[4]                |    |   A B C D E F G H I J          |
+|     ┃         ┃                |    |   K L M N O P Q R S T          |
+|    [6]┄┄┄┄┄┄[5]  (┄ unvisited) |    |   U V W X Y Z 0 1 2 3          |
+|  ◉ you (pulsing)  ○ altar      |    |   4 5 6 7 8 9 - . ! ?          |
++--------------------------------+    |   SPACE   DEL   OK             |
+                                      +--------------------------------+
 HIGH SCORES                           RESULTS
 +--------------------------------+    +--------------------------------+
-|  #  NAME   SCORE  TIME  GOLD ☠ |    |   THE GATE IS REACHED          |
-|  1  MARA   2 340  14:02  184 1 |    |   Time      14:02              |
-|  2  ...                        |    |   Gold      184                |
-|  (top 10, saved on disk)       |    |   Deaths    1                  |
-|                                |    |   Score     2 340              |
-+--------------------------------+    |   > Save score   Menu          |
-                                      +--------------------------------+
+|  #  NAME   SCORE  TIME  GOLD ☠ |    |   The Sunken Temple Gate       |
+|  1  MARA   2 340  14:02  184 1 |    |   Time   14:02  Gold 184  ☠ 1  |
+|  2  ...    (new run in gold)   |    |   10×184 + 500 + 958 − 100     |
+|  (top 10, saved on disk)       |    |   Score  3 198                 |
++--------------------------------+    +--------------------------------+
 ```
 
-Options: master, music and effects volume; fullscreen on/off; screen shake on/off.
-Controls / Help: the controls table plus short gameplay tips.
-Credits: the author, AI assistance, tools, and every external asset with its license.
+- **Splash:** a short course card ("Universidad Tecnológica de Pereira · Computación Gráfica") before the title; any button skips it.
+- **Options:** master, music and effects volume (0–10 bars, heard at once), fullscreen on/off, screen shake on/off. Saved when leaving.
+- **Controls:** the three-column table (action, keyboard, controller) read from `bindings.json`, plus tips (slash up, pogo, drop through, double jump).
+- **Credits:** the developer, the course, the tools and AI assistance, the cultural note; `assets/CREDITS.md` lists every asset and license.
+- **Confirmations** (Quit, Quit to Menu, New Game over a save): "No" is selected first, and Back means No.
 
 ### 7.2 Flow diagram
 
 ```mermaid
 flowchart TD
-    Splash --> Title
+    Splash -->|after 2.6 s or any button| Title
     Title -->|any button| Menu[Main menu]
     Menu -->|New Game| Confirm1{Save exists?}
     Confirm1 -->|no| Game
-    Confirm1 -->|yes: overwrite?| Confirm[Confirmation]
+    Confirm1 -->|yes| Confirm[Confirmation: replaced at next rest]
     Confirm -->|Yes| Game
-    Confirm -->|Back| Menu
-    Menu -->|Continue, only if save exists| Game
-    Menu --> Options & Help[Controls / Help] & Scores[High scores] & Credits
+    Confirm -->|No / Back| Menu
+    Menu -->|Continue, only if a save exists| Game
+    Menu --> Options & Help[Controls] & Scores[High scores] & Credits
     Options & Help & Scores & Credits -->|Back| Menu
-    Menu -->|Quit| Exit((Exit))
+    Menu -->|Quit| Confirm3[Confirmation] -->|Yes| Exit((Exit))
     Game -->|Pause| Pause
-    Pause -->|Resume| Game
-    Pause --> PauseOptions[Options] -->|Back| Pause
-    Pause -->|Quit to menu| Confirm2[Confirmation] -->|Yes| Menu
-    Confirm2 -->|Back| Pause
+    Pause -->|Resume / Pause / Back| Game
+    Pause --> PauseOptions[Options] & PauseHelp[Controls] -->|Back| Pause
+    Pause -->|Map| Map
+    Pause -->|Quit to Menu| Confirm2[Confirmation] -->|Yes| Menu
+    Confirm2 -->|No / Back| Pause
     Game -->|Map| Map -->|Map / Back| Game
-    Game -->|0 health| Respawn[Respawn at last altar] --> Game
+    Game -->|0 health| Respawn[Wake at last altar, +1 death] --> Game
     Game -->|touch temple gate| Results
-    Results -->|Save score| Name[Name entry] --> Scores
-    Results -->|Menu| Menu
+    Results -->|score in top 10| Name[Name entry] --> Scores2[High scores] --> Menu
+    Results -->|not in top 10| Scores2
 ```
 
 | From | Input / event | To |
 | --- | --- | --- |
-| Title | Any button / Enter | Main menu |
+| Splash | 2.6 s, or any button | Title |
+| Title | Any button | Main menu |
 | Main menu | New Game (no save) | Game |
-| Main menu | New Game (save exists) | Confirmation (overwrite) |
+| Main menu | New Game (save exists) | Confirmation (the save is replaced at the next rest) |
 | Main menu | Continue (save exists) | Game, at the saved altar |
-| Main menu | Options / Controls / High Scores / Credits | That screen |
-| Info screens | Back (B / Esc) | Main menu |
+| Main menu | Options / Controls / High Scores / Credits | That screen; Back returns |
+| Main menu | Quit | Confirmation → close the game |
 | Game | Pause (Menu / Esc / P) | Pause (world frozen, timer stopped) |
-| Pause | Resume or Pause again | Game |
-| Pause | Quit to menu | Confirmation → Main menu (progress since last altar is lost) |
-| Game | Map (View / M) | Map → Game |
-| Game | Health reaches 0 | Respawn at last altar (+1 death) |
-| Game | Touch the temple gate | Results |
-| Results | Save score | Name entry → High scores |
+| Pause | Resume, Pause again or Back | Game |
+| Pause | Quit to Menu | Confirmation → Main menu (progress since the last altar is lost) |
+| Game | Map (View / M / Tab) | Map → Game |
+| Game | Health reaches 0 | Wake at the last altar (+1 death) |
+| Game | Touch the temple gate | Results (the save slot is deleted) |
+| Results | Continue | Name entry if the score makes the top 10, then High scores → Main menu |
 
-Each input is consumed by one screen only, so a single press can never pass through two screens.
+Each press is consumed by one screen only: switching screens drops pending presses, so the press that leaves one screen never acts on the next.
 
 ---
 
 ## 8. Development Roadmap
 
-| Milestone | Phases | Result | Target |
-| --- | --- | --- | --- |
-| **Milestone 1: playable world** | 0 Setup and GDD · 1 Movement feel · 2 World | Tunjo runs and jumps through all 8 rooms, with procedural scenery and doors | Course weeks 13–14 |
-| **Milestone 2: complete game loop** | 3 Combat and progression · 4 Screens and persistence | Enemies, Stone Condor, double jump, altars, menus, save, top-10 scores | Course weeks 15–16 |
-| **Milestone 3: polish and delivery** | 5 Art and audio · 6 ROG Ally X build · 7 Delivery | Real sprites, sound, game feel, Ally X build, final GDD, video | Finals week |
-| **Delivery date** | — | Source code, GDD (Word/PDF), video, organized folder | Finals week (exact date: *to be filled in*) |
+| Milestone | Phases | Result | Target | Status |
+| --- | --- | --- | --- | --- |
+| **Milestone 1: playable world** | 0 Setup and GDD · 1 Movement feel · 2 World | Tunjo runs and jumps through all 8 rooms, with procedural scenery and doors | Course weeks 13–14 | Done |
+| **Milestone 2: complete game loop** | 3 Combat and progression · 4 Screens and persistence | Enemies, Stone Condor, double jump, altars, menus, save, top-10 scores | Course weeks 15–16 | Done |
+| **Milestone 3: polish and delivery** | 5 Art and audio · 6 Builds · 7 Delivery | Animation system and sprite pipeline, game feel, sound, builds for Ally X / macOS / Windows, final GDD, video script | Finals week | Done; music tracks and Tripo sprites pending |
+| **Delivery date** | — | Source code, GDD (Word/PDF), video, organized folder | Finals week (exact date: *to be filled in*) | |
 
-At the end of each phase the game runs and can be shown. If time runs out, the last finished phase is delivered.
+At the end of each phase the game ran and could be shown.
 
 ---
 
 ## 9. Appendix
 
-### 9.1 Requirement mapping (completed in Phase 7)
+### 9.1 Requirement mapping
+How each rubric criterion and deliverable of the assignment is met. The detailed checklist, with the exact files and how to see each item, is in `docs/RUBRIC.md`.
 
-| Course requirement / rubric criterion | How the game meets it | Where |
+| Rubric criterion (weight) | How the game meets it | Where |
 | --- | --- | --- |
-| GDD and documentation | This document, README, code docstrings | `docs/`, `README.md` |
-| Hand-written graphics algorithms | Bresenham, midpoint circle, Bézier, scanline, noise, used in the scenery and UI | `src/raster/` |
-| Graphics primitives | Lines, circles, curves, polygons across terrain, map, HUD | `src/raster/`, `src/world/`, `src/ui/` |
-| Animations | Sprite-sheet animation state machine, squash/stretch, particles | `src/entities/`, `src/fx/` |
-| Memory management and structure | Asset cache with per-room unload, object pools, cached surfaces | `src/core/` |
-| User interface and navigation | Full menu set, controller navigation | `src/ui/` |
-| Scores / times | Top-10 table and save slot, written atomically | `src/persistence/` |
-| Creativity | Andean-inspired original world, procedural living scenery | Whole game |
+| GDD and documentation (20 %) | This document; README; a development log; install and build guides; a docstring on every module, class and top-level function | `docs/`, `README.md` |
+| Graphics algorithms implemented by hand | Bresenham, midpoint circle, cubic Bézier, scanline polygon fill, value noise; all used in the game (6.2) | `src/raster/` |
+| Use of graphics primitives | Lines, circles, curves, filled polygons and noise textures across the terrain, parallax, characters, HUD, map and menus | `src/world/`, `src/entities/`, `src/ui/` |
+| Animations | Sprite-sheet animation system with placeholders; squash and stretch; particles; swaying decor; parallax; fades | `src/core/animation.py`, `src/fx/`, `src/world/decor.py` |
+| Memory management and structure | Asset cache with a per-room scope unloaded on every room change; object pools for particles and projectiles; every image converted; nothing created per frame; the F3 overlay shows pools and cache | `src/core/assets.py`, `src/fx/particles.py`, `src/entities/projectiles.py` |
+| Game mechanics (20 %) | Movement with coyote time and jump buffer, three-way slash and pogo, healing, 3 enemy types and a two-phase boss, an ability gate, altars | `src/entities/`, `src/physics/` |
+| User interface and navigation (15 %) | Splash, title, main menu, pause, map, options, controls, high scores, credits, results, name entry; everything with the controller alone | `src/ui/` |
+| Graphics and sound (10 %) | Procedural scenery and characters; synthesized sound effects with a priority mixer; music crossfades (tracks pending) | `src/world/`, `src/audio/` |
+| Scores / times system (10 %) | Run timer, score formula, top-10 table and save slot, written atomically, safe against damaged files | `src/persistence/` |
+| Creativity and innovation (10 %) | An original Andean-inspired world; scenery generated from collision data; a 3D-to-sprite pipeline; runs on a handheld from Steam | Whole game |
+| Final delivery and presentation (15 %) | Builds for three systems; video script | `docs/video_script.md`, `docs/BUILD.md` |
 | Organized folder (`/src`, `/assets`, `/niveles`, `/data`) | As required | Project root |
-| Video | Demo script | `docs/video_script.md` |
 
 ### 9.2 Open decisions
-| Decision | How it will be resolved |
+| Decision | Status |
 | --- | --- |
-| Exact jump height, speeds, damage and HP values | Tune in Phase 1 and Phase 3 playtests; update this document |
-| Whether 2 water gourds make the slice too easy | Playtest room 4 and the Stone Condor; adjust charges or heal amount |
-| Score formula weights | Check after a few full runs that time, gold and deaths all matter |
-| Whether the Lagoon Toad (optional) is included | **Decided (Phase 3):** included, in the Updraft Chasm and on the Ridge |
-| Title/UI font | Moved to Phase 5. Phase 4 uses pygame's default font on a full-resolution UI layer; a pixel font is an option |
-| Music source | Artlist AI generation (see 6.3). Before any commercial release, re-check Artlist's current license for AI output used in games |
+| Exact jump height, speeds, damage and HP values | The values in 4.2 are the ones in the code. They have been tried by the author on the Mac and the Ally, but not tuned in full playtests; a full-route playtest could still change them |
+| Whether 2 water gourds make the slice too easy | Open: to be judged by playtesting room 4 and the Stone Condor |
+| Score formula weights | Implemented as in 4.2; to be checked after several full runs that time, gold and deaths all matter |
+| Whether the Lagoon Toad is included | **Decided (Phase 3):** included, in the Updraft Chasm and on the Ridge |
+| Title/UI font | **Decided for now:** pygame's built-in font, rendered at full resolution. A pixel font remains an option |
+| Music | **Decided:** Artlist AI generation (see 6.3). The six tracks are still to be generated. Before any commercial release, re-check Artlist's current license for AI output used in games |
+| Character art | **Decided:** Tripo AI → Blender → sheets (the tools are ready); until then, the code-drawn placeholders |
 | Delivery date | Fill in with the course calendar |
 
 ---
 
-*Tools / AI assistance: GDD drafted with Claude Code (Claude Opus 5.5, Anthropic) from the author's decisions; to be reviewed and updated by the author as the project evolves.*
+*Tools / AI assistance: GDD drafted with Claude Code (Claude Opus 5.5, Anthropic) from the author's decisions, and updated to the finished game in Phase 7; to be reviewed by the author before delivery.*
