@@ -4840,7 +4840,7 @@
       {
        "name": "text",
        "type": "string",
-       "value": "The Hollow Fog binds this stone. Its guardian nests below the caves."
+       "value": "The Hollow Fog binds this stone.\nIts guardian nests below the caves."
       },
       {
        "name": "until",
@@ -4855,7 +4855,7 @@
       {
        "name": "anchor_y",
        "type": "float",
-       "value": 816
+       "value": 888
       }
      ]
     }

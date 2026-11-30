@@ -608,6 +608,46 @@ After the closer camera, the author found Tunjo "pixeled".
 
 ---
 
+## Bigger hints, a UI font, and button glyphs
+
+**Asked by the author:**
+- hint text 2–3 times bigger;
+- a better, condensed free font;
+- on a controller, the colored Xbox button instead of the letter.
+
+**Font:**
+- **Compared** (rendered side by side): Fira Sans Condensed, Barlow Condensed and Saira Condensed, SemiBold, all SIL OFL 1.1 from Google Fonts. The author chose **Fira Sans Condensed**.
+- **Installed:** `assets/fonts/FiraSansCondensed-SemiBold.ttf` and its license `FiraSansCondensed-OFL.txt`. `assets/` is already bundled by `tools/build.sh` and the Windows build.
+- **How it's used:** `widgets.font()` loads it at `FONT_SCALE` 0.75. Fira's capitals are 1.37× pygame's default at the same size, so every screen keeps its layout; the text is about 11 % narrower. If the file is missing, it falls back to the default font.
+- **The splash's accent workaround** (the plain capital plus a stroke for "Ó") now only applies with that fallback: Fira draws Ó properly.
+- **Untouched:** the author's title screen and the debug overlays keep their own fonts.
+
+**Glyphs** (`src/ui/glyphs.py`, drawn with the game's algorithms):
+- **On a controller:** the Xbox face buttons are colored discs with a rim, a highlight and a white letter: A green, B red, X blue, Y yellow. "Left stick up/down" is a dark disc with a scanline arrow. Other buttons are dark pills with their names.
+- **On a keyboard:** keys are keycaps (a dark box with a light Bresenham frame and the key's name).
+- **Rich text:** `rich_text()` renders `{action}` tokens as these glyphs inline. It wraps by words (a token and its punctuation stay together) and honors `\n`. It's cached per string, size, device and wrap.
+- **Labels inside the glyphs** are sized from the font's measured capital height.
+
+**Hints:**
+- size 36 (was 18), wrapped at 560 design units;
+- the text's bottom sits 58 room px above the anchor, clearing Tunjo;
+- the text is kept inside the screen;
+- the seal and drop hints are split into two lines at the full stop;
+- the seal's anchor moved down onto its stones.
+
+**Cards:** the line's `{jump}` becomes the same glyph ("Press [A] again in mid-air" with a green A). `Hud.show` and `MessageCards.show` take the input mapper for that. `hints.with_buttons` (the bracketed names) was removed.
+
+**Verified headless:**
+- the jump, strike and drop hints and the feather card, on the keyboard and with `last_device = "controller"`;
+- the seal hint;
+- splash, main menu, Options, Controls, Credits, pause, map and results in the new font: nothing overflows.
+
+**Not verified:**
+- with a real controller connected (the switch follows `InputMapper.last_device`, which changes with the device last used);
+- the size on the Ally's screen.
+
+---
+
 ## Not verified yet (needs a person, a real screen or the Ally)
 - The menus driven with the Ally's controller. They use the same actions confirmed on the Ally, but haven't been tried there.
 - The Fullscreen toggle in Options, on the Ally.

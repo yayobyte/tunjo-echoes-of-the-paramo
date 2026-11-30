@@ -1,6 +1,7 @@
 """
 Shared pieces of every menu screen: fonts, text, panels, the menu list,
-controller-friendly navigation and the button hints.
+controller-friendly navigation and the button hints. The UI font is Fira
+Sans Condensed SemiBold (see font()).
 
 Hand-written algorithms in the UI:
 - panel frames: two Bresenham rectangles (src/raster/lines);
@@ -27,6 +28,10 @@ Tools / AI assistance: written with Claude Code (Claude Opus 5.5, Anthropic).
 import pygame
 
 from src.core.config import GAME_ROOT, GOLD, GOLD_DARK, UI_H, UI_SCALE, UI_W
+
+FONT_FILE = GAME_ROOT / "assets" / "fonts" / "FiraSansCondensed-SemiBold.ttf"
+FONT_SCALE = 0.75           # matches the old default font's capital height
+UI_FONT_LOADED = None       # set by the first font() call
 from src.raster.bezier import rasterize
 from src.raster.lines import bresenham
 from src.raster.paint import fill_spans, plot
@@ -78,9 +83,21 @@ def ui_size(image):
 # -- text ----------------------------------------------------------------------
 
 def font(size):
-    """pygame's default font at a DESIGN size (rendered UI_SCALE x larger)."""
+    """The UI font at a DESIGN size (rendered UI_SCALE x larger).
+
+    The font is Fira Sans Condensed SemiBold (assets/fonts/, SIL OFL 1.1).
+    Its capitals are 1.37x as tall as pygame's default font at the same
+    size, so sizes are scaled by FONT_SCALE: every screen keeps the layout
+    it was designed with. If the file is missing, pygame's default font is
+    used (and UI_FONT_LOADED is False)."""
+    global UI_FONT_LOADED
     if size not in _fonts:
-        _fonts[size] = pygame.font.Font(None, size * S)
+        try:
+            _fonts[size] = pygame.font.Font(str(FONT_FILE), max(1, round(size * S * FONT_SCALE)))
+            UI_FONT_LOADED = True
+        except (OSError, pygame.error):
+            _fonts[size] = pygame.font.Font(None, size * S)
+            UI_FONT_LOADED = False
     return _fonts[size]
 
 

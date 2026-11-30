@@ -3922,7 +3922,7 @@
       {
        "name": "text",
        "type": "string",
-       "value": "A cold wind rises from below. Hold {down}, press {jump}."
+       "value": "A cold wind rises from below.\nHold {down}, press {jump}."
       },
       {
        "name": "until",

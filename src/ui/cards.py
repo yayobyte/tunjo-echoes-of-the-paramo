@@ -36,6 +36,7 @@ from src.raster.circle import circle_points, disc_spans
 from src.raster.lines import bresenham
 from src.raster.paint import fill_disc_spans, fill_spans, plot
 from src.raster.scanline import polygon_spans
+from src.ui.glyphs import rich_text
 from src.ui.splash import build_ornament
 from src.ui.widgets import SHADOW, TEXT, TEXT_DIM, font
 
@@ -106,10 +107,11 @@ def icon(kind):
 
 # -- building the three kinds -------------------------------------------------------------
 
-def build_card(title, line, icon_kind):
-    """The small top card: icon, title, line, on a translucent panel."""
+def build_card(title, line, icon_kind, inp=None):
+    """The small top card: icon, title, line, on a translucent panel. The
+    line may hold {action} tokens, drawn as button glyphs (src/ui/glyphs)."""
     t = label(title, 24, GOLD)
-    l = label(line, 18, TEXT) if line else None
+    l = rich_text(line, 18, TEXT, inp) if line else None
     ic = icon(icon_kind)
     pad = 14 * S
     text_w = max(t.get_width(), l.get_width() if l else 0)
@@ -178,12 +180,13 @@ class MessageCards:
         self.current = None             # dict: kind, image, time, ...
         self.toast = None
 
-    def show(self, title, line="", icon_kind=None, kind="card"):
-        """Queue a card or a reward, or replace the toast."""
+    def show(self, title, line="", icon_kind=None, kind="card", inp=None):
+        """Queue a card or a reward, or replace the toast. inp: the input
+        mapper, so {action} tokens in a card's line show the right glyph."""
         if kind == "toast":
             self.toast = {"image": build_toast(title, icon_kind), "time": 0.0}
             return
-        self.queue.append((kind, title, line, icon_kind))
+        self.queue.append((kind, title, line, icon_kind, inp))
 
     def update(self, dt):
         """Age what is shown; start the next card when one ends."""
@@ -196,7 +199,7 @@ class MessageCards:
             if self.current["time"] >= TIMES[self.current["kind"]]:
                 self.current = None
         if self.current is None and self.queue:
-            kind, title, line, icon_kind = self.queue.pop(0)
+            kind, title, line, icon_kind, inp = self.queue.pop(0)
             if kind == "reward":
                 image, ornament, oy = build_reward(title, line, icon_kind)
                 glow = make_glow(round(image.get_height() * 0.6), (232, 186, 74), 0.5)
@@ -204,7 +207,7 @@ class MessageCards:
                                 "ornament_y": oy, "glow": glow, "glow_work": glow.copy(),
                                 "time": 0.0}
             else:
-                self.current = {"kind": kind, "image": build_card(title, line, icon_kind),
+                self.current = {"kind": kind, "image": build_card(title, line, icon_kind, inp),
                                 "time": 0.0}
 
     @staticmethod

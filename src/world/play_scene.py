@@ -74,7 +74,7 @@ from src.fx.shake import ScreenShake
 from src.ui.hud import Hud
 from src.world.biomes import get_biome
 from src.world.feedback import CUES
-from src.world.hints import HintLayer, with_buttons
+from src.world.hints import HintLayer
 from src.world.room_entities import RoomEntities, carve_walls
 from src.world.room_view import RoomView
 from src.world.world import door_side
@@ -268,7 +268,7 @@ class PlayScene(Scene):
         for name, data in events:
             if name == "message":
                 title, line, icon, *kind = data
-                self.hud.show(title, with_buttons(line, self.app.input), icon, *kind)
+                self.hud.show(title, line, icon, *(kind or ["card"]), inp=self.app.input)
             elif name == "rest":
                 self.rest(data)
             elif name == "spikes":

@@ -4,8 +4,10 @@ player may need guidance, and fade away when they are no longer needed.
 
 Hints live in the rooms' Tiled data, as rectangles of type "hint":
     text    the line shown, e.g. "A cold wind rises from the dark below".
-            {jump}, {attack}, {heal}, {up}... become the key or button for
-            that action on the device in use ("[Space]" or "[A]").
+            A newline (\n) forces a line break.
+            {jump}, {attack}, {heal}, {up}... become a drawn glyph for
+            that action on the device in use: a keycap ("Space") or the
+            colored Xbox button (src/ui/glyphs.py).
     after   optional condition before which the hint is hidden;
     until   optional condition after which it is gone for good;
     anchor_x, anchor_y   optional point (room pixels) for the glyph;
@@ -29,7 +31,6 @@ device (keyboard or controller) and kept.
 Tools / AI assistance: written with Claude Code (Claude Opus 5.5, Anthropic).
 """
 
-import re
 from math import sin
 
 import pygame
@@ -37,15 +38,17 @@ import pygame
 from src.raster.lines import bresenham
 from src.raster.paint import fill_spans, plot
 from src.raster.scanline import polygon_spans
-from src.core.config import UI_SCALE as S
-from src.ui.widgets import blit_center, font, text
+from src.core.config import INTERNAL_H, INTERNAL_W, UI_SCALE as S
+from src.ui.glyphs import rich_text
+from src.ui.widgets import blit_center
 
 FADE = 1.6                       # opacity change per second
-WRAP = 300                       # design units: longer hints wrap onto more lines
-LINE_SIZE = 18                   # design font size of a hint line
+WRAP = 560                       # design units: longer hints wrap onto more lines
+LINE_SIZE = 36                   # design font size of a hint line (large: read at a glance)
+TEXT_LIFT = 58                   # room px between the anchor and the text's bottom: clears
+                                 # Tunjo (45 px) when he stands at a floor-level anchor
 LINE_COLOR = (214, 220, 206)     # pale, cool: the world speaking, not the system
 GLYPH_COLOR = (200, 210, 214)
-TOKEN = re.compile(r"\{(\w+)\}")
 
 
 def make_glyph():
@@ -55,41 +58,6 @@ def make_glyph():
         plot(s, bresenham(*a, *b), (*GLYPH_COLOR, 210))
     fill_spans(s, polygon_spans([(5, 3), (7, 5), (5, 7), (3, 5)]), (*GLYPH_COLOR, 160))
     return s.convert_alpha()
-
-
-def with_buttons(string, inp):
-    """Replace {action} tokens with the first key or button bound to that
-    action on the device in use, in brackets ("[Space]" on a keyboard,
-    "[A]" on a pad)."""
-    if inp is None:
-        return TOKEN.sub(lambda m: f"[{m.group(1)}]", string)
-    pad = inp.last_device == "controller"
-
-    def name(match):
-        keys, buttons = inp.action_names(match.group(1))
-        return f"[{(buttons if pad else keys).split(' / ')[0]}]"
-    return TOKEN.sub(name, string)
-
-
-def wrapped(string):
-    """The line rendered (with its shadow), wrapped at WRAP design units and
-    centered, as one Surface built once."""
-    words, rows, row = string.split(), [], ""
-    for word in words:
-        trial = f"{row} {word}".strip()
-        if row and font(LINE_SIZE).size(trial)[0] > WRAP * S:
-            rows.append(row)
-            row = word
-        else:
-            row = trial
-    rows.append(row)
-    images = [text(r, LINE_SIZE, LINE_COLOR) for r in rows]
-    w = max(i.get_width() for i in images)
-    step = images[0].get_height() - S
-    out = pygame.Surface((w, step * (len(images) - 1) + images[-1].get_height()), pygame.SRCALPHA)
-    for n, image in enumerate(images):
-        out.blit(image, ((w - image.get_width()) // 2, n * step))
-    return out.convert_alpha()
 
 
 class Hint:
@@ -111,7 +79,7 @@ class Hint:
         """The text with its {action} tokens for the device in use, rendered once."""
         device = inp.last_device if inp else "keyboard"
         if device not in self.lines:
-            self.lines[device] = wrapped(with_buttons(self.text, inp))
+            self.lines[device] = rich_text(self.text, LINE_SIZE, LINE_COLOR, inp, WRAP).copy()
         return self.lines[device]
 
 
@@ -168,6 +136,10 @@ class HintLayer:
             image.set_alpha(round(255 * h.alpha))
             x, y = h.anchor
             rise = 4 * (1 - h.alpha)                    # drifts up a little as it appears
-            height = image.get_height() / S
-            blit_center(ui, image, (x - offset[0]) * world_to_ui,
-                        (y - 20 - offset[1]) * world_to_ui - height + rise)
+            height, half_w = image.get_height() / S, image.get_width() / S / 2
+            cx = (x - offset[0]) * world_to_ui
+            top = (y - TEXT_LIFT - offset[1]) * world_to_ui - height + rise
+            # Keep the whole line on screen (a high anchor, or one near an edge).
+            cx = min(max(cx, half_w + 8), INTERNAL_W - half_w - 8)
+            top = min(max(top, 8), INTERNAL_H - height - 8)
+            blit_center(ui, image, cx, top)

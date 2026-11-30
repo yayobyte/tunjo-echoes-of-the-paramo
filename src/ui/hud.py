@@ -80,9 +80,10 @@ class Hud:
         self.cards = MessageCards()
         self.boss_label = text("The Stone Condor", 24, MIST)
 
-    def show(self, title, line="", icon=None, kind="card"):
-        """Show a message: kind "card", "toast" or "reward" (src/ui/cards.py)."""
-        self.cards.show(title, line, icon, kind)
+    def show(self, title, line="", icon=None, kind="card", inp=None):
+        """Show a message: kind "card", "toast" or "reward" (src/ui/cards.py).
+        inp: the input mapper, for button glyphs in the line."""
+        self.cards.show(title, line, icon, kind, inp)
 
     def update(self, dt):
         """Age the message cards."""

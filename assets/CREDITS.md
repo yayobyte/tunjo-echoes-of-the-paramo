@@ -14,7 +14,9 @@ Every external asset used by the game is listed here, with its author, source an
 | Steam library art (`art_src/steamgriddb/`) | Images | Cristian (Yayo) Gutierrez | Artlist AI image generation | The author's Artlist membership |
 | Music: `menu`, `exploration`, `caves`, `altar`, `boss`, `temple` (`assets/audio/music/*.ogg`) | Music | Cristian (Yayo) Gutierrez | Generated with **Artlist AI music (Lyria 3 Pro, instrumental)**, from the briefs in `docs/ART_AUDIO_BIBLE.md`; cut into seamless loops and leveled with `tools/make_loop.py`. Sources: `art_src/music/*.mp3` | The author's Artlist membership (AI-generated output, not the stock catalog) |
 | Stingers: `pickup`, `boss_defeated`, `finish` (`assets/audio/sfx/*.ogg`) | SFX | Cristian (Yayo) Gutierrez | Generated with **Artlist AI music (Lyria 3)**, 30 s clips cut to 4–5 s with `tools/make_loop.py --stinger`. Sources: `art_src/music/stinger_*.mp3` (`pickup` regenerated once: the first version sounded like a dance track) | The author's Artlist membership (AI-generated output) |
-| UI text | Font | GNU FreeFont (FreeSansBold) | pygame-ce's built-in default font | GPL with the font exception, bundled with pygame-ce |
+| UI text (menus, HUD, cards, hints, splash) | Font | **Fira Sans Condensed SemiBold**, by the Mozilla Foundation and Telefónica S.A. (Carrois Apostrophe) | `assets/fonts/FiraSansCondensed-SemiBold.ttf`, from Google Fonts (github.com/google/fonts) | **SIL Open Font License 1.1**, `assets/fonts/FiraSansCondensed-OFL.txt` |
+| The title screen's text, the debug overlay | Font | GNU FreeFont (FreeSansBold) | pygame-ce's built-in default font | GPL with the font exception, bundled with pygame-ce |
+| Button glyphs (Xbox-colored face buttons, keycaps, stick arrows) | Graphics | This project | Drawn in code with the hand-written algorithms (`src/ui/glyphs.py`); the colors follow the Xbox convention, no logos or trademarks | Part of this project |
 
 ## Planned (not in the game yet)
 
@@ -22,6 +24,5 @@ Every external asset used by the game is listed here, with its author, source an
 | --- | --- | --- | --- |
 | Moss Beetle, Fog Moth, Lagoon Toad, Stone Condor | Sprites | Tripo AI model + rig + animations, rendered with `tools/render_sprites.py` (Tunjo is done) | `assets/sprites/<name>/` |
 | Recorded sound effects (optional) | SFX | jsfxr or CC0 libraries, replacing synthesized ones by name | `assets/audio/sfx/<name>.wav` |
-| A UI font (optional) | Font | A pixel font from Google Fonts was discussed | `assets/fonts/` (SIL OFL 1.1) |
 
 When a planned asset arrives, move it to the first table with its exact source and license.

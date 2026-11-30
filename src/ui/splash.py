@@ -55,15 +55,17 @@ def spaced_text(string, size, color, tracking):
     """Text with extra space between letters (design units), plus a shadow.
 
     pygame can't track letters, so each character is rendered alone and
-    placed by its own advance width plus the tracking. The default font
-    squashes accented capitals (Ó) to fit its line height, which makes them
-    look lowercase, so those are drawn as the plain capital plus an acute
-    accent: a short Bresenham stroke above the letter.
+    placed by its own advance width plus the tracking. pygame's default
+    font (only used if the UI font is missing) squashes accented capitals
+    (Ó) to fit its line height, so with it those are drawn as the plain
+    capital plus an acute accent: a short Bresenham stroke.
     """
     f = font(size)
+    from src.ui import widgets                   # whether the UI font loaded (after font())
+    acute = {} if widgets.UI_FONT_LOADED else ACUTE
     pad = 6 * S                                   # room above the capitals for accents
-    glyphs = [(ch, f.render(ACUTE.get(ch, ch), True, color),
-               f.render(ACUTE.get(ch, ch), True, SHADOW)) for ch in string]
+    glyphs = [(ch, f.render(acute.get(ch, ch), True, color),
+               f.render(acute.get(ch, ch), True, SHADOW)) for ch in string]
     gap = round(tracking * S)
     width = sum(g.get_width() for _, g, _ in glyphs) + gap * (len(glyphs) - 1) + 3
     surface = pygame.Surface((width, f.get_height() + pad + 3), pygame.SRCALPHA)
@@ -71,7 +73,7 @@ def spaced_text(string, size, color, tracking):
     for ch, front, back in glyphs:
         surface.blit(back, (x + 2, pad + 2))
         surface.blit(front, (x, pad))
-        if ch in ACUTE:
+        if ch in acute:
             box = front.get_bounding_rect()
             x0, y0 = x + box.centerx - S, pad + box.top - 2 * S
             stroke = list(bresenham(x0, y0, x0 + 3 * S, y0 - 3 * S))
