@@ -5,8 +5,11 @@ Usage:
     python main.py              # fullscreen (as on the ROG Ally X)
     python main.py --windowed   # window, for development
 
-Phase 1: Tunjo in a movement test room. Esc (or Start on a controller)
-quits until the pause menu exists in Phase 4. F3 shows the debug overlay.
+    python main.py --windowed --room fog_caves            # start in a room
+    python main.py --windowed --room fog_caves --door down
+
+Esc (or Start on a controller) quits until the pause menu exists in
+Phase 4. F3 shows the debug overlay and enables the dev keys.
 
 Tools / AI assistance: Python 3, pygame-ce 2.5.8. Written with Claude Code
 (Claude Opus 5.5, Anthropic).
@@ -30,6 +33,8 @@ def parse_args():
     parser = argparse.ArgumentParser(description=GAME_TITLE)
     parser.add_argument("--windowed", action="store_true",
                         help="run in a window instead of fullscreen")
+    parser.add_argument("--room", help="dev: start in this room (id from niveles/world.json)")
+    parser.add_argument("--door", help="dev: arrive through this door of --room")
     return parser.parse_args()
 
 
@@ -37,7 +42,7 @@ def main():
     """Create the game and open the title screen, which starts the play scene."""
     args = parse_args()
     game = Game(windowed=args.windowed)
-    game.run(TitleScene(lambda: PlayScene(game.debug)))
+    game.run(TitleScene(lambda: PlayScene(game.debug, game.assets, args.room, args.door)))
 
 
 if __name__ == "__main__":

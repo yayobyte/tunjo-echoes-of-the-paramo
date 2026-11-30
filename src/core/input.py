@@ -59,6 +59,9 @@ class StepInput:
     down: bool
     jump_held: bool
     jump_pressed: bool   # True on exactly one physics step per press
+    attack_pressed: bool = False
+    up_pressed: bool = False      # rest at an altar
+    heal_held: bool = False
 
 
 class InputMapper:
@@ -200,6 +203,9 @@ class InputMapper:
             down="down" in self.held,
             jump_held="jump" in self.held,
             jump_pressed="jump" in self._pending,
+            attack_pressed="attack" in self._pending,
+            up_pressed="up" in self._pending,
+            heal_held="heal" in self.held,
         )
         self._pending.clear()
         return step

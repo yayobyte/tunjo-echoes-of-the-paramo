@@ -21,6 +21,7 @@ Tools / AI assistance: written with Claude Code (Claude Opus 5.5, Anthropic).
 
 import pygame
 
+from src.core.assets import AssetCache
 from src.core.config import (BINDINGS_FILE, FPS_CAP, GAME_TITLE, INTERNAL_H,
                              INTERNAL_W, MAX_FRAME_TIME, STEP)
 from src.core.debug import DebugOverlay
@@ -40,6 +41,7 @@ class Game:
         self.clock = pygame.time.Clock()
         self.input = InputMapper(BINDINGS_FILE)
         self.debug = DebugOverlay()
+        self.assets = AssetCache()
         self.scene = None
         self.running = True
         self.frame_dt = 0.0

@@ -1,0 +1,48 @@
+{
+ "name": "collision",
+ "type": "tileset",
+ "version": "1.10",
+ "tiledversion": "1.10.2",
+ "image": "collision.png",
+ "imagewidth": 72,
+ "imageheight": 24,
+ "tilewidth": 24,
+ "tileheight": 24,
+ "tilecount": 3,
+ "columns": 3,
+ "margin": 0,
+ "spacing": 0,
+ "transparentcolor": "#000000",
+ "tiles": [
+  {
+   "id": 0,
+   "properties": [
+    {
+     "name": "kind",
+     "type": "string",
+     "value": "solid"
+    }
+   ]
+  },
+  {
+   "id": 1,
+   "properties": [
+    {
+     "name": "kind",
+     "type": "string",
+     "value": "oneway"
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "properties": [
+    {
+     "name": "kind",
+     "type": "string",
+     "value": "spike"
+    }
+   ]
+  }
+ ]
+}

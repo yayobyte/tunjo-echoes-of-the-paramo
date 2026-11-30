@@ -1,0 +1,341 @@
+"""
+RoomEntities: the creatures and objects of the current room, and the rules
+of how they touch Tunjo.
+
+Built from the Tiled "objects" layer when a room loads, filtered by the
+run's Progress (taken gold, broken walls, beaten bosses and enemies killed
+since the last rest stay gone).
+
+Each physics step, after Tunjo has moved:
+  1. enemies, projectiles, drops and walls update;
+  2. the slash hits enemies, walls, projectiles and spikes. A down-slash
+     that hits anything (spikes included) is a pogo: Tunjo bounces;
+  3. Tunjo takes contact damage from enemies, projectiles and spikes.
+     Spikes also send Tunjo back to the last safe ground;
+  4. pickups, altars (Up) and the temple gate.
+What the scene must react to comes back as (name, data) events:
+"message", "rest", "spikes", "boss_defeated", "finished".
+
+Breakable walls are carved out of the grid BEFORE the room's terrain is
+rendered (carve_walls), so the terrain has a hole where each wall is. The
+wall then draws itself, and its tiles are made solid again until it breaks.
+
+Tools / AI assistance: written with Claude Code (Claude Opus 5.5, Anthropic).
+"""
+
+from src.core.config import TILE
+from src.entities.combat import body_rect, make_slash_sprites, overlaps, touches_spikes
+from src.entities.condor import StoneCondor
+from src.entities.enemies import ENEMY_KINDS, Context
+from src.entities.items import (AbilityPickup, Altar, BreakableWall, GoldDrop, GoldPile,
+                                TempleGate)
+from src.entities.sprites import (make_altar, make_beetle, make_condor, make_gate, make_items,
+                                  make_moth, make_projectiles, make_prompt, make_shadow,
+                                  make_toad, make_wall)
+from src.fx.glow import draw_glow, make_glow
+from src.physics.tiles import SPIKE
+from src.world.terrain import make_rock_texture
+
+MESSAGES = {
+    "golden_heart": "Golden Heart: +1 maximum health",
+    "double_jump": "Condor Feather: press Jump again in mid-air",
+}
+SAFE_MARGIN = TILE        # no spikes this close = safe ground to return to
+
+
+def carve_walls(room):
+    """Empty the tiles of every breakable wall, before the terrain renders."""
+    for obj in room.objects_of("breakable_wall"):
+        BreakableWall("", obj.x, obj.y, obj.width, obj.height, 1).set_solid(room.grid, False)
+
+
+def load_sprites(assets):
+    """Every entity sprite, built once for the whole run."""
+    get = assets.get
+    return {
+        "beetle": get("sprite_beetle", make_beetle, "global"),
+        "moth": get("sprite_moth", make_moth, "global"),
+        "toad": get("sprite_toad", make_toad, "global"),
+        "condor": get("sprite_condor", make_condor, "global"),
+        "condor_shadow": get("sprite_condor_shadow", lambda: make_shadow(80), "global"),
+        "projectiles": get("sprite_projectiles", make_projectiles, "global"),
+        "items": get("sprite_items", make_items, "global"),
+        "altar": get("sprite_altar", make_altar, "global"),
+        "slash": get("sprite_slash", make_slash_sprites, "global"),
+        "rest_prompt": get("sprite_rest_prompt", lambda: make_prompt("Up: rest"), "global"),
+        "telegraph": get("glow_telegraph", lambda: make_glow(34, (220, 210, 190), 0.9),
+                         "global"),
+        "altar_glow": get("glow_altar", lambda: make_glow(70, (232, 176, 80), 0.8), "global"),
+        "item_glow": get("glow_item", lambda: make_glow(40, (232, 186, 74), 0.7), "global"),
+    }
+
+
+class RoomEntities:
+    """Everything alive or collectable in one room."""
+
+    def __init__(self, room, progress, assets, particles, projectiles):
+        """Create the room's entities from its Tiled objects.
+
+        The particle and projectile pools belong to the scene (one per run);
+        the projectile pool is emptied here because a new room starts clean.
+        """
+        self.room = room
+        self.grid = room.grid
+        self.progress = progress
+        self.particles = particles
+        self.sprites = load_sprites(assets)
+        self.projectiles = projectiles
+        projectiles.clear()
+        self.events = []
+        self.enemies, self.gold, self.drops = [], [], []
+        self.pickups, self.altars, self.walls = [], [], []
+        self.boss = None
+        self.gate = None
+        self.time = 0.0
+        self.near_altar = None
+        rid = room.room_id
+
+        for index, obj in enumerate(room.objects):
+            key = f"{rid}:{obj.name or index}"
+            kind = obj.props.get("kind")
+            after = obj.props.get("appears_after")
+            if obj.type == "enemy":
+                if kind == "stone_condor":
+                    if "stone_condor" not in progress.bosses:
+                        self.boss = StoneCondor("stone_condor", obj.x, obj.y, self.grid)
+                        self.enemies.append(self.boss)
+                elif key not in progress.killed and kind in ENEMY_KINDS:
+                    self.enemies.append(ENEMY_KINDS[kind](key, obj.x, obj.y))
+            elif obj.type == "gold" and key not in progress.collected:
+                self.gold.append(GoldPile(key, obj.x, obj.y, int(obj.props.get("amount", 5))))
+            elif obj.type == "ability_pickup" and kind not in progress.items | progress.abilities:
+                self.pickups.append(AbilityPickup(key, kind, obj.x, obj.y, after))
+            elif obj.type == "altar":
+                self.altars.append(Altar(obj.name, rid, obj.x, obj.y, after))
+            elif obj.type == "breakable_wall" and key not in progress.broken:
+                wall = BreakableWall(key, obj.x, obj.y, obj.width, obj.height,
+                                     int(obj.props.get("hits", 3)))
+                wall.set_solid(self.grid, True)
+                self.walls.append(wall)
+            elif obj.type == "gate":
+                self.gate = TempleGate(obj.x, obj.y, obj.width, obj.height)
+                self.gate_sprite = assets.get("sprite_gate",
+                                              lambda o=obj: make_gate(int(o.width), int(o.height)))
+
+        rock = assets.get("rock_texture", make_rock_texture, "global")
+        self.wall_sprites = {
+            w.key: assets.get(("wall", w.width, w.height, w.hits),
+                              lambda w=w: make_wall(int(w.width), int(w.height), w.hits, rock))
+            for w in self.walls}
+        self.context = Context(self.grid, None, self.projectiles, particles,
+                               self.sprites, self.events)
+
+    # -- queries -------------------------------------------------------------------
+
+    @property
+    def doors_locked(self):
+        """Doors don't work while a boss fight is on."""
+        return self.boss is not None and self.boss.engaged
+
+    def altar(self, name):
+        """The altar with this name, or None."""
+        return next((a for a in self.altars if a.name == name), None)
+
+    def counts(self):
+        """Entity counts for the debug overlay."""
+        alive = sum(1 for e in self.enemies if not e.dead)
+        return alive, len(self.gold) + len(self.drops) + len(self.pickups)
+
+    # -- update --------------------------------------------------------------------
+
+    def update(self, dt, player, inp):
+        """One physics step of the room (see the module docstring)."""
+        self.time += dt
+        self.events.clear()
+        self.context.player = player
+        for enemy in self.enemies:
+            enemy.update(dt, self.context)
+        self.projectiles.update(dt, self.grid)
+        for drop in self.drops:
+            drop.update(dt, self.grid)
+        for wall in self.walls:
+            wall.update(dt)
+
+        if not player.dead:
+            if player.slash.active:
+                self._resolve_slash(player)
+            self._resolve_damage(player)
+            self._resolve_pickups(player)
+            self._resolve_altars(player, inp)
+            if player.body.on_ground and not self._near_spikes(player.body):
+                player.safe_spot = (player.body.x, player.body.y)
+
+        # Forget what is gone for good. The boss stays until it has flown off.
+        self.enemies = [e for e in self.enemies
+                        if not e.dead or (e is self.boss and not self._boss_gone())]
+        self.drops = [d for d in self.drops if not d.taken]
+        return self.events
+
+    def _boss_gone(self):
+        """True once the freed condor has left the screen."""
+        return self.boss.state == "freed" and self.boss.timer <= 0
+
+    def _resolve_slash(self, player):
+        """What the active slash hits this step."""
+        slash = player.slash
+        box = slash.hitbox(player.body)
+        pogo = False
+        cx = player.body.center[0]
+        for enemy in self.enemies:
+            if enemy in slash.hit or enemy.dead or not overlaps(box, enemy.rect()):
+                continue
+            slash.hit.add(enemy)
+            if enemy.hit(1, cx, self.context):
+                self._enemy_defeated(enemy)
+            pogo = True
+        for wall in self.walls:
+            if wall in slash.hit or not overlaps(box, wall.rect()):
+                continue
+            slash.hit.add(wall)
+            for _ in range(5):
+                self.particles.spawn("ash", wall.x + wall.width / 2, box[1] + box[3] / 2)
+            if wall.hit(self.grid):
+                self.progress.broken.add(wall.key)
+                for _ in range(24):
+                    self.particles.spawn("ash", wall.x + wall.width / 2, wall.y + wall.height / 2)
+                self.walls.remove(wall)
+                self.events.append(("message", "The wall crumbles"))
+            pogo = True
+        for p in list(self.projectiles.active):
+            if p.kind != "shockwave" and overlaps(box, p.rect()):
+                self.projectiles.kill(p)
+                pogo = True
+        if slash.direction == "down":
+            if not pogo and "spikes" not in slash.hit and touches_spikes(self.grid, box, 0):
+                slash.hit.add("spikes")
+                pogo = True
+            if pogo:
+                player.pogo()
+                slash.cancel()          # one bounce per swing
+        elif pogo and slash.direction == "side" and "recoil" not in slash.hit:
+            slash.hit.add("recoil")
+            player.recoil()
+
+    def _enemy_defeated(self, enemy):
+        """Count the kill and drop its gold."""
+        if enemy is not self.boss:
+            self.progress.killed.add(enemy.key)
+        x, y, w, h = enemy.rect()
+        for _ in range(enemy.gold):
+            self.drops.append(GoldDrop(x + w / 2, y + h / 2))
+
+    def _resolve_damage(self, player):
+        """Contact with enemies, projectiles and spikes."""
+        body = body_rect(player.body)
+        for enemy in self.enemies:
+            rect = enemy.contact_rect()
+            if rect and overlaps(body, rect):
+                player.hurt(rect[0] + rect[2] / 2)
+        for p in list(self.projectiles.active):
+            if overlaps(body, p.rect()) and player.hurt(p.x):
+                if p.kind != "shockwave":
+                    self.projectiles.kill(p)
+        if touches_spikes(self.grid, body):
+            if player.hurt(player.body.center[0]):
+                self.events.append(("spikes", None))
+
+    def _near_spikes(self, body):
+        """True if spikes are within SAFE_MARGIN of the body."""
+        for _, _, kind in self.grid.tiles_in_rect(body.x - SAFE_MARGIN, body.y,
+                                                  body.width + 2 * SAFE_MARGIN,
+                                                  body.height + 2):
+            if kind == SPIKE:
+                return True
+        return False
+
+    def _resolve_pickups(self, player):
+        """Gold piles, enemy drops, abilities and the temple gate."""
+        body = body_rect(player.body)
+        progress = self.progress
+        for pile in self.gold:
+            if overlaps(body, pile.rect()):
+                pile.taken = True
+                progress.gold += pile.amount
+                progress.collected.add(pile.key)
+                for _ in range(6):
+                    self.particles.spawn("glint", pile.x, pile.y - 6)
+        self.gold = [g for g in self.gold if not g.taken]
+        for drop in self.drops:
+            if drop.ready() and overlaps(body, drop.rect()):
+                drop.taken = True
+                progress.gold += 1
+        for item in self.pickups:
+            if item.visible(progress.bosses) and overlaps(body, item.rect()):
+                item.taken = True
+                if item.kind == "double_jump":
+                    progress.abilities.add("double_jump")
+                else:
+                    progress.items.add(item.kind)
+                    progress.max_hp += 1
+                    player.refill(progress.max_hp, progress.max_gourds)
+                for _ in range(14):
+                    self.particles.spawn("glint", item.x, item.y - 28)
+                self.events.append(("message", MESSAGES.get(item.kind, item.kind)))
+        self.pickups = [p for p in self.pickups if not p.taken]
+        if self.gate and not progress.finished and overlaps(body, self.gate.rect()):
+            progress.finished = True
+            self.events.append(("finished", None))
+
+    def _resolve_altars(self, player, inp):
+        """Up beside a lit altar: rest."""
+        self.near_altar = None
+        for altar in self.altars:
+            if altar.active(self.progress.bosses) and altar.in_reach(player.body):
+                self.near_altar = altar
+                if inp.up_pressed and player.body.on_ground:
+                    self.events.append(("rest", altar))
+
+    # -- draw ----------------------------------------------------------------------
+
+    def draw_back(self, surface, offset):
+        """Props behind the creatures: gate, altars, walls, shadow."""
+        sprites, bosses = self.sprites, self.progress.bosses
+        if self.gate:
+            self.gate.draw(surface, offset, self.gate_sprite)
+        for altar in self.altars:
+            lit = altar.active(bosses)
+            if lit:
+                draw_glow(surface, sprites["altar_glow"], (altar.x, altar.y - 40), offset)
+            altar.draw(surface, offset, sprites["altar"], lit)
+        for wall in self.walls:
+            wall.draw(surface, offset, self.wall_sprites[wall.key], self.time)
+        if self.boss:
+            shadow = self.boss.shadow_point(self.grid)
+            if shadow and shadow[2] > 0.05:
+                x, floor, _ = shadow
+                s = sprites["condor_shadow"]
+                surface.blit(s, (round(x - s.get_width() / 2 - offset[0]),
+                                 round(floor - s.get_height() / 2 - offset[1])))
+
+    def draw_front(self, surface, offset, alpha):
+        """Pickups, enemies, projectiles and prompts."""
+        sprites, bosses = self.sprites, self.progress.bosses
+        for item in self.pickups:
+            if item.visible(bosses):
+                draw_glow(surface, sprites["item_glow"], item.center(self.time), offset)
+                item.draw(surface, offset, sprites["items"], self.time)
+        for pile in self.gold:
+            pile.draw(surface, offset, sprites["items"], self.time)
+        for drop in self.drops:
+            drop.draw(surface, offset, sprites["items"], self.time)
+        for enemy in self.enemies:
+            if getattr(enemy, "telegraphing", False):
+                x, y, w, h = enemy.render_rect(alpha)
+                draw_glow(surface, sprites["telegraph"], (x + w / 2, y + h / 2), offset)
+            enemy.draw(surface, offset, alpha, sprites)
+        self.projectiles.draw(surface, offset, sprites["projectiles"], alpha)
+        if self.near_altar:
+            tag = sprites["rest_prompt"]
+            a = self.near_altar
+            surface.blit(tag, (round(a.x - tag.get_width() / 2 - offset[0]),
+                               round(a.y - 76 - offset[1])))

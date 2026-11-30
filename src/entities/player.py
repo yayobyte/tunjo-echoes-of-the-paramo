@@ -27,20 +27,44 @@ Movement model (all values in pixels and seconds):
 - Double jump: one extra air jump, only when the Condor Feather ability is
   unlocked. It recharges on landing.
 
-States: idle, run, jump (rising), fall. The animation system (Phase 5)
-reads `state` and `facing`; `events` reports one-shot moments ("jump",
-"double_jump", "land") for future dust and sound effects.
+Combat and health (Phase 3):
+
+- Attack starts a Slash (combat.py): sideways, up (Up held) or down (Down
+  held in the air). Attack presses are buffered for ATTACK_BUFFER seconds,
+  so a press just before the cooldown ends still swings.
+- Pogo: a down-slash that hits something bounces Tunjo up with
+  v = sqrt(2 g h_pogo) and gives back the double jump.
+- Hurt: lose a mask, get knocked away from the source (vx, vy impulse),
+  lose control for HURT_LOCK s, and stay invulnerable for INVULN s
+  (Tunjo blinks).
+- Heal: hold Heal on the ground for HEAL_TIME s: one gourd becomes 2 masks.
+  Moving is not possible while channeling; taking damage cancels it and
+  keeps the gourd. Heal must be released before the next one starts.
+
+States: idle, run, jump (rising), fall, heal, hurt, dead. The animation
+system (Phase 5) reads `state` and `facing`; `events` reports one-shot
+moments ("jump", "double_jump", "land", "attack", "pogo", "hurt", "heal")
+for dust and sound effects.
 
 Tools / AI assistance: written with Claude Code (Claude Opus 5.5, Anthropic).
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from math import sqrt
 
 import pygame
 
 from src.core.config import GOLD, GOLD_DARK, TILE
+from src.entities.combat import Slash
 from src.physics.body import Body
+
+ATTACK_BUFFER = 0.10     # s an early Attack press is remembered
+POGO_HEIGHT = 3.2 * TILE
+INVULN = 1.0             # s of invulnerability after a hit (GDD 4.2)
+HURT_LOCK = 0.2          # s without control after a hit
+KNOCK_VX, KNOCK_VY = 260.0, -360.0
+HEAL_TIME = 0.8          # s holding Heal to use a gourd (GDD 4.2)
+HEAL_AMOUNT = 2
 
 
 @dataclass(frozen=True)
@@ -101,6 +125,16 @@ class Player:
         self.drop_timer = 0.0
         self.air_jumps = 0
         self.can_cut = False
+        self.max_hp = self.hp = 5
+        self.max_gourds = self.gourds = 2
+        self.invuln = 0.0
+        self.hurt_timer = 0.0
+        self.heal_timer = 0.0
+        self.heal_released = True
+        self.attack_buffer = 0.0
+        self.dead = False
+        self.safe_spot = None        # last safe ground (x, y): spikes send Tunjo here
+        self.slash = Slash()
         self.sprite = self._make_placeholder()
         self.respawn()
 
@@ -109,6 +143,51 @@ class Player:
         x, feet_y = self.spawn
         self.body.teleport(x - self.WIDTH / 2, feet_y - self.HEIGHT)
         self.state = "idle"
+        self.slash.cancel()
+        self.hurt_timer = self.heal_timer = 0.0
+
+    def refill(self, max_hp, max_gourds):
+        """Full health and gourds (altars, respawn, the Golden Heart)."""
+        self.max_hp, self.max_gourds = max_hp, max_gourds
+        self.hp, self.gourds = max_hp, max_gourds
+        self.dead = False
+
+    # -- combat ----------------------------------------------------------------
+
+    def hurt(self, source_x, damage=1):
+        """Take damage from something at source_x. False if invulnerable."""
+        if self.invuln > 0 or self.dead:
+            return False
+        self.hp = max(0, self.hp - damage)
+        self.invuln = INVULN
+        self.hurt_timer = HURT_LOCK
+        self.heal_timer = 0.0                     # healing is cancelled, gourd kept
+        self.slash.cancel()
+        away = 1 if self.body.center[0] >= source_x else -1
+        self.body.vx = away * KNOCK_VX
+        self.body.vy = KNOCK_VY
+        self.can_cut = False
+        self.events.append("hurt")
+        if self.hp == 0:
+            self.dead = True
+            self.state = "dead"
+        return True
+
+    def pogo(self):
+        """Bounce off what the down-slash hit."""
+        self.body.vy = -sqrt(2 * self.tuning.gravity * POGO_HEIGHT)
+        self.air_jumps = 1 if "double_jump" in self.abilities else 0
+        self.can_cut = False
+        self.events.append("pogo")
+
+    def recoil(self):
+        """Small push back after a sideways hit, so Tunjo doesn't walk into it."""
+        self.body.vx = -self.facing * 140
+
+    @property
+    def healing(self):
+        """True while channeling a heal."""
+        return self.heal_timer > 0
 
     # -- simulation ----------------------------------------------------------
 
@@ -117,6 +196,16 @@ class Player:
         t = self.tuning
         body = self.body
         self.events = []
+        self.invuln = max(0.0, self.invuln - dt)
+        self.hurt_timer = max(0.0, self.hurt_timer - dt)
+        self.slash.update(dt)
+        if self.dead:                     # no control: just fall and settle
+            body.vx = approach(body.vx, 0.0, t.ground_decel * dt)
+            body.vy = min(body.vy + t.gravity * dt, t.max_fall)
+            body.move(grid, dt)
+            return
+        inp = self._heal(dt, inp)
+        self._attack(dt, inp)
 
         # Timers. The buffer remembers a press; coyote remembers the ground.
         self.buffer_timer = t.buffer if inp.jump_pressed else self.buffer_timer - dt
@@ -127,17 +216,18 @@ class Player:
             self.coyote_timer -= dt
         self.drop_timer = max(0.0, self.drop_timer - dt)
 
-        # Horizontal: approach the target speed.
-        target = inp.move_x * t.run_speed
-        if body.on_ground:
-            rate = t.ground_accel if inp.move_x else t.ground_decel
-        else:
-            rate = t.air_accel if inp.move_x else t.air_decel
-        body.vx = approach(body.vx, target, rate * dt)
-        if inp.move_x > 0:
-            self.facing = 1
-        elif inp.move_x < 0:
-            self.facing = -1
+        # Horizontal: approach the target speed (no control while hurt).
+        if self.hurt_timer <= 0:
+            target = inp.move_x * t.run_speed
+            if body.on_ground:
+                rate = t.ground_accel if inp.move_x else t.ground_decel
+            else:
+                rate = t.air_accel if inp.move_x else t.air_decel
+            body.vx = approach(body.vx, target, rate * dt)
+            if inp.move_x > 0 and not self.slash.visible:
+                self.facing = 1
+            elif inp.move_x < 0 and not self.slash.visible:
+                self.facing = -1
 
         # Jumping (buffered), dropping through one-way platforms, double jump.
         if self.buffer_timer > 0:
@@ -170,11 +260,43 @@ class Player:
             self.events.append("land")
             self.can_cut = False
 
-        # Falling out of the room: back to the spawn (spikes/death in Phase 3).
-        if body.y > grid.pixel_size[1] + 2 * TILE:
-            self.respawn()
-
         self._update_state()
+
+    def _heal(self, dt, inp):
+        """Channel a heal; returns the input with movement and jump removed
+        while channeling."""
+        if not inp.heal_held:
+            self.heal_released = True
+            self.heal_timer = 0.0
+            return inp
+        can_heal = (self.body.on_ground and self.gourds > 0 and self.hp < self.max_hp
+                    and self.heal_released and self.hurt_timer <= 0)
+        if not can_heal:
+            self.heal_timer = 0.0
+            return inp
+        self.heal_timer += dt
+        if self.heal_timer >= HEAL_TIME:
+            self.hp = min(self.max_hp, self.hp + HEAL_AMOUNT)
+            self.gourds -= 1
+            self.heal_timer = 0.0
+            self.heal_released = False
+            self.events.append("heal")
+        return replace(inp, move_x=0.0, jump_pressed=False, attack_pressed=False)
+
+    def _attack(self, dt, inp):
+        """Start a slash if Attack was pressed (buffered) and it's ready."""
+        self.attack_buffer = ATTACK_BUFFER if inp.attack_pressed else self.attack_buffer - dt
+        if self.attack_buffer <= 0 or not self.slash.ready or self.hurt_timer > 0:
+            return
+        if inp.up:
+            direction = "up"
+        elif inp.down and not self.body.on_ground:
+            direction = "down"
+        else:
+            direction = "side"
+        self.slash.start(direction, self.facing)
+        self.attack_buffer = 0.0
+        self.events.append("attack")
 
     def _launch(self, speed, event):
         """Start a jump with the given upward speed."""
@@ -186,7 +308,11 @@ class Player:
     def _update_state(self):
         """Pick the state from contact and velocity."""
         body = self.body
-        if body.on_ground:
+        if self.hurt_timer > 0:
+            self.state = "hurt"
+        elif self.healing:
+            self.state = "heal"
+        elif body.on_ground:
             self.state = "run" if abs(body.vx) > 5 else "idle"
         else:
             self.state = "jump" if body.vy < 0 else "fall"
@@ -216,8 +342,17 @@ class Player:
         y = body.prev_y + (body.y - body.prev_y) * alpha
         return x - 2, y   # the sprite is 4 px wider than the collision box
 
-    def draw(self, surface, camera_offset, alpha):
-        """Blit the placeholder at its interpolated screen position."""
+    def draw(self, surface, camera_offset, alpha, slash_sprites):
+        """Blit the placeholder (blinking while invulnerable) and the slash."""
         x, y = self.render_position(alpha)
         ox, oy = camera_offset
-        surface.blit(self.sprite[self.facing], (round(x - ox), round(y - oy)))
+        blink = self.invuln > 0 and int(self.invuln * 16) % 2 == 0
+        if not blink:
+            surface.blit(self.sprite[self.facing], (round(x - ox), round(y - oy)))
+        if self.slash.visible:
+            frames = slash_sprites[(self.slash.direction, self.slash.facing)]
+            arc = frames[self.slash.frame()]
+            cx = x + 2 + self.WIDTH / 2
+            cy = y + self.HEIGHT / 2
+            surface.blit(arc, (round(cx - arc.get_width() / 2 - ox),
+                               round(cy - arc.get_height() / 2 - oy)))
