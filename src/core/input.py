@@ -13,6 +13,13 @@ Devices:
   buttons, axis 0/1 and hat 0.
 - Hot-plug: a controller connected or disconnected mid-game is picked up on
   the next device event.
+- Steam's virtual pad: on Bazzite, InputPlumber hides the Ally X's own pad
+  and Steam Input re-exposes it as a virtual Xbox 360 pad (USB id
+  28de:11ff). SDL ignores that pad unless the hint
+  SDL_GAMECONTROLLER_ALLOW_STEAM_VIRTUAL_GAMEPAD is set, so the game would
+  see no controller at all. The hint is set below (unless Steam already
+  set it) before pygame starts its joystick subsystem.
+  The pads found are printed for tunjo.sh's launch log.
 
 Presses reach two consumers at different rates:
 - frame_pressed: this frame's presses, for UI and dev keys;
@@ -25,10 +32,14 @@ Tools / AI assistance: written with Claude Code (Claude Opus 5.5, Anthropic).
 
 import json
 import os
+import time
 from dataclasses import dataclass
 
-import pygame
-from pygame._sdl2 import controller as sdl_controller
+# Must be set before pygame.init() enumerates the pads (see the docstring).
+os.environ.setdefault("SDL_GAMECONTROLLER_ALLOW_STEAM_VIRTUAL_GAMEPAD", "1")
+
+import pygame  # noqa: E402
+from pygame._sdl2 import controller as sdl_controller  # noqa: E402
 
 AXIS_MAX = 32767.0  # GameController axes range from -32768 to 32767
 
@@ -113,6 +124,11 @@ class InputMapper:
                 self.controllers.append(sdl_controller.Controller(index))
             else:
                 self.joysticks.append(pygame.joystick.Joystick(index))
+        # For tunjo.sh's launch log (in Game Mode the terminal is invisible).
+        names = ([f"{pad.name} (controller)" for pad in self.controllers]
+                 + [f"{joy.get_name()} (joystick)" for joy in self.joysticks])
+        print(f"[game {time.strftime('%H:%M:%S')}] pads: "
+              f"{', '.join(names) if names else 'none'}", flush=True)
 
     # -- per-frame update ----------------------------------------------------
 

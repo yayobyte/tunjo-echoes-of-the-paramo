@@ -164,6 +164,13 @@ The author added the Steam Grid DB images, the title screen (`src/ui/title_scene
   - in a folder holding another file, it refused with the message and changed nothing;
   - art: rerun does nothing, hand-picked art is kept, an outdated own copy is replaced, missing `appid` uses the CRC id, `SteamGameId` fallback, a corrupt `shortcuts.vdf` gives a message (no crash), no Steam installed does nothing.
 
+### Ally fixes after the first Steam install
+Reported by the author: the title showed SPACE instead of the A button, and the library art didn't appear.
+- **Prompt (cause found and fixed):** on Bazzite, InputPlumber hides the Ally X's own pad (`/dev/input/event6` has mode 000) and Steam Input re-exposes it as a virtual Xbox 360 pad (USB id `28de:11ff`). SDL 2.32 ignores that pad unless `SDL_GAMECONTROLLER_ALLOW_STEAM_VIRTUAL_GAMEPAD` is set, so the game saw no controller. `src/core/input.py` now sets that hint by default before pygame starts (if Steam sets it, Steam's value wins) and prints `[game] pads: ...` to the launch log.
+  - Verified on the Ally from a desktop shell, headless: before, 0 pads; with the hint, "Steam Virtual Gamepad (controller)" and the title shows the A glyph.
+  - Not verified: a launch from Steam itself (whether Steam already sets the hint for this shortcut, and which pad it hands the game). Check the `pads:` line in the launch log.
+- **Art (no code change):** the log shows the 4 files were copied for the current shortcut id (`3972698610`), and Steam restarted at 23:37 after the copy at 23:36. The art should show from that restart on; not confirmed yet. Each time the shortcut was removed and re-added, Steam gave it a new id, so `grid/` also holds copies for three old ids (`3601799338`, `3481095150`, `4201112426`). Those are harmless but unused.
+
 ---
 
 ## Not verified yet (needs a person, a real screen or the Ally)
