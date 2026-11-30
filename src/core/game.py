@@ -17,12 +17,13 @@ Rendering at any rate then shows smooth motion, and the simulation stays
 deterministic.
 
 Two layers per frame:
-    1. the scene draws the WORLD into `canvas` (960x540): terrain, parallax,
-       entities, particles. It is then doubled to 1920x1080 with nearest-
-       neighbour scaling, so the procedural pixel art stays crisp;
+    1. the scene draws the WORLD into `canvas` (640x360): terrain, parallax,
+       entities, particles. It is then tripled to 1920x1080 with nearest-
+       neighbour scaling (an integer scale, so every pixel becomes the same
+       3x3 block and the procedural pixel art stays crisp);
     2. the scene draws the UI (text, HUD, menus, title art) straight onto
        the 1920x1080 window through a UiLayer (src/ui/widgets.py), so text
-       and images keep their full resolution instead of being doubled.
+       and images keep their full resolution instead of being scaled up.
 Screens without a world (menus, title) skip layer 1. pygame.SCALED then fits
 the 1920x1080 window to the display (1:1 on the ROG Ally X).
 
@@ -45,7 +46,7 @@ import time
 # than 1920x1080 (a laptop, a Mac in points) nearest drops whole rows and
 # columns and text gets jagged edges. "linear" blends them instead. At 1:1
 # (the ROG Ally X, fullscreen 1920x1080) it changes nothing, and the world
-# layer is already doubled with nearest by our own code, so it stays crisp.
+# layer is already tripled with nearest by our own code, so it stays crisp.
 # An environment variable is used because SDL lets it override pygame's own
 # default; it must be set before the window is created.
 os.environ.setdefault("SDL_RENDER_SCALE_QUALITY", "linear")
@@ -54,8 +55,8 @@ import pygame  # noqa: E402
 
 from src.audio.mixer import pre_init
 from src.core.assets import AssetCache
-from src.core.config import (BINDINGS_FILE, FPS_CAP, GAME_TITLE, INTERNAL_H,
-                             INTERNAL_W, MAX_FRAME_TIME, STEP, UI_H, UI_W)
+from src.core.config import (BINDINGS_FILE, FPS_CAP, GAME_TITLE, MAX_FRAME_TIME,
+                             STEP, UI_H, UI_W, VIEW_H, VIEW_W)
 from src.core.debug import DebugOverlay
 from src.core.input import InputMapper
 from src.ui.widgets import UiLayer
@@ -91,7 +92,7 @@ class Game:
         pygame.display.set_caption(GAME_TITLE)
         if windowed:
             fit_window_to_desktop()
-        self.canvas = pygame.Surface((INTERNAL_W, INTERNAL_H)).convert()
+        self.canvas = pygame.Surface((VIEW_W, VIEW_H)).convert()
         self.ui = UiLayer(self.window)
         # For tunjo.sh's launch log: when the game's window actually exists.
         print(f"[game {time.strftime('%H:%M:%S')}] window open "

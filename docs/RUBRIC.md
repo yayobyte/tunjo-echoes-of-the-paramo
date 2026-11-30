@@ -43,7 +43,7 @@ Paths are relative to the repository root. "F3" means the debug overlay (also op
 
 | Outcome | Where the project shows it |
 | --- | --- |
-| **RAA1** Vector algebra and geometric transformations in 2D | Camera translation and clamping, parallax, sprite mirroring, squash and stretch (area-preserving scaling), the 2× world scale; vector math in the moth's dive, the feather fan, knockback (`src/core/camera.py`, `src/entities/`) |
+| **RAA1** Vector algebra and geometric transformations in 2D | Camera translation and clamping, parallax, sprite mirroring, squash and stretch (area-preserving scaling), the 3× world scale, the boss camera framing two targets; vector math in the moth's dive, the feather fan, knockback (`src/core/camera.py`, `src/entities/`) |
 | **RAA2** Rasterization algorithms for primitives and curves | `src/raster/` (row 2 of section 1) |
 | **RAA3** Interactive interfaces with events and controls | The input layer: actions mapped from keyboard and controller, hot-plug, dead zone (`src/core/input.py`, `data/bindings.json`); the menus (`src/ui/`) |
 | **RAA4** A working game with physics, animation and real-time control | Fixed-timestep loop with interpolation (`src/core/game.py`); hand-written physics (`src/physics/`); animation system; the scene state machine (`src/core/scene.py`) |

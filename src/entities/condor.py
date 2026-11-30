@@ -48,6 +48,7 @@ from src.raster.bezier import bernstein
 TOP = 120.0              # flying height (center y) for swoops and slams
 LOW = 530.0              # Bezier control height that sets the dip
 SLAM_HEIGHT = 110.0
+WAKE_DISTANCE = 280.0    # px: close enough that the statue is on screen when it wakes
 
 
 def floor_below(grid, x, y):
@@ -161,7 +162,7 @@ class StoneCondor(Enemy):
         state = self.state
 
         if state == "dormant":
-            if abs(px - self.x) < 560 and ctx.player.body.on_ground:
+            if abs(px - self.x) < WAKE_DISTANCE and ctx.player.body.on_ground:
                 self.go("intro", 1.2)
                 ctx.cues.append("condor_cry")
         elif state == "intro":

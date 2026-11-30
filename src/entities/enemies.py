@@ -261,7 +261,7 @@ class Toad(Enemy):
     gold = 5
     sprite_key = "lagoon_toad"
     W, H = 32, 24
-    RANGE_X, RANGE_Y = 430.0, 260.0
+    RANGE_X, RANGE_Y = 300.0, 170.0     # inside the 640x360 view: never spits from off screen
     SPIT_PERIOD = 2.5
     TELEGRAPH = 0.4
 

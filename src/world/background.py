@@ -25,7 +25,7 @@ import random
 
 import pygame
 
-from src.core.config import INTERNAL_H, INTERNAL_W
+from src.core.config import VIEW_H, VIEW_W
 from src.raster.circle import disc_spans
 from src.raster.noise import fractal_1d
 from src.raster.paint import fill_disc_spans, fill_spans
@@ -38,11 +38,11 @@ RIDGE_STEP = 6                            # px between ridge samples
 
 def build_sky(top, bottom):
     """Screen-size vertical gradient, one fill per row."""
-    sky = pygame.Surface((INTERNAL_W, INTERNAL_H))
-    for y in range(INTERNAL_H):
-        t = y / (INTERNAL_H - 1)
+    sky = pygame.Surface((VIEW_W, VIEW_H))
+    for y in range(VIEW_H):
+        t = y / (VIEW_H - 1)
         sky.fill(tuple(round(a + (b - a) * t) for a, b in zip(top, bottom)),
-                 (0, y, INTERNAL_W, 1))
+                 (0, y, VIEW_W, 1))
     return sky.convert()
 
 
@@ -69,8 +69,8 @@ class ParallaxBackground:
         factors = FACTORS[-count:]
         for i, (color, fx) in enumerate(zip(biome.layers, factors)):
             fy = fx * VERTICAL_RATIO
-            width = int(INTERNAL_W + max(0, room_w - INTERNAL_W) * fx) + 2
-            height = int(INTERNAL_H + max(0, room_h - INTERNAL_H) * fy) + 2
+            width = int(VIEW_W + max(0, room_w - VIEW_W) * fx) + 2
+            height = int(VIEW_H + max(0, room_h - VIEW_H) * fy) + 2
             layer = pygame.Surface((width, height), pygame.SRCALPHA)
             depth = i / max(1, count - 1)        # 0 far .. 1 near
             layer_seed = seed * 31 + i
@@ -85,8 +85,8 @@ class ParallaxBackground:
     def _mountain_layer(self, layer, color, depth, seed, biome, rng, sharp, nearest, farthest):
         """Peaks closed down to the layer bottom, scanline-filled."""
         width, height = layer.get_size()
-        base_y = height - INTERNAL_H * (0.18 + 0.22 * (1 - depth))
-        amplitude = INTERNAL_H * (0.30 - 0.12 * depth)
+        base_y = height - VIEW_H * (0.18 + 0.22 * (1 - depth))
+        amplitude = VIEW_H * (0.30 - 0.12 * depth)
         frequency = 0.004 + 0.004 * depth
         points = ridge(width, base_y, amplitude, frequency, seed, sharp)
         polygon = [(0, height)] + points + [(width, height)]
@@ -99,7 +99,7 @@ class ParallaxBackground:
     def _cave_layer(self, layer, color, depth, seed):
         """Rock hanging from the top and rising from the bottom."""
         width, height = layer.get_size()
-        reach = INTERNAL_H * (0.12 + 0.18 * depth)
+        reach = VIEW_H * (0.12 + 0.18 * depth)
         frequency = 0.006 + 0.006 * depth
         top = ridge(width, 0, -reach, frequency, seed, sharp=True)
         fill_spans(layer, polygon_spans([(0, 0)] + top + [(width, 0)]), color)

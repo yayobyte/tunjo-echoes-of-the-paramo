@@ -21,11 +21,12 @@ Tools / AI assistance: written with Claude Code (Claude Opus 5.5, Anthropic).
 
 from math import exp
 
-LOOK_AHEAD = 90.0           # px ahead of the facing direction
+# Distances in room pixels, tuned for the 640x360 view (config.VIEW_W/H).
+LOOK_AHEAD = 70.0           # px ahead of the facing direction
 LOOK_AHEAD_SPEED = 3.0      # how fast the look-ahead eases in (1/s)
-DEAD_ZONE_W = 80.0          # dead zone size around the screen center
-DEAD_ZONE_H = 110.0
-VERTICAL_BIAS = -40.0       # show more above Tunjo than below
+DEAD_ZONE_W = 56.0          # dead zone size around the screen center
+DEAD_ZONE_H = 74.0
+VERTICAL_BIAS = -30.0       # show more above Tunjo than below
 FOLLOW_SPEED = 7.0          # smoothing constant k (1/s)
 
 

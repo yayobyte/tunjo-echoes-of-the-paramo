@@ -18,11 +18,12 @@ Tools / AI assistance: written with Claude Code (Claude Opus 5.5, Anthropic).
 
 import pygame
 
-from src.core.config import INTERNAL_H, INTERNAL_W
+from src.core.config import VIEW_H, VIEW_W
 from src.raster.noise import tileable_noise_2d
 
 TEXTURE_W, TEXTURE_H = 64, 16           # noise resolution before scaling
-BAND_W, BAND_H = 1024, 220              # scaled band size
+BAND_W = 1024                           # scaled band width (wider than the view)
+BAND_H = round(VIEW_H * 0.41)           # band height, a fraction of the view
 
 
 def make_fog_texture(color, seed):
@@ -40,20 +41,22 @@ def make_fog_texture(color, seed):
 class Fog:
     """Fog bands behind and in front of the terrain, plus the color wash."""
 
-    # (screen y, parallax factor, drift speed px/s, opacity, in front?)
-    BANDS = ((150, 0.15, 6.0, 0.55, False),
-             (300, 0.35, 10.0, 0.70, False),
-             (390, 1.10, 18.0, 0.35, True))
+    # (screen y as a fraction of the view height, parallax factor,
+    #  drift speed px/s, opacity, in front?)
+    BANDS = ((0.28, 0.15, 4.0, 0.55, False),
+             (0.56, 0.35, 6.5, 0.70, False),
+             (0.72, 1.10, 12.0, 0.35, True))
 
     def __init__(self, texture, color, level):
         """texture comes from make_fog_texture (cached globally)."""
         self.level = level
         self.bands = []
-        for y, factor, speed, opacity, front in self.BANDS:
+        for y_frac, factor, speed, opacity, front in self.BANDS:
+            y = round(VIEW_H * y_frac)
             band = texture.copy()
             band.set_alpha(round(255 * min(1.0, opacity * (0.35 + level))))
             self.bands.append((band, y, factor, speed, front))
-        self.wash = pygame.Surface((INTERNAL_W, INTERNAL_H))
+        self.wash = pygame.Surface((VIEW_W, VIEW_H))
         self.wash.fill(color)
         self.wash.set_alpha(round(110 * level))
 

@@ -21,7 +21,8 @@ You are improving the art and audio of *Tunjo: Echoes of the Páramo*, my finish
    - **better palms:** I'm thinking of the **Quindío wax palm** (*palma de cera*, Colombia's national tree, from the Pereira region) for the lower rooms, and richer **frailejones** for the páramo;
    - **old Spanish colonial houses** (whitewashed adobe and *tapia pisada* walls, clay-tile roofs, wooden balconies, in the style of Boyacá villages), ruined and half-swallowed by the fog;
    - **rivers and waterfalls.**
-4. **Real characters** instead of the code-drawn placeholders, as 3D models turned into sprite sheets. **Tunjo is already done** (made in Tripo, 10 animations, in `assets/sprites/tunjo/`). Still to do: the Moss Beetle, the Fog Moth, the Lagoon Toad and the Stone Condor; also optionally a better `attack_down` for Tunjo (the current one thrusts sideways, not down).
+4. **A closer camera.** I find the game too zoomed out: there's too much scenery on screen and the characters' details are lost (Tunjo is about 44 px tall in a 960×540 world, doubled to 1080p, on a 7-inch handheld). Organize the view so the characters read, without breaking the levels.
+5. **Real characters** instead of the code-drawn placeholders, as 3D models turned into sprite sheets. **Tunjo is already done** (made in Tripo, 10 animations, in `assets/sprites/tunjo/`). Still to do: the Moss Beetle, the Fog Moth, the Lagoon Toad and the Stone Condor; also optionally a better `attack_down` for Tunjo (the current one thrusts sideways, not down).
 
 ## 2. Tools and services
 
@@ -97,27 +98,48 @@ Each phase ends with:
    - List the available MCP tools.
    - Write a short art and audio bible in `docs/`: palette, references, the palm, frailejón, house and river designs per biome, the music brief per track, the sound-effect list.
    - Propose the hybrid parallax design (what stays algorithmic) and how the colonial houses fit the story.
+   - Include the camera and zoom options of Phase B in the decisions to ask me about.
    - Estimate the credits for each later phase.
    - Then ask for my decisions.
-2. **Phase B: music.**
+2. **Phase B: camera and zoom.** Do this before any new art: the zoom decides the size every background and character is drawn at.
+   - **How the view works now:**
+     - the world is drawn at 960×540 (`INTERNAL_W/H` in `src/core/config.py`) and doubled with nearest-neighbour scaling to 1920×1080;
+     - one tile is 24 px, so a screen shows 40 × 22.5 tiles;
+     - the UI layer is separate: drawn at full resolution in 960×540 "design units" through `UI_SCALE`, so it must not change size with the world.
+   - **Measure first:** what share of the screen Tunjo and each enemy cover, and what each room shows. Take screenshots of every room at the current zoom.
+   - **Propose 2–3 options, with screenshots of each in several rooms** (the Ally's 1920×1080 matters most), and ask me. For example:
+     - a smaller world view with an **integer** scale: 640×360 × 3 = 1920×1080 keeps the pixels crisp. Non-integer scales (e.g. 768×432 × 2.5) blur or shimmer the pixel art; say so if you propose one;
+     - keeping 960×540 but drawing characters bigger, and why that would or wouldn't clash with the tile art;
+     - anything better you find.
+   - **What a closer camera touches** (check each one and fix what breaks):
+     - the view size and the world/UI split (the UI must keep its full-resolution layout);
+     - the camera's look-ahead, dead zone and vertical bias (`src/core/camera.py`), and room bounds: rooms narrower or shorter than the new view, and rooms that were one screen and now scroll;
+     - the parallax layers, fog bands and sky, which are generated to the current view size;
+     - how far ahead the player can see: the moth's dive and the toad's range, the condor arena (the swoop path and its floor shadow are read across the room), spikes and gaps below;
+     - the door transitions, the map screen (unaffected or not), and the F3 overlay;
+     - the character render sizes (`--height` in `pack_sheets.py`): decide if sprites should be re-rendered larger for the new zoom, and keep their collision boxes unchanged;
+     - the frame cost: a smaller view should be cheaper; measure it.
+   - **Physics, jump heights and room layouts stay as they are,** unless I agree to a change.
+   - After my choice: implement it, check every room and the boss fight headless with screenshots, measure the frame cost, and update the GDD (resolution, art section).
+3. **Phase C: music.**
    - Generate the six tracks with Artlist; for each, show the brief and the cost first, and keep only what I approve.
    - Make them loop seamlessly, export OGG, and check level and length.
    - Add stingers if approved (pickup, boss defeated, the end).
    - Wire nothing new unless needed; the music system exists.
    - Credits. Measure memory and track-change time.
-3. **Phase C: sound effects.**
+4. **Phase D: sound effects.**
    - Map every sound name in `src/audio/sfx.py` to a source: CC0 file, generated stinger, or improved synthesis.
    - Normalize loudness, keep files short, and drop them in by name.
    - Keep the synthesizer as the fallback (it's part of the "algorithms" story).
    - Credits. Re-balance the volumes by ear with me.
-4. **Phase D: parallax and scenery.**
+5. **Phase E: parallax and scenery** (drawn for the view size chosen in Phase B).
    - Build the post-processing tool.
    - Generate the approved backgrounds and props: wax palms, frailejones, colonial ruins, river and waterfall layers.
    - Integrate them per biome (`src/world/background.py`, `decor.py`, `biomes.py`).
    - Add algorithmic water (rivers and waterfalls) and any new Tiled object types (documented in the README's Tiled table).
    - Update the GDD's art section and algorithm table.
    - Measure the frame cost on the busiest rooms.
-5. **Phase E: the enemies and the condor (Tripo by hand).** Tunjo is done; **read `docs/tripo-prompts.md` first**: his section is the worked example, and its "Done" part records every choice and the exact commands.
+6. **Phase F: the enemies and the condor (Tripo by hand).** Use the sprite sizes decided in Phase B. Tunjo is done; **read `docs/tripo-prompts.md` first**: his section is the worked example, and its "Done" part records every choice and the exact commands.
    1. **Add a paste-ready block per creature** to `docs/tripo-prompts.md` (section 2 there), following Tunjo's: a text prompt or concept-image prompt, the texture advice, the rig, and the animation prompts. Describe them as the GDD does: the Moss Beetle is a domed stone beetle with moss and one gold eye; the Fog Moth is grey with pale eyes; the Lagoon Toad is squat and fog-grey; the Stone Condor is cracked grey stone with gold glowing through the cracks, with phase-2 and freed (gold) variants. Their animation names are in the README's sprite table (`walk`; `fly`, `dive`; `sit`, `puff`; `perch`, `fly` and the `_p2` and `_free` variants).
    2. **Stop and give me one creature's block at a time.**
    3. **From my export:** inspect the GLB's animations, render, pack and check in the game (size against the creature's collision box, feet or anchor, facing, each animation and its fallbacks), with screenshots. Rewrite the prompt if the model needs another pass.
@@ -130,8 +152,8 @@ Each phase ends with:
    - **Packing:** check the color against the game's palette at game size. Tunjo's weathered texture needed `--brightness 1.75`; measure, don't guess. Use `--speed` when an animation must fit a game timer.
    - **Before rendering, track the motion** (a bone's position frame by frame in Blender) to choose frame ranges from data rather than by eye.
 
-   Each character must keep the game's collision boxes and read well at 960×540. Phase D can use the same route for 3D props (e.g. a colonial house rendered to a sprite) if that looks better than a 2D generation; propose it.
-6. **Phase F: integration and delivery.**
+   Each character must keep the game's collision boxes and read well at the view chosen in Phase B. Phase E can use the same route for 3D props (e.g. a colonial house rendered to a sprite) if that looks better than a 2D generation; propose it.
+7. **Phase G: integration and delivery.**
    - A performance pass on the Ally X numbers.
    - All builds working.
    - The GDD (art, music, sound, credits, algorithm table), README, RUBRIC and video script updated.

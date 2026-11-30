@@ -312,6 +312,84 @@ Reported by the author:
 
 ---
 
+## Art and audio upgrade, Phase A: audit, art direction, cost plan
+
+The first phase of `docs/art-audio-upgrade-prompt.md`. No code changed and no credits were spent.
+
+- **New:** `docs/ART_AUDIO_BIBLE.md`. It covers:
+  - the services and real prices;
+  - the camera options;
+  - scenery per biome;
+  - the colonial-ruins options and a cultural note;
+  - the hybrid parallax design, with the algorithm table before and after;
+  - the music briefs and the sound-effect sources;
+  - the credit plan.
+- **Services:**
+  - **Artlist** works: 15,820 credits left. Its quotes:
+    - a Lyria 3 Pro track costs 300;
+    - a 30 s Lyria 3 clip, 150;
+    - a GPT Image 2.6 image at 2K, 90 (medium quality) or 130 (high).
+  - **Meshy's** API key is rejected (401). Not needed: characters go through Tripo.
+- **Camera mock-ups** (a scratch script, headless):
+  - **Views:** 960×540 ×2, 640×360 ×3 and 768×432 ×2.5, in six rooms and during a condor swoop. The scratch script patched the world modules' view size only.
+  - **Draw, scale and UI cost** in the ridge: 3.15, 1.73 and 2.25 ms per frame.
+  - **×2.5 makes uneven pixel widths** (2 and 3 px).
+  - **Things found for Phase B:**
+    - the toad's range (430 px) and the condor's wake distance (560 px) reach past a 640-wide view; the condor already wakes just off screen today;
+    - the swoop crosses more than one 640-px screen;
+    - fog bands and ridge heights are in pixels of a 540-px view.
+- **Environment note:** the repo's `.venv` folder was missing during this session, so the checks used a scratch virtual environment with pygame-ce 2.5.8 (Python 3.14). Recreate it with `python3 -m venv .venv && .venv/bin/pip install -r requirements.txt` to run `main.py` as the README says.
+- **The author's decisions:**
+  - the camera: 640×360 ×3;
+  - the colonial ruins: the emptied village, with the extended cultural note;
+  - all four scenery items (wax palms, richer frailejones, water, painted far layers);
+  - six Lyria 3 Pro tracks, three stingers, footsteps.
+
+  Each paid generation is still quoted and approved one at a time.
+
+---
+
+## Art and audio upgrade, Phase B: a closer camera (640×360 ×3)
+
+The world view went from 960×540 ×2 to **640×360 ×3**, which the author chose in Phase A. Tunjo is now 135 px tall on a 1080p screen (12.5 % of its height) instead of 90 px. The scale is an integer, so every pixel is the same 3×3 block. Physics, jump heights and room layouts are unchanged.
+
+- **The world and the UI are split:**
+  - `config.py` has `VIEW_W/H` (640×360), `WORLD_SCALE` and `WORLD_TO_UI` (1.5);
+  - `INTERNAL_W/H` stays 960×540 as the UI's design units, so the HUD, menus and map are unchanged;
+  - world code (`game.py`, `play_scene.py`, `background.py`, `fog.py`) uses `VIEW_W/H`;
+  - the altar's "Up: rest" hint maps world points to design units with `WORLD_TO_UI`.
+- **Camera** (`camera.py`): look-ahead 90 → 70, dead zone 80×110 → 56×74, vertical bias −40 → −30.
+- **Boss camera** (`play_scene.boss_framing`):
+  - during the fight, the camera aims halfway between Tunjo and the condor, on both axes;
+  - Tunjo always stays at least 110×70 px inside the view's edge;
+  - the look-ahead is off.
+  - The vertical part matters: the condor flies 336 px above the floor, and following Tunjo alone left it above the screen.
+- **Fog and parallax:**
+  - the fog bands' positions and height are now fractions of the view height;
+  - their drift speeds are scaled by ⅔, so they move at the same speed on screen;
+  - the parallax ridges were already fractions of the view.
+- **Screen shake:** `MAX_OFFSET` 10 → 7 world px (about 21 px on screen, as before).
+- **Enemy ranges fit the view:**
+  - the toad spits from up to 300×170 px (was 430×260);
+  - the condor wakes within 280 px (was 560, which woke it off screen even before this change).
+- **Verified headless** (a scratch script and a scratch venv; the repo's `.venv` is still missing):
+  - every room loads with Tunjo on screen;
+  - **toad:** 8 spits from 200 px, none from 340 px, all from a toad on screen;
+  - **condor:**
+    - it wakes on screen;
+    - shots of each attack in phases 1 and 2 (aim, swoop, track, slam);
+    - its center is on screen in 52 % of fight frames;
+    - **every time it is within 260×200 px of Tunjo, it is on screen** (130 of 130 frames). The far end of each swoop happens off screen, but its floor shadow and the feathers stay visible.
+  - the pause and map overlays and the main menu draw correctly;
+  - `main.py --room condor_nest` starts;
+  - **draw time** in the ridge: 1.8 ms per frame (was 3.15 ms at 960×540).
+- **Not verified:**
+  - how the closer camera *feels* in motion (look-ahead, dead zone, the boss camera's swings);
+  - whether the shorter warning before platforms and gaps below hurts the caves and the slopes;
+  - the frame time on the Ally.
+
+---
+
 ## Not verified yet (needs a person, a real screen or the Ally)
 - The menus driven with the Ally's controller. They use the same actions confirmed on the Ally, but haven't been tried there.
 - The Fullscreen toggle in Options, on the Ally.

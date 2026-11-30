@@ -54,7 +54,7 @@ On the way, Tunjo frees the **Stone Condor**, the ancient guardian of the height
   | **Linux / Bazzite** on the **ASUS ROG Ally X** handheld | From Steam as a non-Steam game: `tunjo.sh` updates and starts it, or a packaged build. Controller through Steam Input |
   | **Windows** | A ready-to-run download (`Tunjo.exe`, built by GitHub Actions), or a one-command install from source |
 
-- **Display:** the world is drawn at 960×540 and scaled ×2 to 1920×1080 (the Ally X's screen), keeping the pixel look. Text, HUD and menus are drawn directly at 1920×1080 so they stay sharp.
+- **Display:** the world is drawn at 640×360 and scaled ×3 to 1920×1080 (the Ally X's screen); an integer scale keeps every pixel the same size. Text, HUD and menus are drawn directly at 1920×1080 so they stay sharp.
 
 ---
 
@@ -297,7 +297,8 @@ A **cold, misty páramo with gold as the only warm color**:
 The intended feel is a **painted canvas that breathes**: layered depth, constant subtle motion (wind, fog, particles), and soft light.
 
 ### 6.2 Visual approach
-- **Two rendering layers:** the world is drawn at 960×540 and doubled with nearest-neighbour scaling to 1920×1080 (crisp pixels); text, HUD and menus are drawn on top at full 1920×1080 (sharp text).
+- **Two rendering layers:** the world is drawn at 640×360 and tripled with nearest-neighbour scaling to 1920×1080 (crisp pixels, each a 3×3 block); text, HUD and menus are drawn on top at full 1920×1080 (sharp text), laid out in 960×540 design units.
+- **Camera:** a 640×360 view (Tunjo is 12.5 % of the screen height, 135 px on a 1080p screen), chosen over the first 960×540 view so the characters read on a 7-inch screen. It follows Tunjo with a look-ahead, a dead zone and exponential smoothing, clamped to the room. **During the boss fight** it aims halfway between Tunjo and the condor on both axes, never letting Tunjo come closer than 110×70 px to the edge; the condor is on screen whenever it is close enough to hit Tunjo, and its floor shadow warns of the rest of the swoop. Enemy ranges fit the view: the toad spits from up to 300×170 px, and the condor wakes when Tunjo is within 280 px.
 - **Scenery is drawn by code, not painted**, from each room's collision layer, with the algorithms written by hand. The heavy work runs once when a room loads, and the result is cached as images, so each frame only copies them.
 - **Characters** are **sprite-sheet animations** read from JSON files (frame rectangles, durations, loop flags, the anchor at the feet):
   1. modeled and rigged in **Tripo AI** with animation presets;
@@ -315,7 +316,7 @@ The intended feel is a **painted canvas that breathes**: layered depth, constant
 | **Value noise** | Rock texture, the drifting fog, ridge profiles in the parallax, and the screen shake (smooth random motion) |
 | **AABB collision** (`src/physics/`) | Tunjo, enemies and gold nuggets against the tile grid, one axis at a time; one-way platforms |
 | **Projectile motion** | Jumps (v₀ = √(2gh)), the Lagoon Toad's aimed glob (solved for a flight time), gold drops |
-| **2D transformations** | Camera translation, parallax, sprite mirroring, squash and stretch (scaling that keeps the area), the 2× world scale |
+| **2D transformations** | Camera translation, parallax, sprite mirroring, squash and stretch (scaling that keeps the area), the 3× world scale |
 
 - **Layers (back to front):**
   1. sky gradient;

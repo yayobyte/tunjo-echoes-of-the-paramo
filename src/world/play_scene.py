@@ -32,6 +32,10 @@ freeze this scene (it gets no fixed_update while they are shown, so the run
 timer stops). Touching the temple gate shows a banner, then fades into the
 results screen; the save slot is deleted because the run is over.
 
+Camera: the world view is 640x360 (src/core/config.py). During a boss
+fight the camera aims between Tunjo and the boss (boss_framing) with no
+look-ahead, so the arena's attacks stay on screen.
+
 Feel and sound (Phase 5): after each physics step, the cues reported by
 Tunjo, the room and this scene are looked up in src/world/feedback.py and
 turned into a sound, screen shake and hit-stop. Hit-stop freezes the whole
@@ -53,7 +57,7 @@ import pygame
 
 from src.core.animation import load_animations
 from src.core.camera import Camera
-from src.core.config import INTERNAL_H, INTERNAL_W, TILE
+from src.core.config import TILE, VIEW_H, VIEW_W, WORLD_TO_UI
 from src.core.progress import Progress
 from src.core.scene import Scene
 from src.entities.player import Player
@@ -77,6 +81,19 @@ FINISH_TIME = 3.0                   # seconds of the gate banner before the resu
 ALTAR_OFFSET = 40                   # px beside the altar where Tunjo wakes
 RUN_DUST_EVERY = 0.16               # s between dust puffs while running fast
 RUN_DUST_SPEED = 150                # px/s: slower than this raises no dust
+BOSS_PULL = 0.5                     # boss camera: how far it leans from Tunjo toward the boss
+BOSS_MARGIN = (110, 70)             # boss camera: Tunjo stays this far inside the view (x, y)
+
+
+def boss_framing(player, boss):
+    """Where the camera aims during a boss fight, per axis: part of the way
+    from Tunjo toward the boss, so both are usually on screen, but never so
+    far that Tunjo comes within BOSS_MARGIN of the view's edge."""
+    aim = []
+    for p, b, view, margin in zip(player, boss, (VIEW_W, VIEW_H), BOSS_MARGIN):
+        reach = view / 2 - margin
+        aim.append(min(max(p + (b - p) * BOSS_PULL, p - reach), p + reach))
+    return aim
 
 
 class PlayScene(Scene):
@@ -95,7 +112,7 @@ class PlayScene(Scene):
         self.player = Player((0, 0))
         self.player.abilities = self.progress.abilities      # one shared set
         self.player.refill(self.progress.max_hp, self.progress.max_gourds)
-        self.camera = Camera(INTERNAL_W, INTERNAL_H)
+        self.camera = Camera(VIEW_W, VIEW_H)
         self.particles = ParticlePool()
         self.projectiles = ProjectilePool()
         self.hud = Hud()
@@ -378,9 +395,12 @@ class PlayScene(Scene):
                                    door.props["target_door"], player.body.vx)
                 self.cues.append("door")
         cx, cy = player.body.center
-        self.camera.update(dt, cx, cy, player.facing)
-        view = (self.camera.cx - INTERNAL_W / 2, self.camera.cy - INTERNAL_H / 2,
-                INTERNAL_W, INTERNAL_H)
+        facing = player.facing
+        boss = self.entities.boss
+        if boss is not None and boss.engaged:        # frame the fight, no look-ahead
+            (cx, cy), facing = boss_framing((cx, cy), (boss.x, boss.y)), 0
+        self.camera.update(dt, cx, cy, facing)
+        view = (self.camera.cx - VIEW_W / 2, self.camera.cy - VIEW_H / 2, VIEW_W, VIEW_H)
         self.particles.update(dt, view)
         self.react()
 
@@ -393,7 +413,7 @@ class PlayScene(Scene):
         self.next_scene = ResultsScene(self.app, self.progress)
 
     def draw(self, surface, alpha):
-        """World layer (960x540): room back layers, props, creatures, Tunjo,
+        """World layer (640x360): room back layers, props, creatures, Tunjo,
         particles, front fog. Screen shake moves the whole world layer."""
         offset = self.shaken_offset(alpha)
         self.view.draw_back(surface, offset, self.time)
@@ -419,15 +439,15 @@ class PlayScene(Scene):
         if not (dx or dy):
             return ox, oy
         room_w, room_h = self.room.grid.pixel_size
-        if room_w > INTERNAL_W:
-            dx = min(max(ox + dx, 0), room_w - INTERNAL_W) - ox
-        if room_h > INTERNAL_H:
-            dy = min(max(oy + dy, 0), room_h - INTERNAL_H) - oy
+        if room_w > VIEW_W:
+            dx = min(max(ox + dx, 0), room_w - VIEW_W) - ox
+        if room_h > VIEW_H:
+            dy = min(max(oy + dy, 0), room_h - VIEW_H) - oy
         return ox + dx, oy + dy
 
     def draw_ui(self, ui, alpha):
         """UI layer (full resolution): prompts, HUD, then the fade over all."""
-        self.entities.draw_ui(ui, self.camera.offset(alpha))
+        self.entities.draw_ui(ui, self.shaken_offset(alpha), WORLD_TO_UI)
         self.hud.draw(ui, self.player, self.progress, self.entities.boss)
         if self.fade > 0:
             # Multiply the whole frame (both layers are already on the window)

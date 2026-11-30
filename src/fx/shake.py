@@ -17,7 +17,7 @@ Tools / AI assistance: written with Claude Code (Claude Opus 5.5, Anthropic).
 
 from src.raster.noise import value_noise_1d
 
-MAX_OFFSET = 10.0        # px on the world layer at full trauma
+MAX_OFFSET = 7.0         # world px at full trauma (x3 on screen: about 21 px)
 DECAY = 1.8              # trauma lost per second
 FREQUENCY = 24.0         # noise samples per second
 

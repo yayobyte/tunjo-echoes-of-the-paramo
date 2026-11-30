@@ -12,11 +12,15 @@ from pathlib import Path
 GAME_TITLE = "Tunjo: Echoes of the Páramo"
 
 # --- Display -----------------------------------------------------------------
-INTERNAL_W = 960          # the WORLD is drawn at this size and doubled
-INTERNAL_H = 540          # (each pixel becomes 2x2) to fill the screen
+VIEW_W = 640              # the WORLD is drawn at this size and tripled
+VIEW_H = 360              # (each pixel becomes 3x3) to fill 1920x1080: an
+WORLD_SCALE = 3           # integer scale keeps every pixel the same size
+INTERNAL_W = 960          # UI design units: screens are laid out in 960x540
+INTERNAL_H = 540          # coordinates, whatever the world's view size
 UI_SCALE = 2              # the UI layer (text, HUD, menus, title art) is drawn
 UI_W = INTERNAL_W * UI_SCALE      # at full 1920x1080, so it stays sharp
 UI_H = INTERNAL_H * UI_SCALE
+WORLD_TO_UI = INTERNAL_W / VIEW_W  # a world screen point -> UI design units (1.5)
 FPS_CAP = 120             # render cap; vsync usually limits it first
 
 # --- Timing ------------------------------------------------------------------
@@ -25,7 +29,7 @@ STEP = 1.0 / PHYSICS_HZ           # seconds per physics step
 MAX_FRAME_TIME = 0.25             # clamp after a hitch: avoids a "spiral of death"
 
 # --- World -------------------------------------------------------------------
-TILE = 24                 # tile size in pixels (40 x 22.5 tiles per screen)
+TILE = 24                 # tile size in pixels (26.7 x 15 tiles per screen)
 
 # --- Paths -------------------------------------------------------------------
 GAME_ROOT = Path(__file__).resolve().parents[2]

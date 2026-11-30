@@ -374,13 +374,14 @@ class RoomEntities:
             enemy.draw(surface, offset, alpha, sprites)
         self.projectiles.draw(surface, offset, sprites["projectiles"], alpha)
 
-    def draw_ui(self, ui, offset):
+    def draw_ui(self, ui, offset, world_to_ui):
         """Text over the world (full resolution): the "Up: rest" hint.
 
         offset is the camera offset; room point - offset is the point on the
-        960x540 screen, which the UiLayer scales to the full-res layer.
+        world view, and world_to_ui turns it into UI design units (960x540),
+        which the UiLayer scales to the full-res layer.
         """
         if self.near_altar:
             a = self.near_altar
-            blit_center(ui, text("Up: rest", 20, (240, 226, 180)), a.x - offset[0],
-                        a.y - 76 - offset[1])
+            blit_center(ui, text("Up: rest", 20, (240, 226, 180)),
+                        (a.x - offset[0]) * world_to_ui, (a.y - 76 - offset[1]) * world_to_ui)

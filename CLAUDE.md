@@ -42,9 +42,9 @@ Read these before working:
   - no Surfaces or fonts created per frame;
   - the F3 overlay shows pool and cache usage.
 - **Rendering: two layers** (`src/core/game.py`).
-  - **World layer:** `scene.draw(canvas, alpha)` draws at 960×540. It's doubled to 1920×1080 with nearest-neighbour scaling, which keeps the pixel look.
+  - **World layer:** `scene.draw(canvas, alpha)` draws at `VIEW_W`×`VIEW_H` (640×360). It's tripled to 1920×1080 with nearest-neighbour scaling (an integer scale), which keeps the pixel look. World code uses `VIEW_W/H`, never `INTERNAL_W/H`.
   - **UI layer:** `scene.draw_ui(ui, alpha)` draws text, HUD, menus and title art at full 1920×1080.
-  - UI code is laid out in **design units** (960×540 coordinates). `UiLayer` multiplies positions by `UI_SCALE` (2). Everything built for the UI (`widgets.text`, `panel`, `diamond`, HUD sprites) is rendered at 2×. Use `ui_size(image)` for an image's size in design units.
+  - UI code is laid out in **design units** (960×540 coordinates, `INTERNAL_W/H`); a world screen point becomes design units with `WORLD_TO_UI` (1.5). `UiLayer` multiplies positions by `UI_SCALE` (2). Everything built for the UI (`widgets.text`, `panel`, `diamond`, HUD sprites) is rendered at 2×. Use `ui_size(image)` for an image's size in design units.
   - Menu and title screens set `uses_world_layer = False`.
 - **Scenes** (`src/core/scene.py`):
   - methods: `handle_event`, `frame_update` (UI rate), `fixed_update` (physics at 120 Hz), `draw`, `draw_ui`, `debug_lines`;
