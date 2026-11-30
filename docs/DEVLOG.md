@@ -143,7 +143,14 @@ The author added the Steam Grid DB images, the title screen (`src/ui/title_scene
 
 ### Steam install from the launcher alone
 - **Goal (the author's request):** add only `tunjo.sh` to Steam; it installs the game and adds the Steam Grid DB art.
-- **Install mode in `tunjo.sh`:** when there's no `main.py` next to it, the first launch clones the repo into `tunjo-echoes-of-the-paramo/` beside it (`TUNJO_INSTALL_DIR`, `TUNJO_REPO_URL` override this). Every launch then `exec`s the clone's `tunjo.sh`, so updates keep working while Steam points at the downloaded file. The launched path is exported as `TUNJO_LAUNCHER`.
+- **Install mode in `tunjo.sh`:** when there's no `main.py` next to it, the first launch clones the repo (`TUNJO_REPO_URL` overrides it). The launched path is exported as `TUNJO_LAUNCHER`.
+  - **First version:** cloned into a `tunjo-echoes-of-the-paramo/` subfolder and `exec`'d the clone's `tunjo.sh` on every launch.
+    - **The author's report:** on the Ally, the game no longer worked from Steam after that install. The exact error wasn't captured. The same flow worked headless on the Mac, downloaded from and cloned from GitHub.
+  - **Now:** it clones **into its own folder**.
+    - It clones into a temporary `.tunjo-clone.*` folder, then moves everything up. The repo's `tunjo.sh` replaces the downloaded one. `mv` is a rename, so the running copy is safe.
+    - Steam's shortcut then points straight at the repo's launcher, with no second copy.
+    - It refuses (with a log message) if the folder holds anything besides `tunjo.sh`, so a shared folder like `~/Games` is never turned into the game.
+    - Leftovers of an interrupted install are removed first.
 - **`steam_art.py`** (new, standard library only):
   - finds this shortcut in `userdata/<user>/config/shortcuts.vdf` (hand-written binary VDF reader) by matching its target against `TUNJO_LAUNCHER` or the repo's `tunjo.sh`. Falls back to `SteamGameId >> 32` if it's one of that user's shortcut ids, and to Steam's old CRC32 id when an entry has no `appid`;
   - copies capsule, wide capsule, hero and logo to `grid/<id>p.png`, `<id>.png`, `<id>_hero.png`, `<id>_logo.png`;
@@ -153,7 +160,8 @@ The author added the Steam Grid DB images, the title screen (`src/ui/title_scene
 - **Fix:** the log-size check printed "No such file or directory" on the very first launch (its `2>/dev/null` came after the `<` redirect).
 - **Docs:** new [STEAM_INSTALL.md](STEAM_INSTALL.md) (end-user steps); README and CLAUDE.md updated.
 - **Verified headless on the Mac** (fake home folder, fake `shortcuts.vdf`):
-  - a lone `tunjo.sh` cloned the repo, created `.venv`, installed pygame-ce, copied the 4 art files and started the game; the second launch showed the update screen and copied nothing;
+  - a lone `tunjo.sh` in an empty folder installed in place (clean working tree, tracking `origin/main`, stale `.tunjo-clone.*` removed), created `.venv`, installed pygame-ce, copied the 4 art files and started the game; the second launch showed the update screen and copied nothing;
+  - in a folder holding another file, it refused with the message and changed nothing;
   - art: rerun does nothing, hand-picked art is kept, an outdated own copy is replaced, missing `appid` uses the CRC id, `SteamGameId` fallback, a corrupt `shortcuts.vdf` gives a message (no crash), no Steam installed does nothing.
 
 ---

@@ -69,7 +69,7 @@ Read these before working:
   ```
   `--debug` opens the F3 overlay at start. With the overlay open, the dev keys are: F4 toggles the double jump, F5 respawns, F6 reloads the room, PageUp/PageDown switch rooms.
 - **Ally X:** Steam runs `tunjo.sh`. On each launch it:
-  1. **install mode:** if `tunjo.sh` was downloaded on its own (no `main.py` next to it), it clones the repo next to itself and hands over to the clone's `tunjo.sh`;
+  1. **install mode:** if `tunjo.sh` was downloaded on its own (no `main.py` next to it), it clones the repo into its own folder (which must hold nothing else), so it becomes the repo's `tunjo.sh`;
   2. creates `.venv` on a fresh clone;
   3. runs `git pull --ff-only` while `update_screen.py` shows "Updating…";
   4. runs `pip install -r requirements.txt` when that file changed;

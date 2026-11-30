@@ -26,7 +26,7 @@ python3 -m venv .venv                          # once
 
 On the ROG Ally X (or any Linux), `./tunjo.sh` does all of this by itself: it creates `.venv` on the first launch, pulls the latest version, installs new dependencies when `requirements.txt` changes, and starts the game.
 
-**Installing in Steam:** download only `tunjo.sh` and add it to Steam as a non-Steam game. Its first launch clones the game next to it, installs it and adds the library art. The steps are in [docs/STEAM_INSTALL.md](docs/STEAM_INSTALL.md).
+**Installing in Steam:** download only `tunjo.sh` into an empty folder and add it to Steam as a non-Steam game. Its first launch clones the game into that folder, installs it and adds the library art. The steps are in [docs/STEAM_INSTALL.md](docs/STEAM_INSTALL.md).
 
 `pygame-ce` installs under its own name but is imported as `pygame`. Don't install classic `pygame` in the same environment.
 

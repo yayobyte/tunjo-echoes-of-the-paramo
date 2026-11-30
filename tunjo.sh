@@ -7,11 +7,10 @@
 #
 # It works in two places:
 #   - Inside the repository (main.py next to it): runs the game, as below.
-#   - On its own, downloaded without the repository ("install mode"): the
-#     first launch clones the repository next to it, into
-#     ./tunjo-echoes-of-the-paramo (or $TUNJO_INSTALL_DIR), and every launch
-#     hands over to the cloned repository's tunjo.sh. Steam keeps pointing
-#     at this downloaded file. See docs/STEAM_INSTALL.md.
+#   - Alone in an otherwise empty folder, downloaded without the repository
+#     ("install mode"): the first launch clones the repository into that
+#     same folder, so this file is replaced by the repository's tunjo.sh
+#     and Steam keeps pointing at the right file. See docs/STEAM_INSTALL.md.
 #
 # Before launching it:
 #   1. Pulls the latest changes from GitHub (fast-forward only, so local
@@ -34,8 +33,8 @@
 SELF="$(readlink -f "$0")"
 SCRIPT_DIR="$(dirname "$SELF")"
 REPO_URL="${TUNJO_REPO_URL:-https://github.com/yayobyte/tunjo-echoes-of-the-paramo.git}"
-# The file Steam started. It survives the hand-over and the re-run below, so
-# steam_art.py can find this game's shortcut in Steam.
+# The file Steam started. It survives the re-runs below, so steam_art.py
+# can find this game's shortcut in Steam.
 export TUNJO_LAUNCHER="${TUNJO_LAUNCHER:-$SELF}"
 
 # Launch log: copy all output there (tee keeps it in the terminal too).
@@ -53,19 +52,32 @@ if [ -z "$TUNJO_LOGGING" ]; then        # once: the re-runs below inherit it
                   -e 'skipping destruction (fork without exec' | tee -a "$LOG") 2>&1
 fi
 
-# Install mode: this file was downloaded on its own. Clone the repository
-# once, then hand over to its launcher (which updates and starts the game).
+# Install mode: this file was downloaded on its own. The repository is
+# cloned into this same folder, so this file becomes the repository's own
+# tunjo.sh and Steam's shortcut keeps working unchanged.
 if [ ! -f "$SCRIPT_DIR/main.py" ]; then
-    INSTALL_DIR="${TUNJO_INSTALL_DIR:-$SCRIPT_DIR/tunjo-echoes-of-the-paramo}"
-    if [ ! -d "$INSTALL_DIR/.git" ]; then
-        echo "[tunjo $(date +%T)] Installing: cloning the game into $INSTALL_DIR..."
-        command -v git > /dev/null || { echo "[tunjo] git is not installed."; exit 1; }
-        if ! git clone --quiet "$REPO_URL" "$INSTALL_DIR"; then
-            echo "[tunjo] Could not clone $REPO_URL. Check the network and launch again."
-            exit 1
-        fi
+    rm -rf "$SCRIPT_DIR"/.tunjo-clone.*          # left by an interrupted install
+    # Only tunjo.sh may be here: never turn a shared folder into the game.
+    OTHERS="$(ls -A "$SCRIPT_DIR" | grep -vx -e 'tunjo.sh' -e '.DS_Store')"
+    if [ -n "$OTHERS" ]; then
+        echo "[tunjo] To install, tunjo.sh must be alone in its own folder, but"
+        echo "[tunjo] $SCRIPT_DIR also holds: $(echo $OTHERS)"
+        echo "[tunjo] Move tunjo.sh into an empty folder (e.g. ~/Games/Tunjo) and point Steam at it there."
+        exit 1
     fi
-    exec "$INSTALL_DIR/tunjo.sh" "$@"
+    command -v git > /dev/null || { echo "[tunjo] git is not installed."; exit 1; }
+    echo "[tunjo $(date +%T)] Installing: cloning the game into $SCRIPT_DIR..."
+    CLONE="$(mktemp -d "$SCRIPT_DIR/.tunjo-clone.XXXXXX")"
+    if ! git clone --quiet "$REPO_URL" "$CLONE"; then
+        rm -rf "$CLONE"
+        echo "[tunjo] Could not clone $REPO_URL. Check the network and launch again."
+        exit 1
+    fi
+    # Move the clone (with .git) up into this folder. Its tunjo.sh replaces
+    # this file; mv is a rename, so this running copy is unaffected.
+    (shopt -s dotglob && mv -f "$CLONE"/* "$SCRIPT_DIR"/) && rmdir "$CLONE" \
+        || { echo "[tunjo] Could not move the clone into $SCRIPT_DIR."; exit 1; }
+    exec "$SCRIPT_DIR/tunjo.sh" "$@"
 fi
 
 GAME_DIR="$SCRIPT_DIR"
