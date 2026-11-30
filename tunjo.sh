@@ -36,7 +36,11 @@ if [ -z "$TUNJO_LOGGING" ]; then        # once: the re-run below inherits it
     mkdir -p "$LOG_DIR"
     [ "$(wc -c < "$LOG" 2>/dev/null || echo 0)" -gt 200000 ] && : > "$LOG"
     echo "===== launch $(date '+%Y-%m-%d %H:%M:%S') args: $* =====" >> "$LOG"
-    exec > >(tee -a "$LOG") 2>&1
+    # Steam's overlay prints harmless warnings for every program it starts
+    # (a 32-bit library that can't load into 64-bit bash/git/python, and
+    # "fork without exec" notes). They are filtered out of the log.
+    exec > >(grep --line-buffered -v -e 'gameoverlayrenderer.so' \
+                  -e 'skipping destruction (fork without exec' | tee -a "$LOG") 2>&1
 fi
 
 if [ -z "$TUNJO_NO_UPDATE" ]; then

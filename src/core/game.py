@@ -23,6 +23,8 @@ Start are handled by the scenes (pause, back), not here.
 Tools / AI assistance: written with Claude Code (Claude Opus 5.5, Anthropic).
 """
 
+import time
+
 import pygame
 
 from src.core.assets import AssetCache
@@ -41,6 +43,9 @@ class Game:
         flags = pygame.SCALED | (0 if windowed else pygame.FULLSCREEN)
         self.window = pygame.display.set_mode((INTERNAL_W, INTERNAL_H), flags, vsync=1)
         pygame.display.set_caption(GAME_TITLE)
+        # For tunjo.sh's launch log: when the game's window actually exists.
+        print(f"[game {time.strftime('%H:%M:%S')}] window open "
+              f"(video driver: {pygame.display.get_driver()})", flush=True)
         pygame.mouse.set_visible(windowed)
         self.clock = pygame.time.Clock()
         self.input = InputMapper(BINDINGS_FILE)
