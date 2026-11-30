@@ -432,7 +432,39 @@ After the closer camera, the author found Tunjo "pixeled".
   - the outline made the biggest difference.
 - **Verified headless:** the game loads the sheet (`sprites: sheets tunjo: sheet (166 frames)`), and idle and the death animation draw.
 - **Not verified:** the look in motion on a real screen and the Ally.
-- **Next:** the Phase F creatures should be packed the same way.
+- **Superseded:** the author still couldn't tell the face from the body, and saw "zipper" edges (the 1-px outline stepping along the sides, at 3×). See the next entry.
+
+---
+
+## High-resolution Tunjo over the pixel-art world
+
+**Why:** at 45 px, Tunjo's face is about 8 px tall, and the crown, ears, chest spiral and arms are 1–2 px each. No palette or outline can bring them back, because the pixels aren't there. A mock-up compared today's sprite, a 66-px pixel sprite at 2×, and a 132-px sprite drawn at full resolution. The author chose the 132-px sprite.
+
+- **Sheets can be high-resolution.**
+  - `pack_sheets.py --resolution 3` makes the frames 3× the game's pixels, keeps their soft edges (no 50 % alpha cut) and writes `"resolution": 3` in the JSON.
+  - `--height` stays in game pixels.
+- **Drawing** (`src/core/animation.py`):
+  - an `AnimationSet` with a resolution doesn't draw into the 640×360 world canvas. `draw()` queues the frame in `HIRES` at `(foot − camera) × WORLD_SCALE − anchor`, in window pixels;
+  - `Game.run` draws the queue right after scaling the world up (`flush_hires`), before the UI;
+  - pause and map, which draw the world behind them, get it for free;
+  - sub-pixel positions now show, since one world pixel is three screen pixels;
+  - squash and stretch use smooth scaling for these sets;
+  - a sheet made for another scale is resized to `WORLD_SCALE` once, at load.
+- **Layering:** Tunjo is drawn above the world's front fog band and particles. That matches GDD 6.1, where the fog greys the scenery but never Tunjo. The slash arc, glow and dust stay pixel art in the world.
+- **Memory:**
+  - the packer now wraps frames at 2048 px instead of one row per animation. Tunjo's sheet is 1984×1507, about 12 MB decoded (one row per animation would have been 7440×1370, 41 MB);
+  - the mirrored frames add 11 MB;
+  - hit-flash frames are now built the first time a frame flashes, then kept, instead of all at load (that saves up to 22 MB).
+  - **About 23 MB in total, against about 1 MB for the 45-px sheet.** The PNG is 2.1 MB.
+- **Verified headless:**
+  - F3 shows `sheet (166 frames, x3)`;
+  - idle, run, attack, the hit flash, a squashed landing and the death pose drawn at full resolution;
+  - the queue is empty after each frame;
+  - Tunjo shows behind the pause menu;
+  - draw time 1.88 ms per frame in the ridge (was 1.8);
+  - `main.py --room condor_nest` runs with the repo's new `.venv`.
+- **Not verified:** how a smooth character over pixel scenery looks in motion and on the Ally.
+- **The repo's `.venv` was recreated** (Python 3.14, pygame-ce 2.5.8 from `requirements.txt`).
 
 ---
 

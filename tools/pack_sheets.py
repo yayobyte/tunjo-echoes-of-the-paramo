@@ -33,6 +33,11 @@ Steps:
    color toward the game's gold. A dark texture renders as muddy brown at
    game size; e.g. --brightness 1.7 --warmth 0.4 brings a gold figure back
    to the palette. The transparent pixels are untouched.
+   --resolution N makes the sheet N times larger than the game's pixels
+   (Tunjo: 3, 132 px tall). The game then draws it on the full 1920x1080
+   screen instead of the 640x360 world canvas, so the character keeps the
+   detail of its render and smooth edges (alpha isn't cut). The JSON
+   records "resolution"; --height stays in game pixels.
 4. Pixel art (--colors, --outline): optional, for a crisp hand-pixeled look
    when the game scales its world up (x3 at 640x360).
    --colors N: one palette of N colors for the whole sheet, found by median
@@ -44,7 +49,9 @@ Steps:
    --outline RRGGBB: a 1-px outline around the silhouette (each transparent
      pixel touching an opaque one, up/down/left/right). Frames grow by 1 px
      on every side and the anchor moves with them, so the feet stay put.
-5. Pack: a grid, one row per animation, 1 px of padding between frames.
+5. Pack: frames in order, left to right, wrapping at 2048 px, with 1 px of
+   padding between them (no empty row ends, so the sheet stays small in
+   memory).
 6. Durations: 1 / fps per frame, divided by the animation's --speed
    factor if it has one (e.g. --speed dead=1.5 plays a slow fall 1.5x
    faster, to fit the game's 1.2 s before the death fade). Loop flags: everything loops except the
@@ -67,6 +74,7 @@ import pygame
 FORMAT = "tunjo-sheet/1"
 ONCE = "attack,attack_side,attack_up,attack_down,hurt,dead,land"
 PADDING = 1
+MAX_WIDTH = 2048            # sheet width limit: frames wrap onto the next row
 
 
 def fail(message):
@@ -81,6 +89,9 @@ def parse_args():
     parser.add_argument("--out", required=True, help="output folder, e.g. assets/sprites/tunjo")
     parser.add_argument("--name", help="sheet name (default: the --out folder's name)")
     parser.add_argument("--height", type=int, help="character height in game pixels")
+    parser.add_argument("--resolution", type=int, default=1,
+                        help="sheet pixels per game pixel: 3 = high-resolution, drawn on the "
+                             "1920x1080 screen (smooth edges, full detail)")
     parser.add_argument("--fps", type=float, help="frames per second (default: meta.json or 12)")
     parser.add_argument("--once", default=ONCE, help="animations that play once (comma-separated)")
     parser.add_argument("--facing", choices=("right", "left"), default="right",
@@ -236,12 +247,10 @@ def main():
 
     standing = union_rect(frames.get("idle") or next(iter(frames.values())))
     scale = args.height / standing.height if args.height else 1.0
+    scale *= args.resolution
     cell_w, cell_h = max(1, round(crop.width * scale)), max(1, round(crop.height * scale))
     ax, ay = ax * scale, ay * scale
 
-    columns = max(len(anim) for anim in frames.values())
-    sheet = pygame.Surface((columns * (cell_w + PADDING), len(frames) * (cell_h + PADDING)),
-                           pygame.SRCALPHA)
     fps = args.fps or float(meta.get("fps", 12))
     once = {n.strip() for n in args.once.split(",") if n.strip()}
     speeds = {}
@@ -257,7 +266,9 @@ def main():
         for surface in surfaces:
             cell = surface.subsurface(crop).copy()
             if scale != 1.0:
-                cell = crisp_alpha(pygame.transform.smoothscale(cell, (cell_w, cell_h)))
+                cell = pygame.transform.smoothscale(cell, (cell_w, cell_h))
+                if args.resolution == 1:        # pixel art: hard edges; high-res keeps soft ones
+                    cell = crisp_alpha(cell)
             cells[anim_name].append(adjust_color(cell, args.brightness, args.warmth))
     if args.colors:
         palette = quantize([c for anim in cells.values() for c in anim], args.colors)
@@ -269,14 +280,21 @@ def main():
         border = 1
         cell_w, cell_h = cell_w + 2, cell_h + 2
         ax, ay = ax + 1, ay + 1
-        sheet = pygame.Surface((columns * (cell_w + PADDING), len(frames) * (cell_h + PADDING)),
-                               pygame.SRCALPHA)
 
+    # Frames flow left to right and wrap at MAX_WIDTH, so short animations
+    # leave no empty row ends (the JSON keeps each frame's rectangle).
+    total = sum(len(anim) for anim in cells.values())
+    columns = max(1, min(total, MAX_WIDTH // (cell_w + PADDING)))
+    rows = -(-total // columns)
+    sheet = pygame.Surface((columns * (cell_w + PADDING), rows * (cell_h + PADDING)),
+                           pygame.SRCALPHA)
     animations = {}
-    for row, (anim_name, anim_cells) in enumerate(cells.items()):
+    slot = 0
+    for anim_name, anim_cells in cells.items():
         entries = []
-        for col, cell in enumerate(anim_cells):
-            x, y = col * (cell_w + PADDING), row * (cell_h + PADDING)
+        for cell in anim_cells:
+            x, y = (slot % columns) * (cell_w + PADDING), (slot // columns) * (cell_h + PADDING)
+            slot += 1
             sheet.blit(cell, (x, y))
             entries.append({"x": x, "y": y, "w": cell_w, "h": cell_h,
                             "duration": round(1 / (fps * speeds.get(anim_name, 1.0)), 4)})
@@ -291,6 +309,7 @@ def main():
     pygame.image.save(sheet, str(out / f"{name}.png"))
     data = {"format": FORMAT, "image": f"{name}.png", "fps": fps,
             "facing": -1 if args.facing == "left" else 1,
+            "resolution": args.resolution,
             "frame_size": [cell_w, cell_h], "anchor": [round(ax, 1), round(ay, 1)],
             "hitbox": hitbox, "animations": animations}
     (out / f"{name}.json").write_text(json.dumps(data, indent=2))

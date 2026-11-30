@@ -25,7 +25,18 @@ Sheet JSON (format "tunjo-sheet/1"):
                              "frames": [{"x": 0, "y": 0, "w": 48, "h": 64,
                                          "duration": 0.083}, ...]}, ...}}
 The anchor is the point of the frame drawn at the entity's feet: the
-bottom-center of its collision box. The game keeps its own collision boxes
+bottom-center of its collision box.
+
+High-resolution sheets: an optional "resolution": N says the sheet has N
+pixels per world pixel (Tunjo: 3, so 132 px tall for a 44-px character).
+Such a set is not drawn into the 640x360 world canvas; draw() adds the
+frame to a per-frame list (HIRES), and the game loop draws that list onto
+the full-resolution window right after the world is scaled up
+(flush_hires), at screen = (foot - camera) * WORLD_SCALE - anchor. The
+character keeps the detail of its 3D render and smooth edges, while the
+world stays pixel art; it is drawn above the world's front fog and
+particles (the fog never greys Tunjo, GDD 6.1). A sheet made for another
+scale is resized to WORLD_SCALE once, at load. The game keeps its own collision boxes
 (tuned for play), so the sheet's hitbox is only reported in the overlay.
 
 Missing animations: a sheet may not have every animation the game asks
@@ -34,7 +45,8 @@ says what to show instead ("fall" -> "jump" -> "idle"), and the first
 animation of the set is the last resort.
 
 Memory: frames are subsurfaces of one sheet image (no copies). The mirrored
-(left-facing) and white hit-flash frames are built once at load. Squash and
+(left-facing) frames are built once at load; a white hit-flash frame is
+built the first time that frame flashes, then kept. Squash and
 stretch uses a few fixed scale levels, each scaled frame built the first
 time it is needed and then kept, so nothing is scaled per frame.
 
@@ -45,12 +57,25 @@ import json
 
 import pygame
 
-from src.core.config import GAME_ROOT
+from src.core.config import GAME_ROOT, WORLD_SCALE
 
 SPRITES_DIR = GAME_ROOT / "assets" / "sprites"
 SHEET_FORMAT = "tunjo-sheet/1"
 SQUASH_LEVELS = 4          # scale levels on each side of 1.0
 SQUASH_STEP = 0.07         # height change per level (level 4 = +28 %)
+
+# High-resolution frames to draw this frame: (Surface, (x, y)) in window
+# pixels. Filled by AnimationSet.draw, emptied by flush_hires (no Surfaces
+# are created; it only holds references for one frame).
+HIRES = []
+
+
+def flush_hires(window):
+    """Draw the queued high-resolution frames onto the window, then clear."""
+    for image, pos in HIRES:
+        window.blit(image, pos)
+    HIRES.clear()
+
 
 # When an animation is missing, show the next one in its chain.
 FALLBACKS = {
@@ -102,12 +127,12 @@ class AnimationSet:
         self.animations = animations
         self.default = next(iter(animations))
         self.frames = {1: frames, -1: [pygame.transform.flip(f, True, False) for f in frames]}
-        self.flash = {1: [white_silhouette(f) for f in frames]}
-        self.flash[-1] = [pygame.transform.flip(f, True, False) for f in self.flash[1]]
+        self.flash = {}            # (facing, index) -> white frame, built on first use
         self.anchors = {1: anchors,
                         -1: [(f.get_width() - ax, ay) for f, (ax, ay) in zip(frames, anchors)]}
         self.resolved = {}
         self.scaled = {}           # (index, facing, flash, level) -> (Surface, anchor)
+        self.resolution = 1        # frame pixels per world pixel (1, or WORLD_SCALE)
 
     def resolve(self, name):
         """The animation to show for a requested name (see FALLBACKS)."""
@@ -131,9 +156,23 @@ class AnimationSet:
         if squash:
             image, (ax, ay) = self._squashed(index, facing, flash, squash)
         else:
-            image = (self.flash if flash else self.frames)[facing][index]
+            image = self._frame(index, facing, flash)
             ax, ay = self.anchors[facing][index]
+        if self.resolution != 1:                 # drawn on the window after scaling
+            k = self.resolution
+            HIRES.append((image, (round((foot[0] - offset[0]) * k - ax),
+                                  round((foot[1] - offset[1]) * k - ay))))
+            return
         surface.blit(image, (round(foot[0] - ax - offset[0]), round(foot[1] - ay - offset[1])))
+
+    def _frame(self, index, facing, flash):
+        """A frame, or its white hit-flash version (made the first time)."""
+        if not flash:
+            return self.frames[facing][index]
+        key = (facing, index)
+        if key not in self.flash:
+            self.flash[key] = white_silhouette(self.frames[facing][index])
+        return self.flash[key]
 
     def _squashed(self, index, facing, flash, level):
         """A frame scaled for squash and stretch, built once per level.
@@ -144,18 +183,20 @@ class AnimationSet:
         level = max(-SQUASH_LEVELS, min(SQUASH_LEVELS, level))
         key = (index, facing, flash, level)
         if key not in self.scaled:
-            image = (self.flash if flash else self.frames)[facing][index]
+            image = self._frame(index, facing, flash)
             ax, ay = self.anchors[facing][index]
             sy = 1 + level * SQUASH_STEP
             sx = 1 / sy
             w, h = image.get_size()
             size = (max(1, round(w * sx)), max(1, round(h * sy)))
-            self.scaled[key] = (pygame.transform.scale(image, size), (ax * sx, ay * sy))
+            scale = pygame.transform.smoothscale if self.resolution != 1 else pygame.transform.scale
+            self.scaled[key] = (scale(image, size), (ax * sx, ay * sy))
         return self.scaled[key]
 
     def describe(self):
         """Short text for the F3 overlay, e.g. "tunjo: sheet (24 frames)"."""
-        return f"{self.name}: {self.source} ({len(self.frames[1])} frames)"
+        hires = f", x{self.resolution}" if self.resolution != 1 else ""
+        return f"{self.name}: {self.source} ({len(self.frames[1])} frames{hires})"
 
 
 def white_silhouette(surface):
@@ -194,6 +235,11 @@ def from_sheet(name, path):
     mirrored = data.get("facing", 1) == -1        # drawn facing left: flip to the right
     default_anchor = data["anchor"]
     fps = float(data.get("fps", 12))
+    resolution = float(data.get("resolution", 1))
+    if resolution <= 0:
+        raise ValueError(f"resolution must be positive, got {resolution}")
+    # A high-resolution sheet made for another scale is resized once to WORLD_SCALE.
+    resize = WORLD_SCALE / resolution if resolution != 1 else 1.0
     frames, anchors, animations = [], [], {}
     for anim_name, anim in data["animations"].items():
         indices, durations = [], []
@@ -204,6 +250,10 @@ def from_sheet(name, path):
             if mirrored:
                 image = pygame.transform.flip(image, True, False)
                 ax = rect.width - ax
+            if resize != 1.0:
+                size = (max(1, round(rect.width * resize)), max(1, round(rect.height * resize)))
+                image = pygame.transform.smoothscale(image, size)
+                ax, ay = ax * resize, ay * resize
             indices.append(len(frames))
             frames.append(image)
             anchors.append((float(ax), float(ay)))
@@ -212,6 +262,7 @@ def from_sheet(name, path):
             animations[anim_name] = Animation(indices, durations, bool(anim.get("loop", True)))
     anims = AnimationSet(name, frames, anchors, animations, "sheet")
     anims.hitbox = data.get("hitbox")
+    anims.resolution = WORLD_SCALE if resolution != 1 else 1
     return anims
 
 

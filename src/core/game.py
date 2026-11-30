@@ -21,6 +21,9 @@ Two layers per frame:
        entities, particles. It is then tripled to 1920x1080 with nearest-
        neighbour scaling (an integer scale, so every pixel becomes the same
        3x3 block and the procedural pixel art stays crisp);
+       High-resolution characters (sheets with a "resolution") are queued
+       while the world is drawn and drawn onto the window right after the
+       scale-up (src/core/animation.py, flush_hires);
     2. the scene draws the UI (text, HUD, menus, title art) straight onto
        the 1920x1080 window through a UiLayer (src/ui/widgets.py), so text
        and images keep their full resolution instead of being scaled up.
@@ -54,6 +57,7 @@ os.environ.setdefault("SDL_RENDER_SCALE_QUALITY", "linear")
 import pygame  # noqa: E402
 
 from src.audio.mixer import pre_init
+from src.core.animation import flush_hires
 from src.core.assets import AssetCache
 from src.core.config import (BINDINGS_FILE, FPS_CAP, GAME_TITLE, MAX_FRAME_TIME,
                              STEP, UI_H, UI_W, VIEW_H, VIEW_W)
@@ -128,6 +132,7 @@ class Game:
                 if self.scene.uses_world_layer:
                     self.scene.draw(self.canvas, alpha)
                     pygame.transform.scale(self.canvas, (UI_W, UI_H), self.window)
+                    flush_hires(self.window)      # high-resolution characters
                 self.scene.draw_ui(self.ui, alpha)
                 self.debug.draw(self.window, self.frame_dt, self.debug_lines)
                 pygame.display.flip()
