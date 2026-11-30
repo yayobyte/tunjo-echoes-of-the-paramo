@@ -166,10 +166,12 @@ The author added the Steam Grid DB images, the title screen (`src/ui/title_scene
 
 ### Ally fixes after the first Steam install
 Reported by the author: the title showed SPACE instead of the A button, and the library art didn't appear.
-- **Prompt (cause found and fixed):** on Bazzite, InputPlumber hides the Ally X's own pad (`/dev/input/event6` has mode 000) and Steam Input re-exposes it as a virtual Xbox 360 pad (USB id `28de:11ff`). SDL 2.32 ignores that pad unless `SDL_GAMECONTROLLER_ALLOW_STEAM_VIRTUAL_GAMEPAD` is set, so the game saw no controller. `src/core/input.py` now sets that hint by default before pygame starts (if Steam sets it, Steam's value wins) and prints `[game] pads: ...` to the launch log.
-  - Verified on the Ally from a desktop shell, headless: before, 0 pads; with the hint, "Steam Virtual Gamepad (controller)" and the title shows the A glyph.
-  - Not verified: a launch from Steam itself (whether Steam already sets the hint for this shortcut, and which pad it hands the game). Check the `pads:` line in the launch log.
-- **Art (no code change):** the log shows the 4 files were copied for the current shortcut id (`3972698610`), and Steam restarted at 23:37 after the copy at 23:36. The art should show from that restart on; not confirmed yet. Each time the shortcut was removed and re-added, Steam gave it a new id, so `grid/` also holds copies for three old ids (`3601799338`, `3481095150`, `4201112426`). Those are harmless but unused.
+- **Prompt (cause: Steam's controller layout for the shortcut; no game bug):**
+  - Steam's log shows InputPlumber presenting the Ally to Steam as "ROG Xbox Ally Controller" (`28de:12fd`, a Steam-style controller that SDL is told to ignore). Steam's layout for the shortcut `tunjo.sh` (key `tunjosh` in `Steam Controller Configs/<user>/config/configset_28de-12fd-53d7f8c.vdf`) is `controller_switch_pro_wasd.vdf`, the Keyboard (WASD) and Mouse template, saved at 17:35. So Steam creates no virtual gamepad for the game (`mapping uses xinput : false`), the game logs `pads: none`, and the buttons arrive as keys. The title then correctly shows SPACE.
+  - Fix: in Steam, set the shortcut's controller layout to the Gamepad template. Not yet confirmed by the author.
+  - Read from the game's process when launched by Steam (23:48): Steam already sets `SDL_GAMECONTROLLER_ALLOW_STEAM_VIRTUAL_GAMEPAD=1`, plus a long `SDL_GAMECONTROLLER_IGNORE_DEVICES` list that includes the Ally's own ids.
+  - The commit `dda6306 fixed controller` sets that same hint by default in `src/core/input.py` and logs `[game] pads: ...`. It doesn't change anything under Steam. It does make Steam's desktop virtual pad visible when the game is started from a terminal on Bazzite. Verified headless: 0 pads without it, "Steam Virtual Gamepad (controller)" with it. The `pads:` log line is what showed the cause.
+- **Art (no code change):** the log shows the 4 files were copied for the current shortcut id (`3972698610`), and Steam restarted at 23:37 after the copy at 23:36. Confirmed by the author: the art appears after a Steam restart. Each time the shortcut was removed and re-added, Steam gave it a new id, so `grid/` also holds copies for three old ids (`3601799338`, `3481095150`, `4201112426`). Those are harmless but unused.
 
 ---
 
@@ -181,7 +183,7 @@ Reported by the author: the title showed SPACE instead of the A button, and the 
 - The Mac window fitting to a small desktop (`fit_window_to_desktop`), and how the linear fit looks on the author's screen.
 - The update screen's visibility in Steam Game Mode. The log shows its window opening; the author hasn't yet confirmed seeing it.
 - Frame cost on the Ally X.
-- The Steam install on the Ally: that the real `shortcuts.vdf` matches the format and paths tested, that the art appears after a Steam restart, and how long the black first launch lasts in Game Mode.
+- The Steam install on the Ally: that the real `shortcuts.vdf` matches the format and paths tested, and how long the black first launch lasts in Game Mode.
 
 ## Next
 - **Phase 5: art and audio:**
