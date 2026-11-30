@@ -22,7 +22,7 @@ Steps:
    all frames are cropped to it, so empty borders aren't stored and every
    frame keeps the same size and the same anchor.
 2. Scale (--height): the frames are resized so the character, STANDING,
-   is that many pixels tall in the game (the world is 960x540; Tunjo's
+   is that many pixels tall in the game (the world view is 640x360; Tunjo's
    collision box is 40 px tall). The standing height is measured on the idle
    frames (or the first animation), so a jump's rise or raised arms don't
    shrink the character. Downscaling uses smoothscale (averaging), then alpha is cut
@@ -33,12 +33,23 @@ Steps:
    color toward the game's gold. A dark texture renders as muddy brown at
    game size; e.g. --brightness 1.7 --warmth 0.4 brings a gold figure back
    to the palette. The transparent pixels are untouched.
-4. Pack: a grid, one row per animation, 1 px of padding between frames.
-5. Durations: 1 / fps per frame, divided by the animation's --speed
+4. Pixel art (--colors, --outline): optional, for a crisp hand-pixeled look
+   when the game scales its world up (x3 at 640x360).
+   --colors N: one palette of N colors for the whole sheet, found by median
+     cut (split the box of colors with the widest channel at its median
+     until there are N boxes; each box's average is a palette color). Every
+     opaque pixel then takes its nearest palette color, so the soft blends
+     that averaging leaves become a few flat shading bands, the same in
+     every frame.
+   --outline RRGGBB: a 1-px outline around the silhouette (each transparent
+     pixel touching an opaque one, up/down/left/right). Frames grow by 1 px
+     on every side and the anchor moves with them, so the feet stay put.
+5. Pack: a grid, one row per animation, 1 px of padding between frames.
+6. Durations: 1 / fps per frame, divided by the animation's --speed
    factor if it has one (e.g. --speed dead=1.5 plays a slow fall 1.5x
    faster, to fit the game's 1.2 s before the death fade). Loop flags: everything loops except the
    names in --once (by default: attacks, hurt, dead, land).
-6. Hitbox: the opaque area of the idle frames, relative to the frame (the
+7. Hitbox: the opaque area of the idle frames, relative to the frame (the
    game uses its own collision boxes; this is reported for reference).
 
 Runs with the game's Python (pygame-ce, no window needed).
@@ -80,6 +91,10 @@ def parse_args():
                         help="multiply every color by this (e.g. 1.7 for a dark render)")
     parser.add_argument("--warmth", type=float, default=0.0,
                         help="0..1: lower blue (and some green) toward gold")
+    parser.add_argument("--colors", type=int, default=0,
+                        help="pixel art: limit the sheet to this many colors (e.g. 12)")
+    parser.add_argument("--outline", default="",
+                        help="pixel art: 1-px outline color as RRGGBB (e.g. 3a220c)")
     return parser.parse_args()
 
 
@@ -141,6 +156,70 @@ def adjust_color(surface, brightness, warmth):
     return surface
 
 
+def median_cut(pixels, count):
+    """A palette of up to `count` colors that represents `pixels` (RGB tuples,
+    repeated as often as they occur, so common colors weigh more)."""
+    boxes = [pixels]
+    while len(boxes) < count:
+        def spread(box):
+            return max(max(c[i] for c in box) - min(c[i] for c in box) for i in range(3))
+        splittable = [b for b in boxes if len(b) > 1 and spread(b) > 0]
+        if not splittable:
+            break
+        box = max(splittable, key=spread)
+        channel = max(range(3), key=lambda i: max(c[i] for c in box) - min(c[i] for c in box))
+        box.sort(key=lambda c: c[channel])
+        boxes.remove(box)
+        boxes += [box[:len(box) // 2], box[len(box) // 2:]]
+    return [tuple(round(sum(c[i] for c in b) / len(b)) for i in range(3)) for b in boxes]
+
+
+def quantize(cells, count):
+    """Snap every opaque pixel of every cell to one shared palette (in place)."""
+    pixels = []
+    for cell in cells:
+        w, h = cell.get_size()
+        pixels += [tuple(cell.get_at((x, y)))[:3] for y in range(h) for x in range(w)
+                   if cell.get_at((x, y)).a]
+    palette = median_cut(pixels, count)
+    nearest = {}
+    for cell in cells:
+        w, h = cell.get_size()
+        for y in range(h):
+            for x in range(w):
+                r, g, b, a = cell.get_at((x, y))
+                if a:
+                    key = (r, g, b)
+                    if key not in nearest:
+                        nearest[key] = min(palette, key=lambda p: (p[0] - r) ** 2 * 3
+                                           + (p[1] - g) ** 2 * 4 + (p[2] - b) ** 2 * 2)
+                    cell.set_at((x, y), (*nearest[key], a))
+    return palette
+
+
+def outlined(cell, color):
+    """The cell grown by 1 px per side, with a 1-px outline around it."""
+    w, h = cell.get_size()
+    out = pygame.Surface((w + 2, h + 2), pygame.SRCALPHA)
+    out.blit(cell, (1, 1))
+    solid = {(x + 1, y + 1) for y in range(h) for x in range(w) if cell.get_at((x, y)).a}
+    for y in range(h + 2):
+        for x in range(w + 2):
+            if (x, y) not in solid and ((x - 1, y) in solid or (x + 1, y) in solid
+                                        or (x, y - 1) in solid or (x, y + 1) in solid):
+                out.set_at((x, y), (*color, 255))
+    return out
+
+
+def parse_hex(value):
+    """'3a220c' -> (58, 34, 12)."""
+    try:
+        value = value.lstrip("#")
+        return tuple(int(value[i:i + 2], 16) for i in (0, 2, 4))
+    except (ValueError, IndexError):
+        fail(f"--outline '{value}' should be a color like 3a220c")
+
+
 def main():
     """Crop, scale, pack and describe the frames."""
     args = parse_args()
@@ -172,14 +251,31 @@ def main():
             speeds[anim.strip()] = float(factor)
         except ValueError:
             fail(f"--speed '{item}' should look like name=1.5")
-    animations = {}
-    for row, (anim_name, surfaces) in enumerate(frames.items()):
-        entries = []
-        for col, surface in enumerate(surfaces):
+    cells = {}
+    for anim_name, surfaces in frames.items():
+        cells[anim_name] = []
+        for surface in surfaces:
             cell = surface.subsurface(crop).copy()
             if scale != 1.0:
                 cell = crisp_alpha(pygame.transform.smoothscale(cell, (cell_w, cell_h)))
-            cell = adjust_color(cell, args.brightness, args.warmth)
+            cells[anim_name].append(adjust_color(cell, args.brightness, args.warmth))
+    if args.colors:
+        palette = quantize([c for anim in cells.values() for c in anim], args.colors)
+        print(f"[pack_sheets] palette: {len(palette)} colors")
+    border = 0
+    if args.outline:
+        color = parse_hex(args.outline)
+        cells = {n: [outlined(c, color) for c in anim] for n, anim in cells.items()}
+        border = 1
+        cell_w, cell_h = cell_w + 2, cell_h + 2
+        ax, ay = ax + 1, ay + 1
+        sheet = pygame.Surface((columns * (cell_w + PADDING), len(frames) * (cell_h + PADDING)),
+                               pygame.SRCALPHA)
+
+    animations = {}
+    for row, (anim_name, anim_cells) in enumerate(cells.items()):
+        entries = []
+        for col, cell in enumerate(anim_cells):
             x, y = col * (cell_w + PADDING), row * (cell_h + PADDING)
             sheet.blit(cell, (x, y))
             entries.append({"x": x, "y": y, "w": cell_w, "h": cell_h,
@@ -188,7 +284,7 @@ def main():
 
     idle = frames.get("idle") or next(iter(frames.values()))
     hit = union_rect([s.subsurface(crop) for s in idle])
-    hitbox = [round(hit.x * scale), round(hit.y * scale),
+    hitbox = [round(hit.x * scale) + border, round(hit.y * scale) + border,
               round(hit.width * scale), round(hit.height * scale)]
 
     out.mkdir(parents=True, exist_ok=True)

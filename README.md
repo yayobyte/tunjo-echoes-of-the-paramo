@@ -204,7 +204,7 @@ So a Tunjo with only `idle` and `run` already works.
 Other options:
 - `render_sprites.py`: `--bands 2` (harder shading), `--outline 0` (no outline), `--no-toon` (the original materials), `--turn 180` (rotate the character).
 - `render_sprites.py`: `--actions "jump=Jump@15-23,fall=Jump@23-30"` takes part of an animation by its Blender frames, so one motion can give two game animations, or the wind-up can be cut so an attack strikes on its first frames. `--in-place run,hurt` removes the forward travel that many presets have.
-- `pack_sheets.py`: `--fps` (animation speed), `--speed dead=1.5` (one animation faster or slower), `--once` (which animations play once instead of looping), `--facing left`, `--brightness` and `--warmth` (a dark texture renders muddy at game size: e.g. `--brightness 1.75` brings a gold figure back to the palette).
+- `pack_sheets.py`: `--fps` (animation speed), `--speed dead=1.5` (one animation faster or slower), `--once` (which animations play once instead of looping), `--facing left`, `--brightness` and `--warmth` (a dark texture renders muddy at game size: e.g. `--brightness 1.75` brings a gold figure back to the palette), and for a crisp pixel-art look at the game's ×3 scale `--colors 14` (one shared palette, median cut) and `--outline 3a220c` (a 1-px dark outline).
 
 ### Troubleshooting
 

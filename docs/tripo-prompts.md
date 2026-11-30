@@ -175,9 +175,11 @@ Front view of a single stylized golden figurine character, a reference image for
       --out art_src/renders/tunjo --size 256 --fps 12 --turn -35 --in-place "run,hurt,dead" \
       --actions "idle=relaxed st,run=run,jump=athletic vertical@15-23,fall=athletic vertical@23-30,attack_side=sword slash: @22-34,attack_up=upward slash@2-14,attack_down=fast do@8-20,heal=slowly rais,hurt=hit_to_head@2-30,dead=defeat_03@44-84"
   .venv/bin/python tools/pack_sheets.py --in art_src/renders/tunjo --out assets/sprites/tunjo \
-      --height 44 --brightness 1.75 --once "attack_side,attack_up,attack_down,hurt,dead,jump,fall" --speed "dead=1.5"
+      --height 44 --brightness 1.75 --once "attack_side,attack_up,attack_down,hurt,dead,jump,fall" --speed "dead=1.5" \
+      --colors 14 --outline 3a220c
   ```
   The render takes about 2 minutes. `art_src/renders/` only feeds the packer and can be deleted afterwards.
+  `--colors 14 --outline 3a220c` were added after the closer camera (640×360 ×3): without them the averaged colors looked muddy and blocky at 3×. With them, the sheet becomes clean pixel art: 14 shared colors and a 1-px dark-brown outline. 10 colors lost the face; 20 looked like 14.
 
 ---
 

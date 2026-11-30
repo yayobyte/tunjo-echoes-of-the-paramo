@@ -303,7 +303,7 @@ The intended feel is a **painted canvas that breathes**: layered depth, constant
 - **Characters** are **sprite-sheet animations** read from JSON files (frame rectangles, durations, loop flags, the anchor at the feet):
   1. modeled and rigged in **Tripo AI** with animation presets;
   2. rendered in **Blender** by `tools/render_sprites.py`: an orthographic side camera framed once for all animations, a **toon look** (2–3 flat shading bands and an inverted-hull outline), a transparent background;
-  3. packed by `tools/pack_sheets.py` into one sheet and its JSON.
+  3. packed by `tools/pack_sheets.py` into one sheet and its JSON, as pixel art: shrunk to game size, limited to one shared palette (median cut, 14 colors for Tunjo) and given a 1-px dark outline, so the sprite stays crisp at the ×3 world scale.
 
   Until a character's sheet exists, the game uses an **animated placeholder drawn in code** with the same animation names (Tunjo: idle, run, jump, fall, three attacks, heal, hurt, dead). Swapping in the real art needs no code change; this was checked with a test character rendered in Blender. *Current state:* **Tunjo** uses his Tripo AI sheet: a three-quarter view, so the flat figure shows its face and chest spiral; 10 animations. The enemies and the condor still use the placeholders.
 

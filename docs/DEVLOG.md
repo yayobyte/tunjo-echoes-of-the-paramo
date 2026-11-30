@@ -413,6 +413,29 @@ The author found the course card plain: one line of text, a thin curve, two grey
 
 ---
 
+## Tunjo's sprite as clean pixel art
+
+After the closer camera, the author found Tunjo "pixeled".
+
+- **The cause** wasn't the GLB export. The 256-px renders are shrunk about 6× to 45 px with averaging, and each sprite pixel is now a 3×3 block (it was 2×2). Averaged in-between colors, blown up into hard blocks, looked muddy.
+- **The author chose clean pixel art** over high-resolution characters drawn on a separate layer.
+- **`tools/pack_sheets.py` has two new options:**
+  - `--colors N`: one palette for the whole sheet by median cut, and every opaque pixel snapped to its nearest color (a weighted RGB distance);
+  - `--outline RRGGBB`: a 1-px outline; frames grow by 1 px on each side, and the anchor and hitbox move with them.
+- **Re-rendered and re-packed** from `art_src/tunjo.blend`, with the commands recorded in `docs/tripo-prompts.md`:
+  - the renders went to a scratch folder, not `art_src/renders/`;
+  - re-packing without the new options gave a sheet byte-identical to the previous one;
+  - the new sheet adds `--colors 14 --outline 3a220c`: 166 frames of 43×47, 121 KB (was 273 KB).
+- **Compared in the game** (idle, run, attack, at ×3): the original, and 10, 14 and 20 colors with the outline.
+  - 10 colors flattened the face;
+  - 20 looked like 14;
+  - the outline made the biggest difference.
+- **Verified headless:** the game loads the sheet (`sprites: sheets tunjo: sheet (166 frames)`), and idle and the death animation draw.
+- **Not verified:** the look in motion on a real screen and the Ally.
+- **Next:** the Phase F creatures should be packed the same way.
+
+---
+
 ## Not verified yet (needs a person, a real screen or the Ally)
 - The menus driven with the Ally's controller. They use the same actions confirmed on the Ally, but haven't been tried there.
 - The Fullscreen toggle in Options, on the Ally.
