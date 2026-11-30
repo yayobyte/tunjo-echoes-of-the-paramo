@@ -14,6 +14,11 @@
 # spinner and the current step (in Game Mode the terminal is invisible).
 # The script writes each step to a status file the window reads.
 # Set TUNJO_NO_UPDATE=1 to skip both steps.
+#
+# Everything (these steps, the update screen and the game's own output) is
+# also written, with timestamps, to a launch log, because in Game Mode the
+# terminal is invisible:
+#   ~/.local/state/tunjo/launch.log   (kept small: reset past 200 KB)
 
 GAME_DIR="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 VENV="$GAME_DIR/../../.venv"
@@ -23,13 +28,24 @@ STAMP="$VENV/.tunjo-requirements.sha256"
 
 cd "$GAME_DIR" || exit 1
 
+# Launch log: copy all output there (tee keeps it in the terminal too).
+LOG_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/tunjo"
+LOG="$LOG_DIR/launch.log"
+if [ -z "$TUNJO_LOGGING" ]; then        # once: the re-run below inherits it
+    export TUNJO_LOGGING=1
+    mkdir -p "$LOG_DIR"
+    [ "$(wc -c < "$LOG" 2>/dev/null || echo 0)" -gt 200000 ] && : > "$LOG"
+    echo "===== launch $(date '+%Y-%m-%d %H:%M:%S') args: $* =====" >> "$LOG"
+    exec > >(tee -a "$LOG") 2>&1
+fi
+
 if [ -z "$TUNJO_NO_UPDATE" ]; then
     # The update screen. If it can't start, the update still runs.
     STATUS="$(mktemp "${TMPDIR:-/tmp}/tunjo-update.XXXXXX")"
     "$PYTHON" "$GAME_DIR/update_screen.py" "$STATUS" "$@" &
     SCREEN_PID=$!
     # say <status|done> <message>: to the terminal and to the screen
-    say() { echo "[tunjo] $2"; echo "$1|$2" >> "$STATUS"; }
+    say() { echo "[tunjo $(date +%T)] $2"; echo "$1|$2" >> "$STATUS"; }
 
     # 1. Latest code from GitHub
     say status "Checking GitHub for the latest version..."
@@ -68,4 +84,5 @@ if [ -z "$TUNJO_NO_UPDATE" ]; then
     exec "$GAME_DIR/tunjo.sh" "$@"
 fi
 
+echo "[tunjo $(date +%T)] Starting the game: main.py $*"
 exec "$PYTHON" main.py "$@"

@@ -7,6 +7,9 @@ Usage:
 
     python main.py --windowed --room fog_caves            # start in a room
     python main.py --windowed --room fog_caves --door down
+    python main.py --debug      # start with the F3 overlay open (e.g. on the
+                                # ROG Ally X, which has no F3 key: add
+                                # --debug to the Steam launch options)
 
 Esc (or Start on a controller) quits until the pause menu exists in
 Phase 4. F3 shows the debug overlay and enables the dev keys.
@@ -35,6 +38,8 @@ def parse_args():
                         help="run in a window instead of fullscreen")
     parser.add_argument("--room", help="dev: start in this room (id from niveles/world.json)")
     parser.add_argument("--door", help="dev: arrive through this door of --room")
+    parser.add_argument("--debug", action="store_true",
+                        help="start with the debug overlay (F3) open")
     return parser.parse_args()
 
 
@@ -42,6 +47,7 @@ def main():
     """Create the game and open the title screen, which starts the play scene."""
     args = parse_args()
     game = Game(windowed=args.windowed)
+    game.debug.visible = args.debug
     game.run(TitleScene(lambda: PlayScene(game.debug, game.assets, args.room, args.door)))
 
 

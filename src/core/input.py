@@ -24,6 +24,7 @@ Tools / AI assistance: written with Claude Code (Claude Opus 5.5, Anthropic).
 """
 
 import json
+import os
 from dataclasses import dataclass
 
 import pygame
@@ -214,6 +215,11 @@ class InputMapper:
         """Text lines for the debug overlay: devices and raw state."""
         lines = [f"input: last={self.last_device} move_x={self.move_x:+.2f} "
                  f"held={sorted(self.held)}"]
+        # Steam sets these when it launches a game: SteamGameId says it came
+        # from Steam, SDL_GAMECONTROLLERCONFIG carries Steam Input's mapping
+        # of its virtual pad for SDL (which pygame uses).
+        lines.append(f"steam: launched={'yes' if os.environ.get('SteamGameId') else 'no'} "
+                     f"sdl_mapping={'yes' if os.environ.get('SDL_GAMECONTROLLERCONFIG') else 'no'}")
         names = {code: name for name, code in CONTROLLER_BUTTONS.items()}
         for pad in self.controllers:
             buttons = [names[b] for b in names if pad.get_button(b)]

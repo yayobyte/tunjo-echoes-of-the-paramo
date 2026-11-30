@@ -22,6 +22,7 @@ Tools / AI assistance: written with Claude Code (Claude Opus 5.5, Anthropic).
 """
 
 import sys
+import time
 from math import cos, pi, sin
 from pathlib import Path
 
@@ -100,13 +101,22 @@ def read_status(path):
     return kind, message
 
 
+def log(message):
+    """One line for tunjo.sh's launch log (stderr is copied there)."""
+    print(f"[update_screen {time.strftime('%H:%M:%S')}] {message}", file=sys.stderr, flush=True)
+
+
 def main():
     """Show the screen until tunjo.sh writes "done" (or the player closes it)."""
+    started = time.perf_counter()
+    log("started")
     status_path = sys.argv[1] if len(sys.argv) > 1 else ""
     windowed = "--windowed" in sys.argv
     pygame.init()
     flags = pygame.SCALED | (0 if windowed else pygame.FULLSCREEN)
     screen = pygame.display.set_mode((W, H), flags, vsync=1)
+    log(f"window open after {time.perf_counter() - started:.1f} s "
+        f"(video driver: {pygame.display.get_driver()})")
     pygame.display.set_caption("Tunjo: updating")
     pygame.mouse.set_visible(windowed)
     clock = pygame.time.Clock()
@@ -125,6 +135,7 @@ def main():
         elapsed += dt
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
+                log("closed by the player")
                 return
         poll -= dt
         if poll <= 0:                                  # read the file 10 times/s
@@ -138,6 +149,7 @@ def main():
         if done_timer is not None:
             done_timer -= dt
             if done_timer <= 0:
+                log("finished: " + current[1])
                 return
 
         screen.blit(background, (0, 0))
@@ -160,12 +172,15 @@ def main():
             screen.blit(hint, ((W - hint.get_width()) // 2, H - 50))
         screen.blit(message, ((W - message.get_width()) // 2, cy + 40))
         pygame.display.flip()
+    log(f"gave up after {GIVE_UP:.0f} s without a final message")
 
 
 if __name__ == "__main__":
     try:
         main()
-    except (KeyboardInterrupt, pygame.error):
+    except KeyboardInterrupt:
         pass
+    except Exception as error:                      # never block the launch
+        log(f"error: {error!r}")
     finally:
         pygame.quit()
