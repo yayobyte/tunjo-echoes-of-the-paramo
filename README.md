@@ -1,6 +1,6 @@
 # Tunjo: Echoes of the Páramo
 
-A 2D Metroidvania vertical slice built in Python with pygame-ce for the Computer Graphics course (UTP), Unidad 6 final project.
+A 2D Metroidvania vertical slice built in Python with pygame-ce for the Computer Graphics course (Computación Gráfica, Universidad Tecnológica de Pereira), Unit 6 final project. The course's assignment documents are in [docs/course/](docs/course/).
 
 You play Tunjo, a small golden votive figure awakened at the edge of a drained sacred lagoon in the high Andean páramo. A grey mist is draining color and life from the land. To find its source, Tunjo has to climb to a sunken temple.
 
@@ -15,11 +15,14 @@ The design lives in [docs/GDD.md](docs/GDD.md).
 Requirements: Python 3.12 or newer and `pygame-ce` 2.5.8.
 
 ```bash
-# from the repository root (it already has a .venv with pygame-ce)
-.venv/bin/pip install -r unidad-6/game/requirements.txt
-.venv/bin/python unidad-6/game/main.py --windowed   # development window
-.venv/bin/python unidad-6/game/main.py              # fullscreen
+# from the repository root
+python3 -m venv .venv                          # once
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python main.py --windowed            # development window
+.venv/bin/python main.py                       # fullscreen
 ```
+
+On the ROG Ally X (or any Linux), `./tunjo.sh` does all of this by itself: it creates `.venv` on the first launch, pulls the latest version, installs new dependencies when `requirements.txt` changes, and starts the game.
 
 `pygame-ce` installs under its own name but is imported as `pygame`. Don't install classic `pygame` in the same environment.
 
@@ -119,8 +122,8 @@ Rooms are made in [Tiled](https://www.mapeditor.org) (free). In Tiled you only d
 ### Testing a room straight away
 The `--room` option skips the splash, title and menus and starts a new run in that room:
 ```bash
-.venv/bin/python unidad-6/game/main.py --windowed --room fog_caves             # start in a room
-.venv/bin/python unidad-6/game/main.py --windowed --room fog_caves --door down  # arrive through a door
+.venv/bin/python main.py --windowed --room fog_caves             # start in a room
+.venv/bin/python main.py --windowed --room fog_caves --door down  # arrive through a door
 ```
 While playing, press **F3** to open the overlay. Then:
 - **F6** reloads the current room after you save it in Tiled;

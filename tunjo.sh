@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Launcher for Tunjo: Echoes of the Páramo, meant to be added to Steam
-# as a "Non-Steam Game". It runs main.py with the repository's .venv,
-# so it works from any working directory (Steam starts it elsewhere).
+# as a "Non-Steam Game". It runs main.py with the repository's .venv
+# (created on the first launch if it doesn't exist yet), so it works from
+# any working directory (Steam starts it elsewhere).
 # Extra arguments are passed through, e.g. ./tunjo.sh --windowed
 #
 # Before launching it:
@@ -21,7 +22,7 @@
 #   ~/.local/state/tunjo/launch.log   (kept small: reset past 200 KB)
 
 GAME_DIR="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
-VENV="$GAME_DIR/../../.venv"
+VENV="$GAME_DIR/.venv"
 PYTHON="$VENV/bin/python"
 REQS="$GAME_DIR/requirements.txt"
 STAMP="$VENV/.tunjo-requirements.sha256"
@@ -43,11 +44,22 @@ if [ -z "$TUNJO_LOGGING" ]; then        # once: the re-run below inherits it
                   -e 'skipping destruction (fork without exec' | tee -a "$LOG") 2>&1
 fi
 
+# First launch of a fresh clone: create the Python environment. The
+# dependency step below then installs requirements.txt into it.
+if [ ! -x "$PYTHON" ]; then
+    echo "[tunjo $(date +%T)] Creating the Python environment (.venv)..."
+    python3 -m venv "$VENV" || { echo "[tunjo] python3 -m venv failed"; exit 1; }
+fi
+
 if [ -z "$TUNJO_NO_UPDATE" ]; then
-    # The update screen. If it can't start, the update still runs.
+    # The update screen. If it can't start, the update still runs. On the
+    # very first launch pygame isn't installed yet, so it is skipped.
     STATUS="$(mktemp "${TMPDIR:-/tmp}/tunjo-update.XXXXXX")"
-    "$PYTHON" "$GAME_DIR/update_screen.py" "$STATUS" "$@" &
-    SCREEN_PID=$!
+    SCREEN_PID=""
+    if "$PYTHON" -c "import pygame" > /dev/null 2>&1; then
+        "$PYTHON" "$GAME_DIR/update_screen.py" "$STATUS" "$@" &
+        SCREEN_PID=$!
+    fi
     # say <status|done> <message>: to the terminal and to the screen
     say() { echo "[tunjo $(date +%T)] $2"; echo "$1|$2" >> "$STATUS"; }
 
@@ -80,7 +92,7 @@ if [ -z "$TUNJO_NO_UPDATE" ]; then
 
     # Final message; wait for the screen to close before the game opens.
     say done "$RESULT"
-    wait "$SCREEN_PID" 2>/dev/null
+    [ -n "$SCREEN_PID" ] && wait "$SCREEN_PID" 2>/dev/null
     rm -f "$STATUS"
 
     # Re-run the (possibly updated) launcher once, without updating again
