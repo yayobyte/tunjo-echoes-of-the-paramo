@@ -36,7 +36,8 @@ from src.core.game import Game  # noqa: E402
 from src.persistence.save_slot import SaveSlot  # noqa: E402
 from src.persistence.scores import HighScores  # noqa: E402
 from src.persistence.settings import load_settings  # noqa: E402
-from src.ui.menus import MainMenuScene, SplashScene  # noqa: E402
+from src.ui.menus import MainMenuScene  # noqa: E402
+from src.ui.splash import SplashScene  # noqa: E402
 from src.ui.title_scene import TitleScene  # noqa: E402
 from src.world.play_scene import PlayScene  # noqa: E402
 from src.world.tiled import RoomFormatError  # noqa: E402

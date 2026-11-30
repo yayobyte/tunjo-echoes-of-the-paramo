@@ -390,6 +390,29 @@ The world view went from 960×540 ×2 to **640×360 ×3**, which the author chos
 
 ---
 
+## A better splash screen
+
+The author found the course card plain: one line of text, a thin curve, two grey lines on black. It's now its own module, `src/ui/splash.py` (moved out of `menus.py`; `main.py` imports it from there).
+
+- **Background:** a night-sky gradient, faint stars (midpoint-circle discs), two páramo ridges (fractal value noise, scanline-filled) and a band of the game's noise fog drifting slowly. All of it is built once when the splash opens.
+- **Card:** the menus' gold-framed panel. It holds:
+  - a small, letter-spaced gold kicker: "UNIVERSIDAD TECNOLÓGICA DE PEREIRA";
+  - the large title "Computación Gráfica";
+  - an ornament: a scanline-filled diamond, Bézier curls and Bresenham rules;
+  - "Final project · Unit 6".
+
+  "Made with Python and pygame-ce" sits at the bottom of the screen.
+- **Motion:**
+  - the card and each line fade in and rise into place one after another (cubic ease-out);
+  - the ornament's rules grow outward from the center;
+  - the whole screen still fades in and out.
+  - It lasts 3.4 s (was 2.6), and any button still skips it.
+- **Accented capitals:** the default font squashes capitals like "Ó" to fit its line height, so they looked lowercase in the letter-spaced kicker. They're drawn as the plain capital plus an acute accent stroke (Bresenham).
+- **Verified headless:** screenshots at 0.3, 0.6, 0.9 and 2.4 s show the staged appearance and the final layout; pyflakes is clean on `menus.py`, `splash.py` and `main.py`.
+- **Not verified:** how the timing feels on a real screen and on the Ally.
+
+---
+
 ## Not verified yet (needs a person, a real screen or the Ally)
 - The menus driven with the Ally's controller. They use the same actions confirmed on the Ally, but haven't been tried there.
 - The Fullscreen toggle in Options, on the Ally.

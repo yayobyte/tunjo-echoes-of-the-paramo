@@ -417,7 +417,7 @@ HIGH SCORES                           RESULTS
 +--------------------------------+    +--------------------------------+
 ```
 
-- **Splash:** a short course card ("Universidad Tecnológica de Pereira · Computación Gráfica") before the title; any button skips it.
+- **Splash:** a short course card before the title: the university and course names, "Final project · Unit 6" and the tools, on a gold-framed card over a night sky with stars, a páramo ridge and drifting fog. Its parts fade in one after another and the ornament grows from the center; everything is drawn by the game's own algorithms (`src/ui/splash.py`). Any button skips it.
 - **Options:** master, music and effects volume (0–10 bars, heard at once), fullscreen on/off, screen shake on/off. Saved when leaving.
 - **Controls:** the three-column table (action, keyboard, controller) read from `bindings.json`, plus tips (slash up, pogo, drop through, double jump).
 - **Credits:** the developer, the course, the tools and AI assistance, the cultural note; `assets/CREDITS.md` lists every asset and license.
@@ -427,7 +427,7 @@ HIGH SCORES                           RESULTS
 
 ```mermaid
 flowchart TD
-    Splash -->|after 2.6 s or any button| Title
+    Splash -->|after 3.4 s or any button| Title
     Title -->|any button| Menu[Main menu]
     Menu -->|New Game| Confirm1{Save exists?}
     Confirm1 -->|no| Game
@@ -453,7 +453,7 @@ flowchart TD
 
 | From | Input / event | To |
 | --- | --- | --- |
-| Splash | 2.6 s, or any button | Title |
+| Splash | 3.4 s, or any button | Title |
 | Title | Any button | Main menu |
 | Main menu | New Game (no save) | Game |
 | Main menu | New Game (save exists) | Confirmation (the save is replaced at the next rest) |

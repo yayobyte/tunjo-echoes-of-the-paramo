@@ -1,6 +1,7 @@
 """
-Menu screens: splash, main menu, pause, options, controls, credits and a
-Yes/No confirmation. Every one works with the controller alone.
+Menu screens: main menu, pause, options, controls, credits and a Yes/No
+confirmation (the splash is in src/ui/splash.py). Every one works with the
+controller alone.
 
 Screen flow (the scene state machine):
 
@@ -26,13 +27,9 @@ ui_confirm, ui_back).
 Tools / AI assistance: written with Claude Code (Claude Opus 5.5, Anthropic).
 """
 
-import pygame
-
-from src.core.config import GOLD, GOLD_DARK, INTERNAL_H, INTERNAL_W, UI_SCALE as S
+from src.core.config import GOLD, INTERNAL_H, INTERNAL_W
 from src.core.scene import Scene
 from src.persistence.settings import VOLUME_STEPS
-from src.raster.bezier import rasterize
-from src.raster.paint import plot
 from src.ui.widgets import (TEXT, TEXT_DIM, Menu, MenuItem, Nav, blit_center, dim_layer,
                             hints, logo, menu_background, panel, text)
 
@@ -99,51 +96,6 @@ class MenuScene(Scene):
     def debug_lines(self):
         """The screen's name for the F3 overlay."""
         return [f"screen: {type(self).__name__}"]
-
-
-# -- splash ----------------------------------------------------------------------
-
-class SplashScene(MenuScene):
-    """A short course card before the title; any button skips it."""
-
-    DURATION = 2.6
-    FADE = 0.6
-
-    def __init__(self, app, make_next):
-        """make_next(): builds the next scene (the title)."""
-        super().__init__(app)
-        self.make_next = make_next
-        self.ornament = self._ornament()
-
-    @staticmethod
-    def _ornament():
-        """A symmetric gold flourish: two Bezier curves (built once, full res)."""
-        s = pygame.Surface((300 * S, 24 * S), pygame.SRCALPHA)
-
-        def p(x, y):
-            return x * S, y * S
-        plot(s, rasterize(p(150, 12), p(110, 0), p(60, 24), p(2, 12)), GOLD_DARK, 2)
-        plot(s, rasterize(p(150, 12), p(190, 0), p(240, 24), p(298, 12)), GOLD_DARK, 2)
-        return s.convert_alpha()
-
-    def on_input(self, inp, moved, confirm, back):
-        """Leave when time is up or on any button."""
-        if self.time >= self.DURATION or (self.time > 0.3 and (confirm or back)):
-            self.next_scene = self.make_next()
-
-    def draw_ui(self, ui, alpha):
-        """Centered text, fading in and out."""
-        ui.fill((6, 8, 12))
-        blit_center(ui, text("Universidad Tecnológica de Pereira  ·  Computación Gráfica",
-                                  30, TEXT), CX, 200)
-        blit_center(ui, self.ornament, CX, 240)
-        blit_center(ui, text("Final project", 24, TEXT_DIM), CX, 276)
-        blit_center(ui, text("Made with Python and pygame-ce", 22, TEXT_DIM), CX, 318)
-        t = self.time
-        fade = min(1.0, t / self.FADE, max(0.0, (self.DURATION - t) / self.FADE))
-        if fade < 1:
-            shade = round(255 * fade)
-            ui.fill((shade, shade, shade), special_flags=pygame.BLEND_RGB_MULT)
 
 
 # -- main menu -------------------------------------------------------------------
