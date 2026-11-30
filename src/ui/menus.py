@@ -467,15 +467,10 @@ class CreditsScene(MenuScene):
         from src.ui.title_scene import DEVELOPER
         self.lines = [
             ("A game by", 22, TEXT_DIM), (DEVELOPER, 32, GOLD), ("", 10, TEXT),
-            ("Computer Graphics (Computación Gráfica), UTP  ·  Unit 6 final project", 22, TEXT),
+            ("Universidad Tecnológica de Pereira - Computación Gráfica", 22, TEXT),
             ("", 10, TEXT),
             ("Code: Python and pygame-ce, with AI assistance from Claude Code (Anthropic)",
              22, TEXT),
-            ("Rooms: Tiled  ·  Characters: Tripo AI and Blender  ·  Title art: Artlist AI",
-             22, TEXT),
-            ("All scenery is drawn in code with hand-written algorithms:", 22, TEXT),
-            ("Bresenham, midpoint circle, cubic Bézier, scanline fill, value noise", 22, TEXT_DIM),
-            ("", 10, TEXT),
             ("Inspired by the páramo and the Muisca golden figures (tunjos) of the Andes.",
              22, TEXT),
             ("The creatures and the story are original.", 22, TEXT_DIM),
