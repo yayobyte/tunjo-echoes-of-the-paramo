@@ -79,7 +79,8 @@ class Hint:
         """The text with its {action} tokens for the device in use, rendered once."""
         device = inp.last_device if inp else "keyboard"
         if device not in self.lines:
-            self.lines[device] = rich_text(self.text, LINE_SIZE, LINE_COLOR, inp, WRAP).copy()
+            self.lines[device] = rich_text(self.text, LINE_SIZE, LINE_COLOR, inp, WRAP,
+                                           family="hint").copy()
         return self.lines[device]
 
 

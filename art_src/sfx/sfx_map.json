@@ -1,7 +1,7 @@
 {
   "_comment": "Recorded sound effects, built by tools/prep_sfx.py into assets/audio/sfx/<name>.ogg. Paths are relative to art_src/sfx/. All sources: Kenney.nl audio packs, CC0 (see each pack's License.txt). gain = dB in the mix (peak -3 dBFS + gain). Names not listed here keep their synthesized sound (src/audio/sfx.py): double_jump, heal, rest, condor_cry, door. pickup, boss_defeated and finish are Artlist stingers (tools/make_loop.py).",
-  "step":       {"files": ["kenney_impact-sounds/Audio/footstep_grass_000.ogg"], "length": 0.22, "gain": -16},
-  "step_alt":   {"files": ["kenney_impact-sounds/Audio/footstep_grass_001.ogg"], "length": 0.22, "gain": -16},
+  "step":       {"files": ["kenney_impact-sounds/Audio/footstep_grass_000.ogg"], "length": 0.22, "gain": -10},
+  "step_alt":   {"files": ["kenney_impact-sounds/Audio/footstep_grass_001.ogg"], "length": 0.22, "gain": -10},
   "land":       {"files": ["kenney_impact-sounds/Audio/impactSoft_medium_000.ogg"], "gain": -11},
   "jump":       {"files": ["kenney_rpg-audio/Audio/cloth2.ogg"], "length": 0.25, "gain": -12},
   "slash":      {"files": ["kenney_rpg-audio/Audio/knifeSlice.ogg"], "length": 0.35, "gain": -7},

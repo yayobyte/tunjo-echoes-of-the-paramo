@@ -437,9 +437,9 @@ HIGH SCORES                           RESULTS
   - **rewards**, for milestones (the condor freed, the Fog Seal broken, the temple gate): a gold glow, a large title, and an ornament that grows from the center.
 
   Key and button names follow the device in use, drawn as glyphs (`src/ui/glyphs.py`): a keycap on the keyboard ("Space"), or the Xbox button in its color on a controller (A green, B red, X blue, Y yellow); the stick appears as a disc with an arrow.
-- **Font:** the UI uses **Fira Sans Condensed SemiBold** (SIL OFL 1.1, bundled in `assets/fonts/`), chosen by the author over Barlow and Saira Condensed for readability on a 7-inch screen. It is scaled so its capitals match the old default font's height, which keeps every screen's layout. The title screen keeps its own font.
+- **Font:** the UI uses **Fira Sans Condensed SemiBold** (SIL OFL 1.1, bundled in `assets/fonts/`), chosen by the author over Barlow and Saira Condensed for readability on a 7-inch screen. It is scaled so its capitals match the old default font's height, which keeps every screen's layout. The in-world hints use its narrower sibling, **Fira Sans Extra Condensed**, so the help reads as a different voice from the menus. The title screen keeps its own font.
 - **In-world hints** (`src/world/hints.py`, Tiled `hint` areas): where a first-time player can get stuck, a faint rune pulses in the world and a short, large pale line fades in above it, clear of Tunjo, while he is near. They fade away once they're no longer needed. There are seven, chosen by the author after an audit of the route:
-  - jump and strike at the start (gone once used);
+  - jump and strike at the start (they stay, and show whenever Tunjo passes by);
   - the Fog Seal and its guardian;
   - dropping through the caves' floor to the nest;
   - the cracked heart wall;

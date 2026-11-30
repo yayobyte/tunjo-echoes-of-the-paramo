@@ -29,8 +29,13 @@ import pygame
 
 from src.core.config import GAME_ROOT, GOLD, GOLD_DARK, UI_H, UI_SCALE, UI_W
 
-FONT_FILE = GAME_ROOT / "assets" / "fonts" / "FiraSansCondensed-SemiBold.ttf"
-FONT_SCALE = 0.75           # matches the old default font's capital height
+FONTS_DIR = GAME_ROOT / "assets" / "fonts"
+# Font families: (file, scale). The scale makes capitals as tall as pygame's
+# default font at the same design size, so layouts keep their proportions.
+FONT_FAMILIES = {
+    "ui": ("FiraSansCondensed-SemiBold.ttf", 0.75),          # menus, HUD, cards, splash
+    "hint": ("FiraSansExtraCondensed-SemiBold.ttf", 0.75),   # in-world hints: narrower
+}
 UI_FONT_LOADED = None       # set by the first font() call
 from src.raster.bezier import rasterize
 from src.raster.lines import bresenham
@@ -82,32 +87,36 @@ def ui_size(image):
 
 # -- text ----------------------------------------------------------------------
 
-def font(size):
-    """The UI font at a DESIGN size (rendered UI_SCALE x larger).
+def font(size, family="ui"):
+    """A font at a DESIGN size (rendered UI_SCALE x larger).
 
-    The font is Fira Sans Condensed SemiBold (assets/fonts/, SIL OFL 1.1).
-    Its capitals are 1.37x as tall as pygame's default font at the same
-    size, so sizes are scaled by FONT_SCALE: every screen keeps the layout
-    it was designed with. If the file is missing, pygame's default font is
-    used (and UI_FONT_LOADED is False)."""
+    family "ui" is Fira Sans Condensed SemiBold, used everywhere; "hint" is
+    Fira Sans Extra Condensed SemiBold, narrower, for the in-world hints
+    (both in assets/fonts/, SIL OFL 1.1). Their capitals are 1.37x as tall
+    as pygame's default font at the same size, so sizes are scaled (see
+    FONT_FAMILIES): every screen keeps the layout it was designed with. If
+    a file is missing, pygame's default font is used (and UI_FONT_LOADED
+    is False)."""
     global UI_FONT_LOADED
-    if size not in _fonts:
+    key = (size, family)
+    if key not in _fonts:
+        name, scale = FONT_FAMILIES.get(family, FONT_FAMILIES["ui"])
         try:
-            _fonts[size] = pygame.font.Font(str(FONT_FILE), max(1, round(size * S * FONT_SCALE)))
-            UI_FONT_LOADED = True
+            _fonts[key] = pygame.font.Font(str(FONTS_DIR / name), max(1, round(size * S * scale)))
+            UI_FONT_LOADED = True if UI_FONT_LOADED is None else UI_FONT_LOADED
         except (OSError, pygame.error):
-            _fonts[size] = pygame.font.Font(None, size * S)
+            _fonts[key] = pygame.font.Font(None, size * S)
             UI_FONT_LOADED = False
-    return _fonts[size]
+    return _fonts[key]
 
 
-def text(string, size=28, color=TEXT, shadow=True):
+def text(string, size=28, color=TEXT, shadow=True, family="ui"):
     """Rendered full-resolution text (with a soft shadow), cached."""
-    key = (string, size, color, shadow)
+    key = (string, size, color, shadow, family)
     if key not in _texts:
-        front = font(size).render(string, True, color)
+        front = font(size, family).render(string, True, color)
         if shadow:
-            back = font(size).render(string, True, SHADOW)
+            back = font(size, family).render(string, True, SHADOW)
             offset = 2 * S // 2 + 1                  # 3 px at 1920x1080
             surface = pygame.Surface((front.get_width() + offset, front.get_height() + offset),
                                      pygame.SRCALPHA)

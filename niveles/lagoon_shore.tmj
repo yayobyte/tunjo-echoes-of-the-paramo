@@ -2079,11 +2079,6 @@
        "value": "{jump}  Jump"
       },
       {
-       "name": "until",
-       "type": "string",
-       "value": "used:jump"
-      },
-      {
        "name": "anchor_x",
        "type": "float",
        "value": 540.0

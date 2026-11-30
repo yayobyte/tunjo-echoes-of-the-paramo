@@ -4797,9 +4797,9 @@
      "id": 12,
      "name": "hint_strike",
      "type": "hint",
-     "x": 144,
+     "x": 96,
      "y": 720,
-     "width": 264,
+     "width": 432,
      "height": 240,
      "rotation": 0,
      "visible": true,
@@ -4808,11 +4808,6 @@
        "name": "text",
        "type": "string",
        "value": "{attack}  Strike"
-      },
-      {
-       "name": "until",
-       "type": "string",
-       "value": "used:attack"
       },
       {
        "name": "anchor_x",

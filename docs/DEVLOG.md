@@ -704,6 +704,17 @@ After the closer camera, the author found Tunjo "pixeled".
 
 **Not verified** (it needs ears): every choice above, and the mix (the `gain` values are first guesses matched to the synthesized levels). **Credits:** 0.
 
+**After the author listened:**
+- **Footsteps:** too quiet against the music, so they went 6 dB louder (gain −16 → −10, peak −13 dBFS).
+- **The control hints:** the author hadn't seen the strike hint, because it vanished once Attack had been pressed anywhere.
+  - The jump and strike hints no longer have an `until`: they float whenever Tunjo is in their area and fade when he walks away.
+  - The strike area now covers the whole approach to the first beetle (x 4–21).
+- **The hint font:** the author wanted the help more condensed than the rest. Hints now use **Fira Sans Extra Condensed SemiBold** (SIL OFL 1.1, `assets/fonts/`):
+  - `widgets.font(size, family)` has two families, `"ui"` and `"hint"`, each with its file and scale;
+  - `text()` and `rich_text()` take the family.
+  - There are now two fonts in the game, plus pygame's default on the author's title screen.
+- **Verified headless:** the jump hint is still shown after jumping and attacking, and gone when far away; the strike hint shows after attacking; the hint lines render in the new font with glyphs.
+
 ---
 
 ## Not verified yet (needs a person, a real screen or the Ally)

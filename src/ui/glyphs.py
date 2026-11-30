@@ -147,15 +147,16 @@ def binding(inp, action):
     return device, (buttons if device == "controller" else keys).split(" / ")[0]
 
 
-def rich_text(string, size, color, inp, wrap=None, shadow=True):
+def rich_text(string, size, color, inp, wrap=None, shadow=True, family="ui"):
     """The string with its {action} tokens drawn as glyphs (see the module
     docstring), wrapped at `wrap` design units if given. Cached."""
     device = "controller" if inp is not None and inp.last_device == "controller" else "keyboard"
     names = {a: binding(inp, a) for a in TOKEN.findall(string)}
-    cache_key = (string, size, color, device, wrap, shadow, tuple(sorted(names.items())))
+    cache_key = (string, size, color, device, wrap, shadow, family,
+                 tuple(sorted(names.items())))
     if cache_key in _rich:
         return _rich[cache_key]
-    f = font(size)
+    f = font(size, family)
     line_h = f.get_height()
     glyph_h = round(line_h * 0.78)
     space = f.size(" ")[0]
@@ -176,7 +177,7 @@ def rich_text(string, size, color, inp, wrap=None, shadow=True):
             if n % 2 == 1 and chunk in names:          # odd chunks are token names
                 pieces.append((glyph(*names[chunk], glyph_h), True))
             else:
-                pieces.append((text(chunk, size, color, shadow), False))
+                pieces.append((text(chunk, size, color, shadow, family), False))
         words.append((pieces, sum(p.get_width() for p, _ in pieces)))
 
     # Greedy wrap, word by word.
