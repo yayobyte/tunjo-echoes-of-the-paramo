@@ -229,7 +229,8 @@ Reported by the author: the title showed SPACE instead of the A button, and the 
   - run again, it updates and repairs. It never calls `exit`, because it runs inside the user's PowerShell.
 - **`tunjo.ps1`:** the Windows twin of `tunjo.sh`. Update with a 30 s cap, packages when `requirements.txt` changes, the update screen, then the game. Output goes to `%LOCALAPPDATA%\Tunjo\launch.log`, and a message box appears on a crash (the console is hidden).
 - **Both files are ASCII-only and Windows PowerShell 5.1 syntax:** 5.1 reads files without a byte-order mark as ANSI.
-- **Not verified:** these haven't run anywhere. There's no Windows here, and downloading a portable PowerShell to parse-check them was blocked by the session's safety check, so they were only reviewed by reading. The author runs them first on Windows.
+- **Verified by the author on Windows:** the one-liner installs the game and the shortcut appears on the desktop. (Before that, the scripts had only been reviewed by reading: there's no Windows here, and parse-checking them with a portable PowerShell was blocked by the session's safety check.)
+- **Not reported yet:** starting the game from the shortcut, its update step and the launch log.
 - **Not needed:** Steam library art on Windows. The author decided the Windows install is for the teacher, so it only has to install and run right away.
 
 ### Phase 6: Ally X build
