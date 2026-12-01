@@ -19,7 +19,7 @@ Positions are centers; each kind has a hitbox size.
 Tools / AI assistance: written with Claude Code (Claude Opus 5.5, Anthropic).
 """
 
-from src.core.config import TILE
+from src.core.config import TILE, WORLD_SCALE
 from src.entities.sprites import feather_index
 from src.physics.tiles import ONEWAY, SOLID
 
@@ -118,8 +118,8 @@ class ProjectilePool:
                 sprite = sprites["feather"][feather_index(p.vx, p.vy)]
             else:
                 sprite = sprites[p.kind]
-            surface.blit(sprite, (round(x - sprite.get_width() / 2),
-                                  round(y - sprite.get_height() / 2)))
+            surface.blit(sprite, (round(x * WORLD_SCALE - sprite.get_width() / 2),
+                                  round(y * WORLD_SCALE - sprite.get_height() / 2)))
 
     def usage(self):
         """(active, capacity) for the debug overlay."""

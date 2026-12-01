@@ -27,17 +27,19 @@ Sheet JSON (format "tunjo-sheet/1"):
 The anchor is the point of the frame drawn at the entity's feet: the
 bottom-center of its collision box.
 
-High-resolution sheets: an optional "resolution": N says the sheet has N
-pixels per world pixel (Tunjo: 3, so 132 px tall for a 44-px character).
-Such a set is not drawn into the 640x360 world canvas; draw() adds the
-frame to a per-frame list (HIRES), and the game loop draws that list onto
-the full-resolution window right after the world is scaled up
-(flush_hires), at screen = (foot - camera) * WORLD_SCALE - anchor. The
-character keeps the detail of its 3D render and smooth edges, while the
-world stays pixel art; it is drawn above the world's front fog and
-particles (the fog never greys Tunjo, GDD 6.1). A sheet made for another
-scale is resized to WORLD_SCALE once, at load. The game keeps its own collision boxes
-(tuned for play), so the sheet's hitbox is only reported in the overlay.
+Resolution: the world is drawn on the 1920x1080 screen at WORLD_SCALE
+screen pixels per world pixel, so every frame is at that scale: a
+placeholder is drawn at it (src/raster/hires.py), and a sheet's optional
+"resolution": N (pixels per world pixel; Tunjo: 3, so 132 px tall for a
+44-px character) is resized to WORLD_SCALE once, at load (no "resolution"
+means 1, an old pixel sheet). A frame is drawn at
+    screen = (foot - camera) * WORLD_SCALE - anchor.
+Sheet characters are not drawn in place: draw() adds the frame to a
+per-frame list (HIRES), and the game loop draws that list after the whole
+world (flush_hires), above the front fog and particles (the fog never
+greys Tunjo, GDD 6.1). Placeholders are drawn in place. The game keeps
+its own collision boxes (tuned for play), so the sheet's hitbox is only
+reported in the overlay.
 
 Missing animations: a sheet may not have every animation the game asks
 for (a beginner's Tripo export might only have idle and run). FALLBACKS
@@ -132,7 +134,7 @@ class AnimationSet:
                         -1: [(f.get_width() - ax, ay) for f, (ax, ay) in zip(frames, anchors)]}
         self.resolved = {}
         self.scaled = {}           # (index, facing, flash, level) -> (Surface, anchor)
-        self.resolution = 1        # frame pixels per world pixel (1, or WORLD_SCALE)
+        self.resolution = WORLD_SCALE   # frame pixels per world pixel (always, see above)
 
     def resolve(self, name):
         """The animation to show for a requested name (see FALLBACKS)."""
@@ -158,12 +160,12 @@ class AnimationSet:
         else:
             image = self._frame(index, facing, flash)
             ax, ay = self.anchors[facing][index]
-        if self.resolution != 1:                 # drawn on the window after scaling
-            k = self.resolution
-            HIRES.append((image, (round((foot[0] - offset[0]) * k - ax),
-                                  round((foot[1] - offset[1]) * k - ay))))
-            return
-        surface.blit(image, (round(foot[0] - ax - offset[0]), round(foot[1] - ay - offset[1])))
+        k = self.resolution
+        pos = (round((foot[0] - offset[0]) * k - ax), round((foot[1] - offset[1]) * k - ay))
+        if self.source == "sheet":               # drawn after the world, above the fog
+            HIRES.append((image, pos))
+        else:
+            surface.blit(image, pos)
 
     def _frame(self, index, facing, flash):
         """A frame, or its white hit-flash version (made the first time)."""
@@ -189,14 +191,12 @@ class AnimationSet:
             sx = 1 / sy
             w, h = image.get_size()
             size = (max(1, round(w * sx)), max(1, round(h * sy)))
-            scale = pygame.transform.smoothscale if self.resolution != 1 else pygame.transform.scale
-            self.scaled[key] = (scale(image, size), (ax * sx, ay * sy))
+            self.scaled[key] = (pygame.transform.smoothscale(image, size), (ax * sx, ay * sy))
         return self.scaled[key]
 
     def describe(self):
         """Short text for the F3 overlay, e.g. "tunjo: sheet (24 frames)"."""
-        hires = f", x{self.resolution}" if self.resolution != 1 else ""
-        return f"{self.name}: {self.source} ({len(self.frames[1])} frames{hires})"
+        return f"{self.name}: {self.source} ({len(self.frames[1])} frames)"
 
 
 def white_silhouette(surface):
@@ -209,9 +209,9 @@ def from_frames(name, animations, anchor=None):
     """Build an AnimationSet from Surfaces drawn in code (placeholders).
 
     animations: {name: (list of Surfaces, seconds per frame, loop)}, all
-    facing right. anchor: (ax, ay) for every frame, or None for the
-    bottom-center of each frame. A Surface used by several animations is
-    stored once."""
+    facing right and drawn at WORLD_SCALE (src/raster/hires.py). anchor:
+    (ax, ay) in WORLD pixels for every frame, or None for the bottom-center
+    of each frame. A Surface used by several animations is stored once."""
     frames, anchors, index_of, result = [], [], {}, {}
     for anim_name, (surfaces, seconds, loop) in animations.items():
         indices = []
@@ -219,7 +219,8 @@ def from_frames(name, animations, anchor=None):
             if id(s) not in index_of:
                 index_of[id(s)] = len(frames)
                 frames.append(s.convert_alpha())
-                anchors.append(anchor or (s.get_width() / 2, s.get_height()))
+                anchors.append((anchor[0] * WORLD_SCALE, anchor[1] * WORLD_SCALE) if anchor
+                               else (s.get_width() / 2, s.get_height()))
             indices.append(index_of[id(s)])
         result[anim_name] = Animation(indices, [seconds] * len(indices), loop)
     return AnimationSet(name, frames, anchors, result, "placeholder")
@@ -238,8 +239,8 @@ def from_sheet(name, path):
     resolution = float(data.get("resolution", 1))
     if resolution <= 0:
         raise ValueError(f"resolution must be positive, got {resolution}")
-    # A high-resolution sheet made for another scale is resized once to WORLD_SCALE.
-    resize = WORLD_SCALE / resolution if resolution != 1 else 1.0
+    # A sheet made for another scale is resized once to WORLD_SCALE.
+    resize = WORLD_SCALE / resolution
     frames, anchors, animations = [], [], {}
     for anim_name, anim in data["animations"].items():
         indices, durations = [], []
@@ -262,7 +263,6 @@ def from_sheet(name, path):
             animations[anim_name] = Animation(indices, durations, bool(anim.get("loop", True)))
     anims = AnimationSet(name, frames, anchors, animations, "sheet")
     anims.hitbox = data.get("hitbox")
-    anims.resolution = WORLD_SCALE if resolution != 1 else 1
     return anims
 
 

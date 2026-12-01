@@ -14,12 +14,14 @@ Three ideas, applied in order every physics step:
    which behaves the same at any frame rate (unlike a fixed lerp factor).
 
 Finally the view is clamped to the room bounds; a room smaller than the
-screen is centered. A camera is a translation: screen = world - offset.
+screen is centered. A camera is a translation: screen = (world - offset) * WORLD_SCALE.
 
 Tools / AI assistance: written with Claude Code (Claude Opus 5.5, Anthropic).
 """
 
 from math import exp
+
+from src.core.config import WORLD_SCALE
 
 # Distances in room pixels, tuned for the 640x360 view (config.VIEW_W/H).
 LOOK_AHEAD = 70.0           # px ahead of the facing direction
@@ -89,7 +91,11 @@ class Camera:
         return axis(cx, self.view_w, self.room_w), axis(cy, self.view_h, self.room_h)
 
     def offset(self, alpha):
-        """Top-left of the view, interpolated between steps and rounded."""
+        """Top-left of the view in world pixels, interpolated between steps
+        and snapped to the screen-pixel grid (multiples of 1/WORLD_SCALE):
+        the view scrolls one screen pixel at a time, and every layer moves
+        by whole screen pixels together."""
         cx = self.prev_cx + (self.cx - self.prev_cx) * alpha
         cy = self.prev_cy + (self.cy - self.prev_cy) * alpha
-        return round(cx - self.view_w / 2), round(cy - self.view_h / 2)
+        return (round((cx - self.view_w / 2) * WORLD_SCALE) / WORLD_SCALE,
+                round((cy - self.view_h / 2) * WORLD_SCALE) / WORLD_SCALE)

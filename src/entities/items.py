@@ -22,7 +22,7 @@ Tools / AI assistance: written with Claude Code (Claude Opus 5.5, Anthropic).
 import random
 from math import sin
 
-from src.core.config import TILE
+from src.core.config import TILE, WORLD_SCALE
 from src.physics.body import Body
 from src.physics.tiles import EMPTY, SOLID
 
@@ -45,8 +45,8 @@ class GoldPile:
     def draw(self, surface, offset, sprites, time):
         """Pile sprite."""
         sprite = sprites["gold"]
-        surface.blit(sprite, (round(self.x - sprite.get_width() / 2 - offset[0]),
-                              round(self.y - sprite.get_height() - offset[1])))
+        surface.blit(sprite, (round((self.x - offset[0]) * WORLD_SCALE - sprite.get_width() / 2),
+                              round((self.y - offset[1]) * WORLD_SCALE - sprite.get_height())))
 
 
 class GoldDrop:
@@ -84,7 +84,8 @@ class GoldDrop:
     def draw(self, surface, offset, sprites, time):
         """Nugget sprite."""
         b = self.body
-        surface.blit(sprites["nugget"], (round(b.x - offset[0]), round(b.y - offset[1])))
+        surface.blit(sprites["nugget"], (round((b.x - offset[0]) * WORLD_SCALE),
+                                         round((b.y - offset[1]) * WORLD_SCALE)))
 
 
 class AbilityPickup:
@@ -113,8 +114,8 @@ class AbilityPickup:
         """Sprite at the bobbing position."""
         sprite = sprites[self.kind]
         cx, cy = self.center(time)
-        surface.blit(sprite, (round(cx - sprite.get_width() / 2 - offset[0]),
-                              round(cy - sprite.get_height() / 2 - offset[1])))
+        surface.blit(sprite, (round((cx - offset[0]) * WORLD_SCALE - sprite.get_width() / 2),
+                              round((cy - offset[1]) * WORLD_SCALE - sprite.get_height() / 2)))
 
 
 class Altar:
@@ -140,8 +141,8 @@ class Altar:
     def draw(self, surface, offset, sprites, lit):
         """Lit or dark sprite standing on its point."""
         sprite = sprites["lit" if lit else "dark"]
-        surface.blit(sprite, (round(self.x - sprite.get_width() / 2 - offset[0]),
-                              round(self.y - sprite.get_height() - offset[1])))
+        surface.blit(sprite, (round((self.x - offset[0]) * WORLD_SCALE - sprite.get_width() / 2),
+                              round((self.y - offset[1]) * WORLD_SCALE - sprite.get_height())))
 
 
 class BreakableWall:
@@ -200,9 +201,10 @@ class BreakableWall:
 
     def draw(self, surface, offset, stages, time):
         """Current damage stage, shaking briefly after a hit."""
-        dx = round(sin(time * 90) * 2) if self.shake > 0 else 0
+        dx = sin(time * 90) * 2 if self.shake > 0 else 0
         surface.blit(stages[min(self.damage, len(stages) - 1)],
-                     (round(self.x - offset[0]) + dx, round(self.y - offset[1])))
+                     (round((self.x - offset[0] + dx) * WORLD_SCALE),
+                      round((self.y - offset[1]) * WORLD_SCALE)))
 
 
 class TempleGate:
@@ -218,4 +220,5 @@ class TempleGate:
 
     def draw(self, surface, offset, sprite):
         """The carved door."""
-        surface.blit(sprite, (round(self.x - offset[0]), round(self.y - offset[1])))
+        surface.blit(sprite, (round((self.x - offset[0]) * WORLD_SCALE),
+                              round((self.y - offset[1]) * WORLD_SCALE)))

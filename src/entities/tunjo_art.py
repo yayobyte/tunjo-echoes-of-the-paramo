@@ -12,7 +12,8 @@ one "attack" for all three directions.
 
 The figure is flat, like the Muisca tunjos it's inspired by: a trapezoid
 body, a square head with a three-point crown, stick limbs. Every shape uses
-the hand-written raster algorithms:
+the hand-written raster algorithms, at screen resolution (designed in
+world pixels, rasterized at WORLD_SCALE by src/raster/hires.py):
     scanline polygon fill   body, head, crown, limbs (each limb is a thin
                             quad built around its bone segment)
     midpoint circle         the spiral on the chest
@@ -27,21 +28,13 @@ import pygame
 
 from src.core.animation import from_frames
 from src.core.config import GOLD, GOLD_DARK
-from src.raster.circle import circle_points
-from src.raster.lines import bresenham
-from src.raster.paint import fill_spans, plot
-from src.raster.scanline import polygon_spans
+from src.raster.hires import canvas, line, pixel, polygon, rect, ring
 
 W, H = 30, 46
 EDGE = (88, 58, 22)                 # the outline: dark bronze, not black
 SHADE = GOLD_DARK                   # limbs behind the body
 LIGHT = (255, 228, 150)             # heal glow and highlights
 EYE = (40, 28, 16)
-
-
-def polygon(surface, points, color):
-    """Scanline-filled polygon."""
-    fill_spans(surface, polygon_spans(points), color)
 
 
 def limb(surface, p0, p1, width, color):
@@ -67,7 +60,7 @@ def figure(feet, hands, dy=0, eyes="open", glow=False):
 
     feet / hands: ((front x, y), (back x, y)); dy shifts the upper body
     down (breathing, the run's bounce); glow brightens the gold (heal)."""
-    s = pygame.Surface((W, H), pygame.SRCALPHA)
+    s = canvas(W, H)
     gold = LIGHT if glow else GOLD
     (front_foot, back_foot), (front_hand, back_hand) = feet, hands
     hip_y, shoulder_y = 31 + dy, 19 + dy
@@ -79,9 +72,9 @@ def figure(feet, hands, dy=0, eyes="open", glow=False):
     # Body: a trapezoid, outlined by drawing a slightly bigger one under it.
     polygon(s, [(8, 16 + dy), (21, 16 + dy), (22, 34 + dy), (7, 34 + dy)], EDGE)
     polygon(s, [(9, 17 + dy), (20, 17 + dy), (21, 33 + dy), (8, 33 + dy)], gold)
-    plot(s, bresenham(9, 28 + dy, 20, 28 + dy), SHADE)                 # belt
-    plot(s, circle_points(15, 22 + dy, 2), SHADE)                       # chest spiral
-    s.set_at((15, 22 + dy), SHADE)
+    line(s, (9, 28 + dy), (20, 28 + dy), SHADE)                         # belt
+    ring(s, 15, 22 + dy, 2, SHADE, 0.67)                                # chest spiral
+    pixel(s, 15, 22 + dy, SHADE)
 
     # Head with a three-point crown; the face looks right.
     for x in (8, 12, 16):
@@ -90,10 +83,10 @@ def figure(feet, hands, dy=0, eyes="open", glow=False):
     polygon(s, [(7, 5 + dy), (22, 5 + dy), (23, 16 + dy), (7, 16 + dy)], EDGE)
     polygon(s, [(8, 6 + dy), (21, 6 + dy), (22, 15 + dy), (8, 15 + dy)], gold)
     if eyes == "open":
-        s.fill(EYE, (17, 9 + dy, 2, 2))
+        rect(s, EYE, 17, 9 + dy, 2, 2)
     else:                                       # squeezed shut: hurt, dead
-        plot(s, bresenham(16, 9 + dy, 19, 11 + dy), EYE)
-    plot(s, bresenham(16, 13 + dy, 20, 13 + dy), SHADE)                # mouth
+        line(s, (16, 9 + dy), (19, 11 + dy), EYE)
+    line(s, (16, 13 + dy), (20, 13 + dy), SHADE, 0.67)                 # mouth
 
     # Front limbs over the body.
     outlined_limb(s, (16, hip_y), front_foot, gold)

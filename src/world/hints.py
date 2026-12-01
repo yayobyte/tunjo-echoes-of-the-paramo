@@ -18,9 +18,9 @@ Conditions: "boss:stone_condor", "ability:double_jump", "wall:<name>"
 
 While Tunjo is inside the rectangle, the hint's opacity rises toward 1;
 outside, it falls back to 0 (FADE per second), so it breathes in and out
-instead of popping. The glyph is drawn in the world (pixel art: a
-Bresenham diamond outline around a small scanline-filled diamond, gently
-pulsing);
+instead of popping. The glyph is drawn in the world (a Bresenham diamond
+outline around a small scanline-filled diamond, at screen resolution,
+gently pulsing);
 the line is drawn on the full-resolution UI layer above it, in a pale,
 quiet color, so it reads as part of the world rather than a system
 message.
@@ -35,10 +35,8 @@ from math import sin
 
 import pygame
 
-from src.raster.lines import bresenham
-from src.raster.paint import fill_spans, plot
-from src.raster.scanline import polygon_spans
-from src.core.config import UI_SCALE as S
+from src.raster.hires import canvas, line, polygon
+from src.core.config import UI_SCALE as S, WORLD_SCALE
 from src.ui.glyphs import rich_text
 from src.ui.widgets import blit_center
 
@@ -53,10 +51,10 @@ GLYPH_COLOR = (200, 210, 214)
 
 def make_glyph():
     """A small rune: a Bresenham diamond outline around a dot (11x11)."""
-    s = pygame.Surface((11, 11), pygame.SRCALPHA)
+    s = canvas(11, 11)
     for a, b in (((5, 0), (10, 5)), ((10, 5), (5, 10)), ((5, 10), (0, 5)), ((0, 5), (5, 0))):
-        plot(s, bresenham(*a, *b), (*GLYPH_COLOR, 210))
-    fill_spans(s, polygon_spans([(5, 3), (7, 5), (5, 7), (3, 5)]), (*GLYPH_COLOR, 160))
+        line(s, a, b, (*GLYPH_COLOR, 210), 0.67)
+    polygon(s, [(5, 3), (7.5, 5.5), (5, 8), (2.5, 5.5)], (*GLYPH_COLOR, 160))
     return s.convert_alpha()
 
 
@@ -125,7 +123,8 @@ class HintLayer:
             pulse = 0.75 + 0.25 * sin(self.time * 2.4)
             self.glyph.set_alpha(round(255 * h.alpha * pulse))
             x, y = h.anchor
-            surface.blit(self.glyph, (round(x - 5 - offset[0]), round(y - 16 - offset[1])))
+            surface.blit(self.glyph, (round((x - 5 - offset[0]) * WORLD_SCALE),
+                                      round((y - 16 - offset[1]) * WORLD_SCALE)))
 
     def draw_ui(self, ui, offset, world_to_ui, inp, quiet=False):
         """The lines just above the glyphs (UI layer, full resolution).

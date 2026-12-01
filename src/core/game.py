@@ -17,13 +17,14 @@ Rendering at any rate then shows smooth motion, and the simulation stays
 deterministic.
 
 Two layers per frame:
-    1. the scene draws the WORLD into `canvas` (640x360): terrain, parallax,
-       entities, particles. It is then tripled to 1920x1080 with nearest-
-       neighbour scaling (an integer scale, so every pixel becomes the same
-       3x3 block and the procedural pixel art stays crisp);
-       High-resolution characters (sheets with a "resolution") are queued
-       while the world is drawn and drawn onto the window right after the
-       scale-up (src/core/animation.py, flush_hires);
+    1. the scene draws the WORLD straight onto the 1920x1080 window:
+       terrain, parallax, entities, particles. The world is laid out in
+       world pixels (a 640x360 view), but every piece of art is built at
+       WORLD_SCALE (3) screen pixels per world pixel (src/raster/hires.py),
+       and positions become screen = (world - camera) * WORLD_SCALE, so
+       nothing is scaled up and edges stay fine and smooth. Characters
+       from sprite sheets are queued while the world is drawn and drawn
+       last, above the front fog (src/core/animation.py, flush_hires);
     2. the scene draws the UI (text, HUD, menus, title art) straight onto
        the 1920x1080 window through a UiLayer (src/ui/widgets.py), so text
        and images keep their full resolution instead of being scaled up.
@@ -48,8 +49,7 @@ import time
 # with "nearest" sampling unless told otherwise; when the window is SMALLER
 # than 1920x1080 (a laptop, a Mac in points) nearest drops whole rows and
 # columns and text gets jagged edges. "linear" blends them instead. At 1:1
-# (the ROG Ally X, fullscreen 1920x1080) it changes nothing, and the world
-# layer is already tripled with nearest by our own code, so it stays crisp.
+# (the ROG Ally X, fullscreen 1920x1080) it changes nothing.
 # An environment variable is used because SDL lets it override pygame's own
 # default; it must be set before the window is created.
 os.environ.setdefault("SDL_RENDER_SCALE_QUALITY", "linear")
@@ -60,7 +60,7 @@ from src.audio.mixer import pre_init
 from src.core.animation import flush_hires
 from src.core.assets import AssetCache
 from src.core.config import (BINDINGS_FILE, FPS_CAP, GAME_TITLE, MAX_FRAME_TIME,
-                             STEP, UI_H, UI_W, VIEW_H, VIEW_W)
+                             STEP, UI_H, UI_W)
 from src.core.debug import DebugOverlay
 from src.core.input import InputMapper
 from src.ui.widgets import UiLayer
@@ -96,7 +96,6 @@ class Game:
         pygame.display.set_caption(GAME_TITLE)
         if windowed:
             fit_window_to_desktop()
-        self.canvas = pygame.Surface((VIEW_W, VIEW_H)).convert()
         self.ui = UiLayer(self.window)
         # For tunjo.sh's launch log: when the game's window actually exists.
         print(f"[game {time.strftime('%H:%M:%S')}] window open "
@@ -130,9 +129,8 @@ class Game:
 
                 alpha = accumulator / STEP
                 if self.scene.uses_world_layer:
-                    self.scene.draw(self.canvas, alpha)
-                    pygame.transform.scale(self.canvas, (UI_W, UI_H), self.window)
-                    flush_hires(self.window)      # high-resolution characters
+                    self.scene.draw(self.window, alpha)
+                    flush_hires(self.window)      # sprite-sheet characters, above the fog
                 self.scene.draw_ui(self.ui, alpha)
                 self.debug.draw(self.window, self.frame_dt, self.debug_lines)
                 pygame.display.flip()

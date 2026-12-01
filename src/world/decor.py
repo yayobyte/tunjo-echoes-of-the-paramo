@@ -2,7 +2,8 @@
 Swaying decor: hanging vines and frailejones that move with the wind.
 
 Redrawing Bézier curves every frame would be too slow in Python, so each
-plant is rasterized ONCE, at load time, in FRAMES poses: from bent fully
+plant is rasterized ONCE, at load time and at screen resolution (designed
+in world pixels, drawn by src/raster/hires.py), in FRAMES poses: from bent fully
 left (sway = -1) through straight (0) to fully right (+1). At runtime a
 wind function picks the pose:
 
@@ -27,13 +28,10 @@ Tools / AI assistance: written with Claude Code (Claude Opus 5.5, Anthropic).
 import random
 from math import cos, radians, sin
 
-import pygame
-
-from src.core.config import TILE
+from src.core.config import TILE, WORLD_SCALE
 from src.physics.tiles import SOLID
-from src.raster.bezier import de_casteljau, rasterize
-from src.raster.paint import fill_spans, plot
-from src.raster.scanline import polygon_spans
+from src.raster.bezier import de_casteljau
+from src.raster.hires import canvas, curve, polygon
 
 FRAMES = 9                          # odd, so the middle frame is "no wind"
 SWAYS = [i / (FRAMES - 1) * 2 - 1 for i in range(FRAMES)]
@@ -56,7 +54,8 @@ class SwayingPlant:
     __slots__ = ("frames", "x", "y", "width", "height", "stiffness", "anchor_x")
 
     def __init__(self, frames, x, y, anchor_x, stiffness):
-        """(x, y) is the top-left of the frames in room pixels."""
+        """(x, y) is the top-left of the frames in room pixels; the frames
+        themselves are at screen resolution."""
         self.frames = frames
         self.x, self.y = x, y
         self.width, self.height = frames[0].get_size()
@@ -76,7 +75,7 @@ class DecorLayer:
         ox, oy = offset
         view_w, view_h = surface.get_size()
         for plant in self.plants:
-            sx, sy = plant.x - ox, plant.y - oy
+            sx, sy = round((plant.x - ox) * WORLD_SCALE), round((plant.y - oy) * WORLD_SCALE)
             if sx > view_w or sy > view_h or sx + plant.width < 0 or sy + plant.height < 0:
                 continue                                   # culled: off screen
             strength = wind(time, plant.anchor_x) * plant.stiffness
@@ -95,16 +94,18 @@ def make_vine_frames(length, rng, biome):
     leaf_ts = [t / 10 for t in range(2, 10, 1) if rng.random() < 0.7]
     frames = []
     for sway in SWAYS:
-        frame = pygame.Surface((width, int(length) + 6), pygame.SRCALPHA)
+        frame = canvas(width, int(length) + 6)
         p0 = (cx, 0)
         p1 = (cx + sway * amplitude * 0.15, length * 0.35)
         p2 = (cx + sway * amplitude * 0.6 + kink, length * 0.7)
         p3 = (cx + sway * amplitude, length)
-        plot(frame, rasterize(p0, p1, p2, p3), biome.moss_dark, thickness=2)
+        curve(frame, p0, p1, p2, p3, biome.moss_dark, 1.0)
         for i, t in enumerate(leaf_ts):
             lx, ly = de_casteljau(p0, p1, p2, p3, t)
-            side = 1 if i % 2 else -3
-            frame.fill(biome.moss, (round(lx) + side, round(ly), 3, 2))
+            side = 1 if i % 2 else -1                 # a small leaf on alternating sides
+            tip = lx + side * 4
+            polygon(frame, [(lx, ly + 0.5), (lx + side * 2, ly - 0.8), (tip, ly + 0.3),
+                            (lx + side * 2, ly + 1.8)], biome.moss)
         frames.append(frame.convert_alpha())
     return frames, cx
 
@@ -120,25 +121,24 @@ def make_frailejon_frames(height, rng):
     leaf_lengths = [rng.uniform(9, 14) for _ in leaf_angles]
     frames = []
     for sway in SWAYS:
-        frame = pygame.Surface((width, canvas_h), pygame.SRCALPHA)
+        frame = canvas(width, canvas_h)
         top_x = base_x + sway * 4                         # trunk top shears with wind
         top_y = base_y - height
         trunk = [(base_x - 3, base_y), (base_x + 3, base_y),
                  (top_x + 3, top_y + 6), (top_x - 3, top_y + 6)]
-        fill_spans(frame, polygon_spans(trunk), TRUNK)
-        plot(frame, rasterize((base_x + 2, base_y), (base_x + 2, base_y - height * 0.4),
-                              (top_x + 2, top_y + height * 0.3), (top_x + 2, top_y + 8)),
-             TRUNK_DARK)
+        polygon(frame, trunk, TRUNK)
+        curve(frame, (base_x + 2, base_y), (base_x + 2, base_y - height * 0.4),
+              (top_x + 2, top_y + height * 0.3), (top_x + 2, top_y + 8), TRUNK_DARK, 0.67)
         skirt = [(top_x - 6, top_y + 4), (top_x + 6, top_y + 4),
                  (top_x + 4, top_y + 14), (top_x - 4, top_y + 14)]
-        fill_spans(frame, polygon_spans(skirt), SKIRT)
+        polygon(frame, skirt, SKIRT)
         for angle, length in zip(leaf_angles, leaf_lengths):
             a = radians(angle + sway * 10)
             tip = (top_x + cos(a) * length, top_y + sin(a) * length)
             mid = (top_x + cos(a) * length * 0.5, top_y + sin(a) * length * 0.5 - 2)
             droop = (tip[0], tip[1] + 3)                  # leaves curl down at the tip
-            plot(frame, rasterize((top_x, top_y), mid, tip, droop), LEAF, thickness=2)
-            plot(frame, rasterize((top_x, top_y - 1), mid, tip, tip), LEAF_LIGHT)
+            curve(frame, (top_x, top_y), mid, tip, droop, LEAF, 1.34)
+            curve(frame, (top_x, top_y - 1), mid, tip, tip, LEAF_LIGHT, 0.67)
         frames.append(frame.convert_alpha())
     return frames, base_x, canvas_h
 

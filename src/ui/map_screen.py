@@ -90,7 +90,7 @@ class MapScene(MenuScene):
         self.marker = pygame.Surface((2 * r + 1, 2 * r + 1), pygame.SRCALPHA)
         fill_disc_spans(self.marker, disc_spans(r, r, r), (255, 236, 180))
         self.marker = self.marker.convert_alpha()
-        self.glow = app.assets.get("map_glow", lambda: make_glow(16 * S, GOLD, 1.0), "global")
+        self.glow = app.assets.get("map_glow", lambda: make_glow(16 * S, GOLD, 1.0, scale=1), "global")
         self.backdrop = app.assets.get("map_backdrop", _backdrop, "global")
         self.ornament = app.assets.get("map_ornament", lambda: build_ornament(300), "global")
 
@@ -183,7 +183,7 @@ class MapScene(MenuScene):
         body = self.play.player.body
         x, y = self.point_in_room(self.play.room.room_id, *body.center)
         if sin(self.time * 6) > -0.3:
-            draw_glow(ui.surface, self.glow, (x * S, y * S))
+            draw_glow(ui.surface, self.glow, (x * S, y * S), scale=1)
         ui.blit(self.marker, (x - 4, y - 4))
         progress = self.play.progress
         blit_center(ui, text(f"Gold {progress.gold}     Deaths {progress.deaths}     "

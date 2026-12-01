@@ -63,7 +63,7 @@ from dataclasses import dataclass, replace
 from math import exp, sqrt
 
 from src.core.animation import SQUASH_LEVELS
-from src.core.config import TILE
+from src.core.config import TILE, WORLD_SCALE
 from src.entities.combat import Slash
 from src.physics.body import Body
 
@@ -375,5 +375,5 @@ class Player:
             arc = frames[self.slash.frame()]
             cx = x + self.WIDTH / 2
             cy = y + self.HEIGHT / 2
-            surface.blit(arc, (round(cx - arc.get_width() / 2 - ox),
-                               round(cy - arc.get_height() / 2 - oy)))
+            surface.blit(arc, (round((cx - ox) * WORLD_SCALE - arc.get_width() / 2),
+                               round((cy - oy) * WORLD_SCALE - arc.get_height() / 2)))

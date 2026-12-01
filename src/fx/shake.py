@@ -15,6 +15,7 @@ The Options screen's "Screen shake" setting turns the displacement off
 Tools / AI assistance: written with Claude Code (Claude Opus 5.5, Anthropic).
 """
 
+from src.core.config import WORLD_SCALE
 from src.raster.noise import value_noise_1d
 
 MAX_OFFSET = 7.0         # world px at full trauma (x3 on screen: about 21 px)
@@ -40,10 +41,12 @@ class ScreenShake:
         self.trauma = max(0.0, self.trauma - DECAY * dt)
 
     def offset(self, enabled=True):
-        """(dx, dy) in whole pixels; (0, 0) when disabled or calm."""
+        """(dx, dy) in world pixels, snapped to whole screen pixels; (0, 0)
+        when disabled or calm."""
         if not enabled or self.trauma <= 0:
             return 0, 0
         amplitude = MAX_OFFSET * self.trauma * self.trauma
         t = self.time * FREQUENCY
-        return (round(amplitude * (2 * value_noise_1d(t, seed=17) - 1)),
-                round(amplitude * (2 * value_noise_1d(t, seed=29) - 1)))
+        k = WORLD_SCALE
+        return (round(amplitude * (2 * value_noise_1d(t, seed=17) - 1) * k) / k,
+                round(amplitude * (2 * value_noise_1d(t, seed=29) - 1) * k) / k)

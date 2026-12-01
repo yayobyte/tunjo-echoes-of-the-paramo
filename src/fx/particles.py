@@ -14,7 +14,8 @@ Kinds (per biome, see biomes.py):
     ash      grey flakes falling slowly
     dust     brown-grey puffs kicked up by Tunjo's feet (jump, landing,
              running); they show at once instead of fading in
-Sprites are tiny midpoint-circle discs, pre-rendered once per kind.
+Sprites are small midpoint-circle discs, pre-rendered once per kind at
+screen resolution (radius in world pixels, times WORLD_SCALE).
 
 The ambient emitter keeps about `target` particles alive inside the
 camera view plus a margin, and recycles any that drift out of it.
@@ -27,6 +28,7 @@ from math import sin
 
 import pygame
 
+from src.core.config import WORLD_SCALE
 from src.raster.circle import disc_spans
 from src.raster.paint import fill_disc_spans
 
@@ -46,6 +48,7 @@ INSTANT = {"dust"}          # kinds that skip the fade-in (they're short-lived)
 
 def make_sprite(color, radius, alpha, additive):
     """A soft disc: an inner disc on top of a fainter outer one."""
+    radius = max(1, round(radius * WORLD_SCALE * 0.7))   # a little finer than the pixel art
     size = 2 * radius + 3
     c = size // 2
     if additive:
@@ -146,7 +149,8 @@ class ParticlePool:
                        else (p.life - p.age) * 2)                  # fade in and out
             if fade < 0.25:
                 continue
-            x, y = round(p.x - ox), round(p.y - oy)
+            half = sprite.get_width() // 2
+            x, y = round((p.x - ox) * WORLD_SCALE) - half, round((p.y - oy) * WORLD_SCALE) - half
             if p.kind == "glint":
                 if sin(p.age * 9 + p.phase) > 0.2:             # twinkle
                     surface.blit(sprite, (x, y), special_flags=pygame.BLEND_ADD)

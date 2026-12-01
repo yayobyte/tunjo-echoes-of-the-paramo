@@ -28,7 +28,7 @@ Tools / AI assistance: written with Claude Code (Claude Opus 5.5, Anthropic).
 """
 
 from src.core.animation import load_animations
-from src.core.config import TILE
+from src.core.config import TILE, WORLD_SCALE
 from src.entities.combat import body_rect, make_slash_sprites, overlaps, touches_spikes
 from src.entities.condor import StoneCondor
 from src.entities.enemies import ENEMY_KINDS, Context
@@ -390,8 +390,8 @@ class RoomEntities:
             if shadow and shadow[2] > 0.05:
                 x, floor, _ = shadow
                 s = sprites["condor_shadow"]
-                surface.blit(s, (round(x - s.get_width() / 2 - offset[0]),
-                                 round(floor - s.get_height() / 2 - offset[1])))
+                surface.blit(s, (round((x - offset[0]) * WORLD_SCALE - s.get_width() / 2),
+                                 round((floor - offset[1]) * WORLD_SCALE - s.get_height() / 2)))
 
     def draw_front(self, surface, offset, alpha):
         """Pickups, enemies, projectiles and prompts."""

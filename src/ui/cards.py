@@ -210,7 +210,7 @@ class MessageCards:
             kind, title, line, icon_kind, inp = self.queue.pop(0)
             if kind == "reward":
                 image, ornament, oy = build_reward(title, line, icon_kind)
-                glow = make_glow(round(image.get_height() * 0.6), (232, 186, 74), 0.5)
+                glow = make_glow(round(image.get_height() * 0.6), (232, 186, 74), 0.5, scale=1)
                 self.current = {"kind": kind, "image": image, "ornament": ornament,
                                 "ornament_y": oy, "glow": glow, "glow_work": glow.copy(),
                                 "time": 0.0}

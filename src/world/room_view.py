@@ -7,9 +7,9 @@ fog texture, glow sprites) are built once per run, and the room's own art
 unloaded on the next room change.
 
 Draw order (back to front), split around the entities:
-    draw_back:  sky + parallax (with scenery and ruins) -> back fog + color
-                wash -> glows (additive) -> waterfalls -> terrain -> swaying
-                decor -> still water
+    draw_back:  sky + parallax (with scenery and ruins; the fog's color
+                wash is baked into them) -> back fog -> glows (additive) ->
+                waterfalls -> terrain -> swaying decor -> still water
     (entities are drawn by the scene here)
     draw_front: front fog band
 Altars draw their own glow (room_entities.py), because a boss altar stays
@@ -23,6 +23,7 @@ import zlib
 
 import pygame
 
+from src.core.config import WORLD_SCALE
 from src.fx.fog import Fog, make_fog_texture
 from src.fx.glow import draw_glow, make_glow
 from src.fx.water import WaterLayer
@@ -65,11 +66,11 @@ class RoomView:
         self.terrain = assets.get("terrain", lambda: render_terrain(grid, biome, seed, rock_texture))
         ruins = [(obj.x, obj.props.get("kind", "house"), obj.props.get("depth", "mid"))
                  for obj in data.objects if obj.type == "ruin"]
-        self.background = assets.get("background",
-                                     lambda: ParallaxBackground(biome, room_w, room_h, seed, ruins))
+        self.fog = assets.get("fog", lambda: Fog(fog_texture, biome.fog, fog_level))
+        self.background = assets.get("background", lambda: self.fog.washed(
+            ParallaxBackground(biome, room_w, room_h, seed, ruins)))
         self.water = assets.get("water", lambda: WaterLayer(data.objects, seed))
         self.decor = assets.get("decor", lambda: place_decor(grid, biome, seed))
-        self.fog = assets.get("fog", lambda: Fog(fog_texture, biome.fog, fog_level))
 
         self.glows = []
         for obj in data.objects:
@@ -88,7 +89,8 @@ class RoomView:
 
     def _build_markers(self):
         """Labelled boxes for gameplay objects (debug view only)."""
-        font = pygame.font.Font(None, 16)
+        font = pygame.font.Font(None, 30)
+        k = WORLD_SCALE
         markers = []
         for obj in self.data.objects:
             color = MARKER_COLORS.get(obj.type)
@@ -98,11 +100,12 @@ class RoomView:
             text = font.render(label, True, color)
             w, h = max(int(obj.width), 10), max(int(obj.height), 10)
             x, y = obj.x - (w / 2 if obj.width == 0 else 0), obj.y - (h if obj.height == 0 else 0)
-            box = pygame.Surface((max(w, text.get_width()), h + 12), pygame.SRCALPHA)
-            box.fill((*color, 60), (0, 12, w, h))
-            box.fill(color, (0, 12, w, 1))
+            label_h = text.get_height()
+            box = pygame.Surface((max(w * k, text.get_width()), h * k + label_h), pygame.SRCALPHA)
+            box.fill((*color, 60), (0, label_h, w * k, h * k))
+            box.fill(color, (0, label_h, w * k, 2))
             box.blit(text, (0, 0))
-            markers.append((box.convert_alpha(), (x, y - 12)))
+            markers.append((box.convert_alpha(), (x, y - label_h / k)))
         return markers
 
     def draw_back(self, surface, offset, time):
@@ -112,7 +115,9 @@ class RoomView:
         for sprite, center in self.glows:
             draw_glow(surface, sprite, center, offset)
         self.water.draw_falls(surface, offset, time)
-        surface.blit(self.terrain, (0, 0), pygame.Rect(offset, surface.get_size()))
+        k = WORLD_SCALE
+        surface.blit(self.terrain, (0, 0),
+                     pygame.Rect((round(offset[0] * k), round(offset[1] * k)), surface.get_size()))
         self.decor.draw(surface, offset, time)
         self.water.draw_pools(surface, offset, time)
 
@@ -124,4 +129,4 @@ class RoomView:
         """Debug: show where gameplay objects are placed."""
         ox, oy = offset
         for box, (x, y) in self.markers:
-            surface.blit(box, (round(x - ox), round(y - oy)))
+            surface.blit(box, (round((x - ox) * WORLD_SCALE), round((y - oy) * WORLD_SCALE)))

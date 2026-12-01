@@ -824,6 +824,71 @@ The part drawn by code is done. The painted far layers (paid) are waiting for th
 
 ---
 
+## High-resolution world, step 1: the renderer at 1920×1080
+
+**The author's decision** after seeing the painted lagoon: no pixel-art look. They want a detailed high-resolution game with layered painted parallax (deep, fogged layers in front of and behind the character). The plan, approved one step at a time:
+1. this renderer, with the code-drawn art (no credits);
+2. the lagoon as the template, with 5–6 painted layers;
+3. the other biomes;
+4. the docs.
+
+The author reports the game running at 120 fps on the Ally, and asked whether the packaged build is faster than running from source. It isn't: PyInstaller bundles the same CPython interpreter and the same bytecode, so only start-up differs.
+
+**What changed:**
+- **The world is drawn straight onto the 1920×1080 window** (`game.py`); the 640×360 canvas and its ×3 nearest-neighbour scale-up are gone.
+  - The world is still laid out in world pixels (a 640×360 view, 24-px tiles), so physics, the camera, the room layouts and Tiled are unchanged.
+  - `WORLD_SCALE` (3) is now "screen pixels per world pixel": every piece of world art is built at that scale, and a position on screen is `(world − camera) × 3`.
+- **The camera offset is snapped to screen pixels** (thirds of a world pixel), and so is the screen shake. The view scrolls 3× more smoothly, and every layer moves by whole screen pixels together.
+- **New `src/raster/hires.py`:** polygon, disc, ring, line, polyline, curve, rect and pixel take world-pixel geometry and rasterize it at 3× with the hand-written algorithms. Line widths are in world pixels and may be fractional (0.67 is a 2-px stroke, finer than the pixel art could draw).
+- **Converted to it:**
+  - the terrain: rock and noise texture, depth shading, moss lips, grass (thinner and denser), planks, spikes, stalactites;
+  - the swaying decor, the background scenery (palms, ruins, frailejones, streams) and the parallax ridges (samples every 3 world px instead of 6, for smooth ridges);
+  - water, fog, glows, particles, the slash arcs, the hint rune;
+  - every code-drawn creature, prop and pickup (`sprites.py`), and Tunjo's placeholder (`tunjo_art.py`).
+- **Placement code:** items, projectiles, walls, the gate, the condor's shadow, the debug markers, the terrain blit.
+- **`AnimationSet`:** every frame is at screen scale. A sheet's `resolution` is resized to 3 (a sheet without one counts as 1). Sheet characters are queued above the fog, as before; placeholders draw in place.
+- **The scanline fill now uses an edge table and an active edge list** (`src/raster/scanline.py`). A 1080p ridge has hundreds of edges and about 3,000 rows, and testing every edge on every row was too slow at load. Its spans are exactly the old ones: checked on 3,000 random polygons (integer and float vertices) and on a 1080p ridge; it's 3× faster on the ridge.
+- **Glows** take a `scale` argument (world glows ×3; the UI's own glows on the cards and the map pass 1).
+- **Painted far layers** are now 1080 px tall. `prep_background.py` defaults to `VIEW_H × WORLD_SCALE`, and quantizing to the biome's palette is opt-in (`--palette`), since it posterizes a painting at this resolution. The lagoon layer was reprocessed: 1690×1080, in its own colors.
+- **Speed fixes**, found by timing each part of the frame:
+  - **Fog bands:** a Surface with both per-pixel and whole-surface alpha takes SDL's slow blit path, 1.7 ms for two band copies. The opacity is now multiplied into the band's pixels once: 0.27 ms.
+  - **The fog's colour wash** (a full-screen tint, 1.9 ms) is baked into the sky and the parallax layers at load (`Fog.wash_into`). It's the same image, because the tint is linear and distributes over alpha compositing: tint(a·L + (1−a)·B) = a·tint(L) + (1−a)·tint(B).
+  - **Parallax layers** blit only their opaque bounding box, found once.
+
+**Verified headless** (scratch scripts, `TUNJO_DATA_DIR` in scratch):
+- all 8 rooms load and draw, with screenshots;
+- the condor fight: it wakes, swoops and throws feathers, with its floor shadow and the boss bar;
+- the slash, the lit altar's glow, the breakable wall, the golden heart, the F3 markers, the pause and map screens over the world;
+- `main.py` runs through the splash and menus, and with `--room condor_nest --debug`.
+
+**Draw cost** (world layer, the Mac, 300 frames):
+
+| | Before (pixel art) | First at 1080p | After the fixes |
+| --- | --- | --- | --- |
+| World draw | 1.1–1.3 ms, plus 0.64 ms for the ×3 scale | 9–12 ms | **3.2–5.2 ms** |
+
+Of the 3.2–5.2 ms, the background (sky and 4 layers) takes 2.6 ms, the terrain 0.9 ms and the fog 1.0 ms.
+
+**Load and memory:**
+- **Room load:** 0.1–0.5 s. The first room takes 1.1 s, because it also builds the shared rock texture (288 px, 5 octaves of noise, 0.6 s, once per run).
+- **Memory per room** (the "room" scope, freed on every room change):
+  - frailejón slopes: 217 MB (terrain 93, parallax 92);
+  - fog caves: 199 MB;
+  - ridge: 166 MB;
+  - chasm: 146 MB;
+  - lagoon: 119 MB.
+
+  That's about 9× the pixel-art version.
+
+**Not verified:**
+- **The frame time on the Ally.** 3–5 ms on the Mac; a 120-Hz frame has 8.3 ms.
+- Load hitches at doors on the Ally.
+- The look in motion: the smoother scrolling, and the grass and fronds at their new thickness.
+
+**Credits:** 0.
+
+---
+
 ## Not verified yet (needs a person, a real screen or the Ally)
 - The menus driven with the Ally's controller. They use the same actions confirmed on the Ally, but haven't been tried there.
 - The Fullscreen toggle in Options, on the Ally.
@@ -840,8 +905,8 @@ The part drawn by code is done. The painted far layers (paid) are waiting for th
 
 ## Next
 - **The art and audio upgrade** (`docs/art-audio-upgrade-prompt.md`):
-  - done: A (audit), B (camera), C (music), the guidance UI, D (sound effects), E's code part;
-  - next: E's painted far layers (waiting for approval), F (the enemies and the condor through Tripo), G (integration).
+  - done: A (audit), B (camera), C (music), the guidance UI, D (sound effects), E's code part, the lagoon's painted far layer, the high-resolution renderer (step 1);
+  - next: step 2, the lagoon as the template for layered painted parallax (5–6 layers, a foreground layer); then the other biomes; then F (the enemies and the condor through Tripo), G (integration).
   - Still open: the font choice (a pixel font for the UI was discussed).
 - **The author's part of the delivery:** the GDD's Word/PDF export, the video, the delivery date, the optional self-assessment.
 

@@ -2,7 +2,8 @@
 Procedural terrain: turns a room's collision grid into painted rock.
 
 Nothing here is a hand-painted tile. Starting from the grid, built ONCE
-when the room loads, into a single Surface:
+when the room loads, into a single Surface at screen resolution (the room
+in world pixels times WORLD_SCALE; shapes rasterized by src/raster/hires.py):
 
 1. Rock body: horizontal runs of solid tiles become filled rectangles.
 2. Texture: a tileable value-noise texture is tiled over the room and
@@ -28,16 +29,15 @@ from collections import deque
 
 import pygame
 
-from src.core.config import TILE
+from src.core.config import TILE, WORLD_SCALE
 from src.physics.tiles import ONEWAY, SOLID, SPIKE
-from src.raster.bezier import rasterize, sample
-from src.raster.lines import bresenham, polyline
+from src.raster.bezier import sample
+from src.raster.hires import curve, line, polygon, polyline, rect
 from src.raster.noise import tileable_noise_2d
-from src.raster.paint import fill_spans, plot
-from src.raster.scanline import polygon_spans
 
-TEXTURE_SIZE = 96
+TEXTURE_SIZE = 96 * WORLD_SCALE     # screen px (96 world px), tiled over the rock
 MAX_DEPTH = 5
+RIM = 1.34                          # dark rim on exposed sides, world px
 
 
 def scale(color, factor):
@@ -46,8 +46,9 @@ def scale(color, factor):
 
 
 def make_rock_texture():
-    """Grey tileable noise texture (values 170-255) to multiply rock by."""
-    values = tileable_noise_2d(TEXTURE_SIZE, TEXTURE_SIZE, cells=6, octaves=3, seed=7)
+    """Grey tileable noise texture (values 170-255) to multiply rock by.
+    Five octaves: the two extra ones add grain finer than a world pixel."""
+    values = tileable_noise_2d(TEXTURE_SIZE, TEXTURE_SIZE, cells=6, octaves=5, seed=7)
     texture = pygame.Surface((TEXTURE_SIZE, TEXTURE_SIZE))
     for y, row in enumerate(values):
         for x, v in enumerate(row):
@@ -100,12 +101,12 @@ def is_solid(grid, tx, ty):
 def render_terrain(grid, biome, seed, rock_texture):
     """Build the cached terrain Surface of one room."""
     rng = random.Random(seed)
-    width, height = grid.pixel_size
+    width, height = (v * WORLD_SCALE for v in grid.pixel_size)
     surface = pygame.Surface((width, height), pygame.SRCALPHA)
 
     # 1. Rock body from horizontal runs of solid tiles.
     for ty, tx0, tx1 in runs(grid, lambda x, y: grid.cells[y][x] == SOLID):
-        surface.fill(biome.rock, (tx0 * TILE, ty * TILE, (tx1 - tx0 + 1) * TILE, TILE))
+        rect(surface, biome.rock, tx0 * TILE, ty * TILE, (tx1 - tx0 + 1) * TILE, TILE)
 
     # 2. Grain: multiply the tiled noise texture (only rock pixels are opaque).
     for y in range(0, height, TEXTURE_SIZE):
@@ -130,11 +131,11 @@ def render_terrain(grid, biome, seed, rock_texture):
                 continue
             x, y = tx * TILE, ty * TILE
             if not is_solid(grid, tx - 1, ty):
-                surface.fill(rim, (x, y, 2, TILE))
+                rect(surface, rim, x, y, RIM, TILE)
             if not is_solid(grid, tx + 1, ty):
-                surface.fill(rim, (x + TILE - 2, y, 2, TILE))
+                rect(surface, rim, x + TILE - RIM, y, RIM, TILE)
             if ty + 1 < grid.height and not is_solid(grid, tx, ty + 1):
-                surface.fill(rim, (x, y + TILE - 2, TILE, 2))
+                rect(surface, rim, x, y + TILE - RIM, TILE, RIM)
 
     # 4b. Moss lips and grass on exposed tops.
     top_runs = runs(grid, lambda x, y: grid.cells[y][x] == SOLID
@@ -178,39 +179,37 @@ def draw_moss_lip(surface, x0, x1, top, biome, rng):
         segment = sample((x, y), p1, p2, (nx, ny))
         edge.extend(segment if not edge else segment[1:])
         x, y = nx, ny
-    polygon = [(x0, top - 1), (x1, top - 1)] + list(reversed(edge))
-    fill_spans(surface, polygon_spans(polygon), biome.moss)
-    plot(surface, polyline(edge), biome.moss_dark)
-    plot(surface, bresenham(x0, top - 1, x1 - 1, top - 1), scale(biome.moss, 1.15))
+    polygon(surface, [(x0, top - 1), (x1, top - 1)] + list(reversed(edge)), biome.moss)
+    polyline(surface, edge, biome.moss_dark, 0.67)
+    line(surface, (x0, top - 1), (x1 - 1, top - 1), scale(biome.moss, 1.15), 0.67)
 
-    # Grass blades: short Bézier strokes leaning at random.
+    # Grass blades: short, thin Bézier strokes leaning at random (denser
+    # than the pixel art could hold: at screen resolution a blade is 2 px).
     if biome.name == "temple":
         return
-    x = x0 + rng.randint(1, 4)
+    x = x0 + rng.uniform(0.5, 3)
     while x < x1 - 2:
-        blade_h = rng.randint(4, 11)
+        blade_h = rng.uniform(4, 12)
         lean = rng.uniform(-4, 4)
-        base = (x, top)
         tip = (x + lean, top - blade_h)
-        stroke = rasterize(base, (x, top - blade_h * 0.5),
-                           (x + lean * 0.5, top - blade_h * 0.9), tip)
         color = scale(biome.grass, rng.uniform(0.8, 1.15))
-        plot(surface, stroke, color)
-        x += rng.randint(2, 6)
+        curve(surface, (x, top), (x, top - blade_h * 0.5),
+              (x + lean * 0.5, top - blade_h * 0.9), tip, color, 0.67)
+        x += rng.uniform(1.2, 4)
 
 
 def draw_plank(surface, x0, x1, top, biome, rng):
     """Wooden plank 7 px tall with highlight, shadow and grain lines."""
-    surface.fill(biome.plank, (x0, top, x1 - x0, 7))
-    surface.fill(scale(biome.plank, 1.25), (x0, top, x1 - x0, 1))
-    surface.fill(scale(biome.plank, 0.55), (x0, top + 6, x1 - x0, 1))
+    rect(surface, biome.plank, x0, top, x1 - x0, 7)
+    rect(surface, scale(biome.plank, 1.25), x0, top, x1 - x0, 0.67)
+    rect(surface, scale(biome.plank, 0.55), x0, top + 6.33, x1 - x0, 0.67)
     grain = scale(biome.plank, 0.75)
-    for _ in range((x1 - x0) // 10):
-        gx = rng.randint(x0 + 2, x1 - 8)
-        gy = top + rng.randint(2, 4)
-        plot(surface, bresenham(gx, gy, gx + rng.randint(3, 8), gy + rng.choice((0, 1))), grain)
+    for _ in range((x1 - x0) // 5):
+        gx = rng.uniform(x0 + 2, x1 - 8)
+        gy = top + rng.uniform(1.5, 5)
+        line(surface, (gx, gy), (gx + rng.uniform(3, 10), gy + rng.uniform(-0.4, 0.4)), grain, 0.34)
     for post in (x0, x1 - 3):                                  # end caps
-        surface.fill(scale(biome.plank, 0.6), (post, top, 3, 7))
+        rect(surface, scale(biome.plank, 0.6), post, top, 3, 7)
 
 
 def draw_spikes(surface, x, y, pointing_up, biome, rng):
@@ -223,9 +222,8 @@ def draw_spikes(surface, x, y, pointing_up, biome, rng):
             base_y, tip_y = y + TILE, y + rng.randint(3, 8)
         else:
             base_y, tip_y = y, y + TILE - rng.randint(3, 8)
-        triangle = [(left, base_y), (left + 8, base_y), (tip_x, tip_y)]
-        fill_spans(surface, polygon_spans(triangle), biome.spike)
-        plot(surface, bresenham(round(tip_x), tip_y, left + 7, base_y), shadow)
+        polygon(surface, [(left, base_y), (left + 8, base_y), (tip_x, tip_y)], biome.spike)
+        line(surface, (tip_x, tip_y), (left + 7, base_y), shadow, 0.67)
 
 
 def draw_stalactites(surface, x0, x1, ceiling_y, biome, rng):
@@ -235,7 +233,6 @@ def draw_stalactites(surface, x0, x1, ceiling_y, biome, rng):
     while x < x1 - 6:
         width = rng.randint(4, 9)
         length = rng.randint(4, 16)
-        triangle = [(x, ceiling_y - 1), (x + width, ceiling_y - 1),
-                    (x + width / 2 + rng.uniform(-1, 1), ceiling_y + length)]
-        fill_spans(surface, polygon_spans(triangle), color)
+        polygon(surface, [(x, ceiling_y - 1), (x + width, ceiling_y - 1),
+                          (x + width / 2 + rng.uniform(-1, 1), ceiling_y + length)], color)
         x += width + rng.randint(6, 26)

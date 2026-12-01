@@ -27,6 +27,10 @@ Waterfall (`waterfall`, a tall rectangle against a back wall):
   (mist_sources).
 Drawn behind the terrain, so platforms pass in front of it.
 
+Resolution: rectangles come from Tiled in world pixels; every Surface here
+is built at screen resolution (times WORLD_SCALE, shapes by
+src/raster/hires.py), and the reflection copies screen rows.
+
 Tools / AI assistance: written with Claude Code (Claude Opus 5.5, Anthropic).
 """
 
@@ -34,18 +38,18 @@ from math import sin
 
 import pygame
 
+from src.core.config import WORLD_SCALE
 from src.raster.bezier import sample
-from src.raster.circle import disc_spans
-from src.raster.lines import bresenham
+from src.raster.hires import canvas, disc, line, polygon
 from src.raster.noise import tileable_noise_2d, value_noise_1d
-from src.raster.paint import fill_disc_spans, fill_spans, plot
-from src.raster.scanline import polygon_spans
+
+K = WORLD_SCALE
 
 WATER = (40, 76, 84)
 SURFACE = (170, 196, 196)
 FALL = (176, 198, 206)
 STREAK = (226, 236, 238)
-STREAK_H = 128                     # height of the scrolling streak texture
+STREAK_H = 128                     # height of the scrolling streak texture, world px
 
 
 class StillWater:
@@ -55,35 +59,36 @@ class StillWater:
         """rect: pygame.Rect in room pixels."""
         self.rect = rect
         w, h = rect.size
-        self.body = pygame.Surface((w, h), pygame.SRCALPHA)
-        fill_spans(self.body, polygon_spans([(0, 0), (w, 0), (w, h), (0, h)]), (*WATER, 150))
-        plot(self.body, bresenham(0, 0, w - 1, 0), (*SURFACE, 170))
+        self.body = canvas(w, h)
+        polygon(self.body, [(0, 0), (w, 0), (w, h), (0, h)], (*WATER, 150))
+        line(self.body, (0, 0), (w - 1, 0), (*SURFACE, 170), 0.67)
         self.body = self.body.convert_alpha()
-        self.buffer = pygame.Surface((w + 8, h)).convert()   # reflection rows, reused
+        self.buffer = pygame.Surface(((w + 8) * K, h * K)).convert()   # reflection rows, reused
         self.buffer.set_alpha(90)
-        self.ripple = pygame.Surface((14, 1), pygame.SRCALPHA)
-        plot(self.ripple, bresenham(0, 0, 4, 0) + bresenham(7, 0, 13, 0), (*SURFACE, 150))
+        self.ripple = canvas(14, 1)
+        line(self.ripple, (0, 0), (4, 0), (*SURFACE, 150), 0.34)
+        line(self.ripple, (7, 0), (13, 0), (*SURFACE, 150), 0.34)
         self.ripple = self.ripple.convert_alpha()
         self.ripples = [(seed + k, 2 + (k * 5) % max(1, h - 3)) for k in range(max(2, w // 40))]
 
     def draw(self, surface, offset, time):
         """Reflection, body and ripples, if on screen."""
         ox, oy = offset
-        x, y = self.rect.x - ox, self.rect.y - oy
-        w, h = self.rect.size
+        x, y = round((self.rect.x - ox) * K), round((self.rect.y - oy) * K)
+        w, h = self.rect.width * K, self.rect.height * K
         view_w, view_h = surface.get_size()
         if x > view_w or y > view_h or x + w < 0 or y + h < 0:
             return
-        for row in range(h):
+        for row in range(h):                     # screen rows, mirrored about the surface
             src_y = y - 1 - row
             if 0 <= src_y < view_h:
-                shift = round((value_noise_1d(time * 1.7 + row * 0.6, 7) - 0.5) * 6)
-                self.buffer.blit(surface, (4 + shift, row), (x, src_y, w, 1))
-        surface.blit(self.buffer, (x, y), (4, 0, w, h))
+                shift = round((value_noise_1d(time * 1.7 + row * 0.2, 7) - 0.5) * 6 * K)
+                self.buffer.blit(surface, (4 * K + shift, row), (x, src_y, w, 1))
+        surface.blit(self.buffer, (x, y), (4 * K, 0, w, h))
         surface.blit(self.body, (x, y))
         for seed, row in self.ripples:
-            rx = value_noise_1d(time * 0.25 + seed * 3.1, seed) * (w - 14)
-            surface.blit(self.ripple, (x + round(rx), y + row))
+            rx = value_noise_1d(time * 0.25 + seed * 3.1, seed) * (self.rect.width - 14)
+            surface.blit(self.ripple, (x + round(rx * K), y + row * K))
 
 
 class Waterfall:
@@ -94,19 +99,19 @@ class Waterfall:
         self.rect = rect
         self.speed = speed
         w, h = rect.size
-        self.body = pygame.Surface((w, h), pygame.SRCALPHA)
+        self.body = canvas(w, h)
         sway = max(2, w // 6)
         left = sample((sway, 0), (0, h * 0.3), (sway * 1.5, h * 0.7), (sway * 0.5, h), steps=24)
         right = sample((w - sway, 0), (w - 1, h * 0.35), (w - sway * 1.6, h * 0.65), (w - 1, h),
                        steps=24)
-        outline = [(round(px), round(py)) for px, py in left + right[::-1]]
-        fill_spans(self.body, polygon_spans(outline), (*FALL, 120))
+        polygon(self.body, left + right[::-1], (*FALL, 120))
         self.body = self.body.convert_alpha()
         self.inset = sway + 1                                # streaks stay inside the sheet
         # Same number of noise cells across the narrow width and the tall
         # texture: the features come out about 3x taller than wide (streaks).
-        values = tileable_noise_2d(w, STREAK_H, cells=4, octaves=2, seed=seed)
-        self.streaks = pygame.Surface((w, STREAK_H), pygame.SRCALPHA)
+        # Three octaves: the third adds fine threads at screen resolution.
+        values = tileable_noise_2d(w * K, STREAK_H * K, cells=4, octaves=3, seed=seed)
+        self.streaks = pygame.Surface((w * K, STREAK_H * K), pygame.SRCALPHA)
         for yy, row in enumerate(values):
             for xx, v in enumerate(row):
                 level = min(3, int(max(0.0, v - 0.42) * 12))      # 4 alpha steps: pixel look
@@ -116,9 +121,9 @@ class Waterfall:
         self.puffs = []
         for k in range(4):
             r = max(6, w // 3) + k * 3
-            puff = pygame.Surface((2 * r + 1, 2 * r + 1), pygame.SRCALPHA)
-            fill_disc_spans(puff, disc_spans(r, r, r), (*STREAK, 40))
-            fill_disc_spans(puff, disc_spans(r, r, r * 2 // 3), (*STREAK, 34))
+            puff = canvas(2 * r + 1, 2 * r + 1)
+            disc(puff, r, r, r, (*STREAK, 40))
+            disc(puff, r, r, r * 2 / 3, (*STREAK, 34))
             self.puffs.append(puff.convert_alpha())
 
     @property
@@ -129,23 +134,28 @@ class Waterfall:
     def draw(self, surface, offset, time):
         """Sheet, scrolling streaks (clipped) and the mist at the foot."""
         ox, oy = offset
-        x, y = self.rect.x - ox, self.rect.y - oy
-        w, h = self.rect.size
+        x, y = round((self.rect.x - ox) * K), round((self.rect.y - oy) * K)
+        w, h = self.rect.width * K, self.rect.height * K
         view_w, view_h = surface.get_size()
-        if x > view_w + 40 or y > view_h or x + w < -40 or y + h + 30 < 0:
+        if x > view_w + 40 * K or y > view_h or x + w < -40 * K or y + h + 30 * K < 0:
             return
         surface.blit(self.body, (x, y))
         clip = surface.get_clip()
-        surface.set_clip(pygame.Rect(x + self.inset, y, w - 2 * self.inset, h).clip(clip))
-        scroll = int(time * self.speed) % STREAK_H
-        for ty in range(y - STREAK_H + scroll, y + h, STREAK_H):
+        inset = self.inset * K
+        surface.set_clip(pygame.Rect(x + inset, y, w - 2 * inset, h).clip(clip))
+        tex_h = STREAK_H * K
+        scroll = int(time * self.speed * K) % tex_h
+        start = y - tex_h + scroll
+        if start < -tex_h:                                   # skip the tiles above the screen
+            start += (-tex_h - start) // tex_h * tex_h
+        for ty in range(start, min(y + h, view_h), tex_h):
             surface.blit(self.streaks, (x, ty))
         surface.set_clip(clip)
         fx, fy = x + w // 2, y + h
         for k, puff in enumerate(self.puffs):
             phase = time * 1.3 + k * 1.7
             px = fx + round(sin(phase) * w * 0.4) - puff.get_width() // 2
-            py = fy - puff.get_height() // 2 - round(4 + 3 * sin(phase * 0.7))
+            py = fy - puff.get_height() // 2 - round((4 + 3 * sin(phase * 0.7)) * K)
             surface.blit(puff, (px, py))
 
 

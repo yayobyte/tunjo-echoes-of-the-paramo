@@ -32,6 +32,11 @@ by tools/prep_background.py: palette-quantized, tileable, transparent sky)
 it replaces the farthest noise ridge, tiled horizontally and set on the
 layer's bottom. A missing file keeps the noise ridge.
 
+Resolution: every layer is a Surface at screen resolution (its size in
+world pixels times WORLD_SCALE); ridges, scenery and ruins are laid out in
+world pixels and rasterized at that scale (src/raster/hires.py). A painted
+layer is VIEW_H * WORLD_SCALE (1080) px tall.
+
 Tools / AI assistance: written with Claude Code (Claude Opus 5.5, Anthropic).
 """
 
@@ -39,15 +44,16 @@ import random
 
 import pygame
 
-from src.core.config import GAME_ROOT, VIEW_H, VIEW_W
+from src.core.config import GAME_ROOT, VIEW_H, VIEW_W, WORLD_SCALE
+from src.raster.hires import polygon, size
 from src.raster.noise import fractal_1d
-from src.raster.paint import fill_spans
-from src.raster.scanline import polygon_spans
 from src.world import scenery
+
+K = WORLD_SCALE
 
 FACTORS = (0.10, 0.22, 0.38, 0.55)        # far -> near horizontal parallax
 VERTICAL_RATIO = 0.5                      # vertical parallax is gentler
-RIDGE_STEP = 6                            # px between ridge samples
+RIDGE_STEP = 3                            # world px between ridge samples
 FAR_ART_DIR = GAME_ROOT / "assets" / "backgrounds"
 RUIN_SCALE = {"far": 0.7, "mid": 1.0, "near": 1.3}
 ART_LIFT = round(VIEW_H * 0.10)           # a painted far layer sits this far up
@@ -63,11 +69,11 @@ def load_far_art(name):
 
 def build_sky(top, bottom):
     """Screen-size vertical gradient, one fill per row."""
-    sky = pygame.Surface((VIEW_W, VIEW_H))
-    for y in range(VIEW_H):
-        t = y / (VIEW_H - 1)
-        sky.fill(tuple(round(a + (b - a) * t) for a, b in zip(top, bottom)),
-                 (0, y, VIEW_W, 1))
+    w, h = VIEW_W * K, VIEW_H * K
+    sky = pygame.Surface((w, h))
+    for y in range(h):
+        t = y / (h - 1)
+        sky.fill(tuple(round(a + (b - a) * t) for a, b in zip(top, bottom)), (0, y, w, 1))
     return sky.convert()
 
 
@@ -90,6 +96,7 @@ class ParallaxBackground:
         ruins: (room x, kind, depth) from the room's Tiled `ruin` points."""
         self.sky = build_sky(biome.sky_top, biome.sky_bottom)
         self.layers = []                         # (surface, fx, fy)
+        self.bounds = None                       # opaque box of each layer (see draw)
         rng = random.Random(seed)
         count = len(biome.layers)
         factors = FACTORS[-count:]
@@ -100,7 +107,7 @@ class ParallaxBackground:
             fy = fx * VERTICAL_RATIO
             width = int(VIEW_W + max(0, room_w - VIEW_W) * fx) + 2
             height = int(VIEW_H + max(0, room_h - VIEW_H) * fy) + 2
-            layer = pygame.Surface((width, height), pygame.SRCALPHA)
+            layer = pygame.Surface((width * K, height * K), pygame.SRCALPHA)
             depth = i / max(1, count - 1)        # 0 far .. 1 near
             layer_seed = seed * 31 + i
             if i == 0 and far_art is not None:
@@ -127,9 +134,9 @@ class ParallaxBackground:
         (the ridge in front hides it anyway)."""
         width, height = layer.get_size()
         art_w, art_h = art.get_size()
-        top = height - art_h - ART_LIFT
-        filler = pygame.transform.scale(art.subsurface((0, art_h - 1, art_w, 1)),
-                                        (art_w, ART_LIFT))
+        lift = ART_LIFT * K
+        top = height - art_h - lift
+        filler = pygame.transform.scale(art.subsurface((0, art_h - 1, art_w, 1)), (art_w, lift))
         for x in range(0, width, art_w):
             layer.blit(art, (x, top))
             layer.blit(filler, (x, top + art_h))
@@ -141,7 +148,7 @@ class ParallaxBackground:
             scenery.palm_grove(layer, points, color, rng, biome.palms, (22, 46))
         if biome.streams and i == count - 2:
             scenery.streams(layer, points, color, rng,
-                            max(1, round(biome.streams * layer.get_width() / 900)))
+                            max(1, round(biome.streams * size(layer)[0] / 900)))
         if biome.frailejones >= 0.3 and i == count - 2:
             scenery.frailejon_row(layer, points, color, rng, (5, 9), (70, 180), (3, 6))
         if biome.frailejones > 0 and i == count - 1:
@@ -152,28 +159,27 @@ class ParallaxBackground:
         """Peaks closed down to the layer bottom, scanline-filled. low: the
         ridge right in front of a painted far layer, lower and flatter, so
         the painting's valley shows above it."""
-        width, height = layer.get_size()
+        width, height = size(layer)
         base_y = height - VIEW_H * (0.18 + 0.22 * (1 - depth))
         amplitude = VIEW_H * (0.30 - 0.12 * depth)
         if low:
             base_y, amplitude = height - VIEW_H * LOW_RIDGE[0], VIEW_H * LOW_RIDGE[1]
         frequency = 0.004 + 0.004 * depth
         points = ridge(width, base_y, amplitude, frequency, seed, sharp)
-        polygon = [(0, height)] + points + [(width, height)]
-        fill_spans(layer, polygon_spans(polygon), color)
+        polygon(layer, [(0, height)] + points + [(width, height)], color)
         if farthest and biome.name == "temple":
             self._temple_silhouette(layer, points, color)
         return points
 
     def _cave_layer(self, layer, color, depth, seed):
         """Rock hanging from the top and rising from the bottom."""
-        width, height = layer.get_size()
+        width, height = size(layer)
         reach = VIEW_H * (0.12 + 0.18 * depth)
         frequency = 0.006 + 0.006 * depth
         top = ridge(width, 0, -reach, frequency, seed, sharp=True)
-        fill_spans(layer, polygon_spans([(0, 0)] + top + [(width, 0)]), color)
+        polygon(layer, [(0, 0)] + top + [(width, 0)], color)
         bottom = ridge(width, height, reach, frequency, seed + 99, sharp=True)
-        fill_spans(layer, polygon_spans([(0, height)] + bottom + [(width, height)]), color)
+        polygon(layer, [(0, height)] + bottom + [(width, height)], color)
 
     def _temple_silhouette(self, layer, points, color):
         """A stepped temple on the far ridge, near the room's right side."""
@@ -181,11 +187,16 @@ class ParallaxBackground:
         steps = [(x - 60, y), (x - 60, y - 14), (x - 44, y - 14), (x - 44, y - 28),
                  (x - 26, y - 28), (x - 26, y - 44), (x + 26, y - 44), (x + 26, y - 28),
                  (x + 44, y - 28), (x + 44, y - 14), (x + 60, y - 14), (x + 60, y)]
-        fill_spans(layer, polygon_spans(steps), tuple(max(0, c - 8) for c in color))
+        polygon(layer, steps, tuple(max(0, c - 8) for c in color))
 
     def draw(self, surface, camera_offset):
-        """Sky, then each layer translated by camera_offset * factor."""
+        """Sky, then each layer translated by camera_offset * factor. Only
+        a layer's opaque bounding box is blitted (found once, at the first
+        draw: the fog's wash is baked in after building): the empty sky
+        above a ridge would cost as much to blend as the ridge."""
+        if self.bounds is None:
+            self.bounds = [layer.get_bounding_rect() for layer, _, _ in self.layers]
         surface.blit(self.sky, (0, 0))
         cx, cy = camera_offset
-        for layer, fx, fy in self.layers:
-            surface.blit(layer, (-round(cx * fx), -round(cy * fy)))
+        for (layer, fx, fy), box in zip(self.layers, self.bounds):
+            surface.blit(layer, (box.x - round(cx * fx * K), box.y - round(cy * fy * K)), box)

@@ -7,8 +7,9 @@ the game asks for, and is used only while assets/sprites/<entity>/ has no
 packed sheet from the Tripo -> Blender pipeline. Projectiles, pickups and
 props are always drawn in code.
 
-Everything is built ONCE and kept in the AssetCache "global" scope. The
-shapes use the hand-written raster algorithms:
+Everything is built ONCE and kept in the AssetCache "global" scope, at
+screen resolution: the shapes are designed in world pixels and rasterized
+at WORLD_SCALE (src/raster/hires.py) with the hand-written algorithms:
     scanline polygon fill   bodies, wings, feathers, the altar, the gate
     midpoint circle         eyes, shells, gold, the heart, outlines
     Bresenham lines         legs, cracks, carvings
@@ -25,12 +26,8 @@ from math import atan2, cos, pi, sin
 import pygame
 
 from src.core.animation import from_frames
-from src.core.config import GOLD, GOLD_DARK
-from src.raster.bezier import rasterize
-from src.raster.circle import circle_points, disc_spans
-from src.raster.lines import bresenham, polyline
-from src.raster.paint import fill_disc_spans, fill_spans, plot
-from src.raster.scanline import polygon_spans
+from src.core.config import GOLD, GOLD_DARK, WORLD_SCALE
+from src.raster.hires import canvas, curve, disc, line, pixel, polygon, polyline, rect, ring
 
 OUTLINE = (22, 26, 30)
 STONE = (112, 116, 122)
@@ -42,33 +39,6 @@ MOTH_DARK = (96, 100, 110)
 TOAD = (104, 120, 108)
 TOAD_DARK = (64, 78, 70)
 WHITE = (255, 255, 255)
-
-
-# -- helpers -----------------------------------------------------------------
-
-def canvas(w, h):
-    """Transparent Surface."""
-    return pygame.Surface((w, h), pygame.SRCALPHA)
-
-
-def polygon(surface, points, color):
-    """Scanline-filled polygon."""
-    fill_spans(surface, polygon_spans(points), color)
-
-
-def disc(surface, cx, cy, r, color):
-    """Midpoint-circle filled disc."""
-    fill_disc_spans(surface, disc_spans(cx, cy, r), color)
-
-
-def ring(surface, cx, cy, r, color):
-    """Midpoint-circle outline."""
-    plot(surface, circle_points(cx, cy, r), color)
-
-
-def line(surface, p0, p1, color, thickness=1):
-    """Bresenham segment."""
-    plot(surface, bresenham(*p0, *p1), color, thickness)
 
 
 # -- enemies -------------------------------------------------------------------
@@ -88,14 +58,13 @@ def make_beetle():
         disc(s, 15, 15, 10, STONE)
         disc(s, 14, 12, 8, MOSS)
         disc(s, 13, 10, 4, MOSS_DARK)
-        s.fill((0, 0, 0, 0), (0, 18, 32, 4))         # flat underside (legs show below)
+        rect(s, (0, 0, 0, 0), 0, 18, 32, 4)          # flat underside (legs show below)
         for i, x in enumerate((8, 15, 22)):
             dx = leg_shift if i % 2 else -leg_shift
             line(s, (x, 17), (x - 3 + dx, 21), OUTLINE, 2)
         disc(s, 27, 14, 4, OUTLINE)                  # head
         disc(s, 27, 14, 3, STONE_DARK)
-        s.set_at((28, 13), GOLD)                     # one gold eye
-        s.set_at((29, 13), GOLD)
+        pixel(s, 28, 13, GOLD, 2)                    # one gold eye
         frames.append(s)
     return from_frames("moss_beetle", {"walk": (frames, 0.125, True)})
 
@@ -116,7 +85,7 @@ def make_moth():
         polygon(s, [(18, 14), (31, 25 - lift // 2), (20, 22)], MOTH_DARK)
         disc(s, 18, 14, 4, OUTLINE)
         disc(s, 18, 14, 3, (70, 72, 80))
-        s.set_at((20, 13), (210, 230, 240))          # pale eye
+        pixel(s, 20, 13, (210, 230, 240))           # pale eye
         line(s, (19, 10), (23, 4), OUTLINE)          # antennae
         line(s, (17, 10), (14, 4), OUTLINE)
         frames.append(s)
@@ -141,7 +110,7 @@ def make_toad():
         for cx in (14, 26):                          # bulging eyes
             disc(s, cx, 7 - puff, 4, OUTLINE)
             disc(s, cx, 7 - puff, 3, (190, 200, 150))
-            s.set_at((cx + 1, 7 - puff), OUTLINE)
+            pixel(s, cx + 1, 7 - puff, OUTLINE)
         line(s, (22, 16 - puff), (36, 16 - puff), OUTLINE)            # mouth
         frames[name] = ([s], 1.0, True)
     return from_frames("lagoon_toad", frames)
@@ -179,13 +148,12 @@ def make_condor():
             disc(s, 68, 22, 6, (180, 180, 176) if variant != "_free" else (250, 236, 200))
             polygon(s, [(70, 10), (82, 12), (88, 18), (80, 20), (72, 20)], OUTLINE)
             polygon(s, [(71, 12), (81, 13), (85, 17), (79, 18), (72, 18)], dark)
-            s.set_at((78, 14), crack)
-            s.set_at((79, 14), crack)
+            pixel(s, 78, 14, crack, 2)
             # Glowing cracks: Bresenham polylines across the stone.
             for path in ([(36, 30), (42, 38), (40, 46), (48, 52)],
                          [(54, 24), (58, 32), (64, 34)],
                          [(30, 44), (36, 48)]):
-                plot(s, polyline(path), crack, 2 if variant == "_p2" else 1)
+                polyline(s, path, crack, 2 if variant == "_p2" else 1)
             sprites[pose + variant] = ([s], 1.0, True)
     return from_frames("stone_condor", sprites, anchor=(48, 62))
 
@@ -194,7 +162,8 @@ def make_shadow(width):
     """Flat dark ellipse on the floor under a flying boss."""
     s = canvas(64, 64)
     disc(s, 32, 32, 30, (0, 0, 0, 120))
-    return pygame.transform.smoothscale(s, (width, width // 5)).convert_alpha()
+    size = (width * WORLD_SCALE, width * WORLD_SCALE // 5)
+    return pygame.transform.smoothscale(s, size).convert_alpha()
 
 
 # -- projectiles -----------------------------------------------------------------
@@ -210,7 +179,7 @@ def make_projectiles():
     feather = canvas(26, 10)
     polygon(feather, [(0, 5), (6, 1), (22, 2), (26, 5), (22, 8), (6, 9)], OUTLINE)
     polygon(feather, [(2, 5), (7, 2), (21, 3), (24, 5), (21, 7), (7, 8)], STONE)
-    plot(feather, rasterize((1, 5), (8, 3), (16, 7), (25, 5)), GOLD_DARK)
+    curve(feather, (1, 5), (8, 3), (16, 7), (25, 5), GOLD_DARK)
     feather = feather.convert_alpha()
     rotations = [pygame.transform.rotate(feather, -k * 360 / 16).convert_alpha()
                  for k in range(16)]
@@ -218,7 +187,7 @@ def make_projectiles():
     wave = canvas(30, 20)
     polygon(wave, [(0, 20), (6, 8), (12, 2), (18, 2), (24, 8), (30, 20)], OUTLINE)
     polygon(wave, [(3, 20), (8, 9), (13, 4), (17, 4), (22, 9), (27, 20)], (170, 160, 130))
-    plot(wave, bresenham(9, 12, 21, 12), GOLD)
+    line(wave, (9, 12), (21, 12), GOLD)
     return {"spit": spit.convert_alpha(), "feather": rotations,
             "shockwave": wave.convert_alpha()}
 
@@ -237,12 +206,12 @@ def make_items():
     for cx, cy, r in ((5, 8, 3), (12, 8, 4), (9, 5, 3)):
         disc(gold, cx, cy, r, GOLD_DARK)
         disc(gold, cx - 1, cy - 1, r - 1, GOLD)
-    gold.set_at((8, 3), WHITE)
+    pixel(gold, 8, 3, WHITE)
 
     nugget = canvas(7, 7)
     disc(nugget, 3, 3, 3, GOLD_DARK)
     disc(nugget, 3, 3, 2, GOLD)
-    nugget.set_at((2, 2), WHITE)
+    pixel(nugget, 2, 2, WHITE)
 
     heart = canvas(28, 26)
     for color, shrink in ((GOLD_DARK, 0), (GOLD, 2)):
@@ -254,7 +223,7 @@ def make_items():
     feather = canvas(18, 40)
     polygon(feather, [(9, 0), (16, 10), (14, 30), (9, 38), (4, 30), (2, 10)], GOLD_DARK)
     polygon(feather, [(9, 3), (14, 11), (12, 29), (9, 34), (6, 29), (4, 11)], GOLD)
-    plot(feather, rasterize((9, 2), (8, 14), (10, 26), (9, 39)), (120, 80, 30))
+    curve(feather, (9, 2), (8, 14), (10, 26), (9, 39), (120, 80, 30))
     return {"gold": gold.convert_alpha(), "nugget": nugget.convert_alpha(),
             "golden_heart": heart.convert_alpha(), "double_jump": feather.convert_alpha()}
 
@@ -269,7 +238,7 @@ def make_altar():
         polygon(s, [(2, 26), (6, 18), (38, 18), (42, 26)], OUTLINE)       # the bowl
         polygon(s, [(4, 25), (7, 20), (37, 20), (40, 25)], STONE_DARK)
         for y in (34, 42):                                                # carved bands
-            plot(s, bresenham(13, y, 31, y), STONE_DARK)
+            line(s, (13, y), (31, y), STONE_DARK)
         ring(s, 22, 38, 3, GOLD_DARK if state == "lit" else STONE_DARK)  # spiral eye
         if state == "lit":
             polygon(s, [(14, 19), (18, 8), (22, 0), (26, 8), (30, 19)], GOLD_DARK)
@@ -280,19 +249,22 @@ def make_altar():
 
 
 def make_wall(width, height, hits, rock_texture):
-    """Breakable wall: one Surface per damage stage, cracks growing per hit."""
+    """Breakable wall: one Surface per damage stage, cracks growing per hit.
+    width, height in world pixels; rock_texture at screen resolution."""
     base = canvas(width, height)
     base.fill((*STONE_DARK, 255))
-    texture = rock_texture.subsurface((0, 0, min(width, rock_texture.get_width()),
-                                       min(height, rock_texture.get_height())))
-    base.blit(texture, (0, 0), special_flags=pygame.BLEND_RGB_MULT)
+    bw, bh = base.get_size()
+    for ty in range(0, bh, rock_texture.get_height()):
+        for tx in range(0, bw, rock_texture.get_width()):
+            base.blit(rock_texture, (tx, ty), special_flags=pygame.BLEND_RGB_MULT)
     for y in range(0, height, 20):                                   # stacked blocks
-        plot(base, bresenham(0, y, width - 1, y), OUTLINE)
+        line(base, (0, y), (width - 1, y), OUTLINE, 0.67)
         x = 0 if (y // 20) % 2 else width // 2
-        plot(base, bresenham(x, y, x, min(y + 19, height - 1)), OUTLINE)
-    for edge in ((0, 0, width - 1, 0), (0, 0, 0, height - 1),
-                 (width - 1, 0, width - 1, height - 1), (0, height - 1, width - 1, height - 1)):
-        plot(base, bresenham(*edge), OUTLINE)
+        line(base, (x, y), (x, min(y + 19, height - 1)), OUTLINE, 0.67)
+    for p0, p1 in (((0, 0), (width - 1, 0)), ((0, 0), (0, height - 1)),
+                   ((width - 1, 0), (width - 1, height - 1)),
+                   ((0, height - 1), (width - 1, height - 1))):
+        line(base, p0, p1, OUTLINE)
     cracks = [[(width // 2, height // 3), (width // 3, height // 2), (width // 2, height * 2 // 3)],
               [(width // 2, height // 3), (width * 3 // 4, height // 4), (width - 4, height // 6)],
               [(width // 3, height // 2), (6, height * 3 // 5), (width // 2, height - 6)]]
@@ -300,8 +272,8 @@ def make_wall(width, height, hits, rock_texture):
     for stage in range(hits):
         s = base.copy()
         for path in cracks[:stage]:
-            plot(s, polyline(path), (20, 20, 24), 2)
-            plot(s, polyline([(x + 1, y) for x, y in path]), GOLD_DARK)
+            polyline(s, path, (20, 20, 24), 1.4)
+            polyline(s, [(x + 1, y) for x, y in path], GOLD_DARK, 0.67)
         stages.append(s.convert_alpha())
     return stages
 
@@ -312,15 +284,15 @@ def make_gate(width, height):
     polygon(s, [(0, height), (0, 24), (width // 2, 0), (width, 24), (width, height)], OUTLINE)
     polygon(s, [(4, height), (4, 26), (width // 2, 5), (width - 4, 26), (width - 4, height)],
             STONE_DARK)
-    plot(s, bresenham(width // 2, 30, width // 2, height - 1), OUTLINE, 2)   # the seam
+    line(s, (width // 2, 30), (width // 2, height - 1), OUTLINE, 2)         # the seam
     cx, cy = width // 2, height // 2 - 10
     for r in (6, 12, 18):                                                     # spiral rings
         ring(s, cx, cy, r, GOLD_DARK)
     for k in range(8):                                                        # sun rays
         a = k * pi / 4
-        plot(s, bresenham(round(cx + cos(a) * 22), round(cy + sin(a) * 22),
-                          round(cx + cos(a) * 30), round(cy + sin(a) * 30)), GOLD)
+        line(s, (round(cx + cos(a) * 22), round(cy + sin(a) * 22)),
+             (round(cx + cos(a) * 30), round(cy + sin(a) * 30)), GOLD)
     for y in range(height - 40, height, 8):
-        plot(s, bresenham(10, y, width - 11, y), (60, 62, 70))
+        line(s, (10, y), (width - 11, y), (60, 62, 70))
     return s.convert_alpha()
 

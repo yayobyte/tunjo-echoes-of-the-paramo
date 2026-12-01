@@ -126,7 +126,7 @@ Rooms are made in [Tiled](https://www.mapeditor.org) (free). In Tiled you only d
 
 4. **Map properties** (Map → Map Properties): `biome` (lagoon, paramo, cave, cliff, temple), `fog_level` (0–1), `music`, `title`.
 
-   Wax palms, frailejones and streams in the background come from the biome (`src/world/biomes.py`), not from Tiled. A biome's farthest parallax layer can be a painted image: put it in `art_src/backgrounds/<biome>_far.png` and run `python3 tools/prep_background.py <biome>_far --biome <biome> --dither` (add `--key-sky 40` if the image has a painted sky instead of a transparent one; see the tool's header for the options). It writes `assets/backgrounds/<biome>_far.png`; without that file the code-drawn ridge stays.
+   Wax palms, frailejones and streams in the background come from the biome (`src/world/biomes.py`), not from Tiled. A biome's farthest parallax layer can be a painted image: put it in `art_src/backgrounds/<biome>_far.png` and run `python3 tools/prep_background.py <biome>_far --biome <biome>` (add `--key-sky 40` if the image has a painted sky instead of a transparent one; see the tool's header for the options). It writes `assets/backgrounds/<biome>_far.png`, 1080 px tall in the image's own colors; without that file the code-drawn ridge stays.
 5. Save, using **File → Save** (Tiled's own JSON format, `.tmj`).
 
 ### Rules the game checks at start-up

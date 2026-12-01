@@ -12,9 +12,11 @@ from pathlib import Path
 GAME_TITLE = "Tunjo: Echoes of the Páramo"
 
 # --- Display -----------------------------------------------------------------
-VIEW_W = 640              # the WORLD is drawn at this size and tripled
-VIEW_H = 360              # (each pixel becomes 3x3) to fill 1920x1080: an
-WORLD_SCALE = 3           # integer scale keeps every pixel the same size
+VIEW_W = 640              # the view of the WORLD, in world pixels (physics, rooms,
+VIEW_H = 360              # camera and Tiled all use world pixels)
+WORLD_SCALE = 3           # screen pixels per world pixel: the world is DRAWN at
+                          # 1920x1080, every shape rasterized at this scale
+                          # (src/raster/hires.py), not scaled up afterwards
 INTERNAL_W = 960          # UI design units: screens are laid out in 960x540
 INTERNAL_H = 540          # coordinates, whatever the world's view size
 UI_SCALE = 2              # the UI layer (text, HUD, menus, title art) is drawn

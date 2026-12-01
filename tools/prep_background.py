@@ -2,7 +2,7 @@
 Turn a painted or generated image into a biome's far parallax layer.
 
     python3 tools/prep_background.py lagoon_far --biome lagoon
-    python3 tools/prep_background.py paramo_far --biome paramo --dither --fade-top 0.25,0.5
+    python3 tools/prep_background.py paramo_far --biome paramo --key-sky 40 --fade-top 0.25,0.5
 
 Input: art_src/backgrounds/<name>.png (or .jpg / .jpeg / .webp).
 Output: assets/backgrounds/<name>.png, which the game loads for every
@@ -10,8 +10,9 @@ biome whose far_art is <name> (src/world/biomes.py, background.py). A
 missing output keeps the code-drawn noise ridge, so the art is optional.
 
 Steps:
-1. Scale to the world's pixel grid: the image's height becomes --height
-   (default VIEW_H, 360 px), keeping its aspect ratio (smooth scale).
+1. Scale to the screen: the image's height becomes --height (default
+   VIEW_H * WORLD_SCALE, 1080 px: the world is drawn at full 1080p),
+   keeping its aspect ratio (smooth scale).
 2. Transparent sky, two ways (both optional, they multiply):
    - --key-sky T: alpha from each pixel's distance to the sky color (the
      average of the top row): distance 0 -> transparent, >= T -> opaque.
@@ -30,12 +31,12 @@ Steps:
    and both columns are shifted to start at h before their colors are
    cross-faded. A plain cross-fade of two different skylines would show a
    double, half-transparent ghost.
-4. Quantize to the biome's palette: the biome's sky, fog and layer colors,
-   with the midpoints between neighbours (sorted by brightness) added, so
-   the art sits in the same cold range as the rest of the room. Each pixel
-   takes the nearest color (squared RGB distance). --dither adds a 4x4
-   ordered (Bayer) dither before the lookup, which keeps soft gradients
-   from banding.
+4. Optional, --palette: quantize to the biome's palette (the biome's sky,
+   fog and layer colors, with the midpoints between neighbours added),
+   each pixel taking the nearest color (squared RGB distance); --dither
+   adds a 4x4 ordered (Bayer) dither before the lookup. Made for the
+   earlier pixel-art look; at 1080p it posterizes a painting, so it's off
+   by default and the painting keeps its own colors.
 5. Saved as PNG with alpha.
 
 Standard library and pygame only (pygame-ce is the game's dependency).
@@ -55,7 +56,7 @@ sys.path.insert(0, str(ROOT))
 
 import pygame  # noqa: E402
 
-from src.core.config import VIEW_H  # noqa: E402
+from src.core.config import VIEW_H, WORLD_SCALE  # noqa: E402
 from src.world.biomes import BIOMES  # noqa: E402
 
 SRC = ROOT / "art_src" / "backgrounds"
@@ -114,11 +115,12 @@ def main():
     parser = argparse.ArgumentParser(description="Make a far parallax layer from an image.")
     parser.add_argument("name", help="file name without extension (e.g. lagoon_far)")
     parser.add_argument("--biome", required=True, choices=sorted(BIOMES))
-    parser.add_argument("--height", type=int, default=VIEW_H)
+    parser.add_argument("--height", type=int, default=VIEW_H * WORLD_SCALE)
     parser.add_argument("--seam", type=float, default=0.12, help="cross-faded width fraction")
     parser.add_argument("--key-sky", type=float, default=0.0, help="RGB distance for opaque")
     parser.add_argument("--fade-top", default="", help="A,B fractions of the height")
-    parser.add_argument("--dither", action="store_true", help="4x4 ordered dither")
+    parser.add_argument("--palette", action="store_true", help="quantize to the biome's palette")
+    parser.add_argument("--dither", action="store_true", help="4x4 ordered dither (with --palette)")
     parser.add_argument("--strength", type=float, default=12.0, help="dither amplitude")
     args = parser.parse_args()
 
@@ -180,6 +182,9 @@ def main():
             alpha = round(alpha * ramp)
             if alpha < 8:
                 continue
+            if not args.palette:
+                result.set_at((x, y), (r, g, bl, alpha))
+                continue
             if args.dither:
                 d = (BAYER[y % 4][x % 4] / 16 - 0.5) * args.strength
                 r, g, bl = (max(0, min(255, round(v + d))) for v in (r, g, bl))
@@ -188,8 +193,9 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     out = OUT / f"{args.name}.png"
     pygame.image.save(result, str(out))
+    colors = f"{len(palette)} colors" if args.palette else "own colors"
     print(f"[prep_background] {source.name} -> {out.relative_to(ROOT)}  {out_w}x{height}, "
-          f"{len(palette)} colors, {out.stat().st_size / 1000:.0f} KB")
+          f"{colors}, {out.stat().st_size / 1000:.0f} KB")
 
 
 if __name__ == "__main__":

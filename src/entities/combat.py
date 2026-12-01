@@ -29,7 +29,7 @@ from math import atan2, degrees
 
 import pygame
 
-from src.core.config import TILE
+from src.core.config import TILE, WORLD_SCALE
 from src.physics.tiles import SPIKE
 from src.raster.circle import circle_points
 
@@ -128,8 +128,10 @@ class Slash:
 
 
 def make_slash_sprites():
-    """{(direction, facing): [3 Surfaces]}, each centered on Tunjo's center."""
-    size = 2 * R_OUT + 3
+    """{(direction, facing): [3 Surfaces]}, each centered on Tunjo's center,
+    at screen resolution (radii R_IN..R_OUT world px, times WORLD_SCALE)."""
+    r_in, r_out = R_IN * WORLD_SCALE, R_OUT * WORLD_SCALE
+    size = 2 * r_out + 3
     c = size // 2
     sprites = {}
     for (direction, facing), (a0, a1) in SECTORS.items():
@@ -137,8 +139,8 @@ def make_slash_sprites():
         for frame, (sweep, alpha) in enumerate(((0.55, 255), (1.0, 235), (1.0, 120))):
             surface = pygame.Surface((size, size), pygame.SRCALPHA)
             end = a0 + (a1 - a0) * sweep
-            for r in range(R_IN, R_OUT + 1):
-                k = (r - R_IN) / (R_OUT - R_IN)          # 0 inner .. 1 outer
+            for r in range(r_in, r_out + 1):
+                k = (r - r_in) / (r_out - r_in)          # 0 inner .. 1 outer
                 color = (round(232 + 23 * k), round(186 + 60 * k), round(74 + 150 * k))
                 for x, y in circle_points(c, c, r):
                     angle = degrees(atan2(y - c, x - c))
@@ -149,8 +151,8 @@ def make_slash_sprites():
                     # Fade at both ends of the sector and toward the inner edge.
                     edge = min(angle - a0, end - angle) / 25
                     a = round(alpha * min(1.0, edge) * (0.35 + 0.65 * k))
-                    if a > 8:
-                        surface.set_at((x, y), (*color, a))
+                    if a > 8:                        # 2x2: consecutive rings leave no gaps
+                        surface.fill((*color, a), (x, y, 2, 2))
             frames.append(surface.convert_alpha())
         sprites[(direction, facing)] = frames
     return sprites
