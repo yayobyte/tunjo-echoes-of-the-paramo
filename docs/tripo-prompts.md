@@ -518,6 +518,48 @@ The gold must be in the **cracks only**: the phase-2 variant brightens exactly t
 
 The condor is the biggest sheet: its memory per sheet gets measured (Tunjo's is about 23 MB with mirrored frames).
 
+#### Done: how the condor's sheet was made (to rebuild it)
+
+- **Source:** `art_src/models/stone_condor.glb`: an upright stone condor with its wings in a T-pose, facing −Y, 19,200 triangles. **Rigged by Tripo** with a clean, symmetric skeleton of 51 bones:
+  - each wing is one chain from the shoulder (`bone_6` / `tripo::Spine_2`) through the elbow (`bone_8` / `bone_16`) to the tip, with two hanging flight-feather groups;
+  - a spine and a three-bone head;
+  - legs and talons;
+  - two tail chains.
+
+  No animations (Tripo's were humanoid only).
+- **The texture has almost no gold:** 0.17 % of its pixels, against the prompt's gold cracks. The freed variant doesn't need any. **Phase 2 (`_p2`, brighter cracks) is left out**, so the game shows the plain condor in phase 2. A re-textured condor from Tripo (same model, gold in the cracks) can be swapped in later, since the UVs stay the same; then `tools/texture_variant.py --mode cracks` makes the phase-2 copy.
+- **`tools/wing_flap.py`** (extended for the condor, the moth unchanged: checked vertex for vertex) keys:
+  - **`perch`:** the wings folded, swept back 80° and lowered 45° so the tips lie along the body, a 2 s breath and a ±8° head turn;
+  - **`fly`:** a slow 1 s beat, ±28° at the shoulder, the elbow trailing 14°, the body leaning forward 12° and bobbing.
+- **The freed (gold) variant:** **`tools/texture_variant.py --mode gold`** writes a copy of the `.blend` whose base-colour texture is mapped to the game's gold, keeping light and shade. Rendered with the same actions, it gets the same camera (the same anchor, checked), and its frames are merged into the main render folder as `perch_free` and `fly_free`.
+- **Angle:** `--turn -45`. The beak and head point clearly right, so the direction reads in swoops, and the spread wings still show. At −70 it was nearly frontal; from a pure side view the spread wings are edge-on.
+- **Size, colour, memory:**
+  - packed **68 px tall** (the frame includes the raised wings): the perched condor is about 1.7 times Tunjo's height. At 80 px its head and shoulders towered far above its 64×46 box;
+  - `--brightness 1.8`, one value for both looks: the gold lands on the game's gold (232, 186, 74), and the stone becomes a dark weathered grey (about 90, 86, 81) against the placeholder's lighter (112, 116, 122);
+  - rendered at **8 fps** (`perch` 16 frames, `fly` 8): creature sheets live in the global cache for the whole run, so the sheet is kept at 1799×1561 px, about 11 MB plus its mirrored frames (at 12 fps and 80 px it was 23 MB).
+- **Checked in the game** (headless, a scripted fight with Tunjo kept alive):
+  - phase 1: the statue on its perch facing Tunjo, idle, aim, rise and swoop;
+  - phase 2: swoop, idle, aim, rise, track over Tunjo, slam, stunned and return;
+  - defeated, then freed: the gold condor flying off.
+- **Commands:**
+  ```bash
+  B=/Applications/Blender.app/Contents/MacOS/Blender
+  $B -b art_src/stone_condor.blend -P tools/wing_flap.py -- --fly fly --dive "" --perch perch \
+      --fly-frames 24 --flap 28 --elbow 14 --pitch 12 --save
+  $B -b art_src/stone_condor.blend -P tools/texture_variant.py -- --mode gold \
+      --out "$PWD/art_src/renders/stone_condor_free.blend"
+  $B -b art_src/stone_condor.blend -P tools/render_sprites.py -- --out art_src/renders/stone_condor \
+      --size 256 --fps 8 --turn -45 --actions "perch=perch@0-45,fly=fly@0-21"
+  $B -b art_src/renders/stone_condor_free.blend -P tools/render_sprites.py -- --out art_src/renders/stone_condor_free \
+      --size 256 --fps 8 --turn -45 --actions "perch_free=perch@0-45,fly_free=fly@0-21"
+  # merge: copy the perch_free and fly_free folders into art_src/renders/stone_condor and add
+  # their entries to its meta.json "actions" (the anchors are identical), then:
+  .venv/bin/python tools/pack_sheets.py --in art_src/renders/stone_condor --out assets/sprites/stone_condor \
+      --height 68 --resolution 3 --brightness 1.8
+  ```
+  `art_src/models/stone_condor_anim.glb` is the rigged condor with `perch` and `fly`.
+
+
 
 
 ---

@@ -1174,6 +1174,32 @@ How it looks in motion needs the author's eyes on the Ally.
 - `perch` and `fly` keyed in Blender;
 - the phase-2 and freed variants made from the one texture by script, not from separate models.
 
+### The Stone Condor is in the game
+
+- **Tripo:**
+  - an upright stone condor with its wings in a T-pose, 19,200 triangles;
+  - a clean, symmetric non-humanoid rig, with each wing a shoulder–elbow–tip chain;
+  - no animations.
+
+  **The texture has almost no gold:** 0.17 % gold-coloured pixels.
+- **`tools/wing_flap.py` extended:**
+  - a `perch` action (the wings folded back and down, a breath, a head turn);
+  - an elbow bend that trails the stroke, and a body lean in flight;
+  - the dive made optional;
+  - bones posed through world matrices, parents first, as in `toad_moves.py`.
+
+  **Checked:** the moth's two actions rebuilt with the new version match the old ones exactly (largest vertex difference 0.00000).
+- **New `tools/texture_variant.py`** (numpy, inside Blender only). It recolours the base-colour texture into a saved copy: `gold` (the freed condor) or `cracks` (phase 2, brightening only the gold texels; it warns when there are none, as here). The gold copy is rendered with the same actions and camera (the same anchor, checked) and merged into the sheet as `perch_free` and `fly_free`. **Phase 2 has no frames yet:** the game shows the plain condor.
+- **Rendered** at `--turn -45` and 8 fps; **packed** at 68 px with `--brightness 1.8`. The sheet is 1799×1561 px, about 11 MB plus its mirrored frames (creature sheets live in the global cache all run; at 12 fps and 80 px it was 23 MB).
+- **Verified headless** (a scripted fight with Tunjo kept alive):
+  - every state of both phases, from the statue to the stun and return;
+  - the defeat, then the gold condor flying off.
+
+  How the beat and the fold look in motion needs the author's eyes.
+- **Proposed, not done:**
+  - moving the condor's sheet to the room cache (it's only needed in the nest; a code change);
+  - re-texturing the condor in Tripo with gold cracks for phase 2.
+
 ---
 
 ## Not verified yet (needs a person, a real screen or the Ally)
