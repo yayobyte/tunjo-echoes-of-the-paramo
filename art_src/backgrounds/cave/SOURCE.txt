@@ -1,0 +1,35 @@
+The cave biome's painted parallax layers (source images), inspired by the
+Cueva del Esplendor near Jardín (Antioquia, Colombia), a cave where a
+waterfall pours through a hole in its roof. Used by the Fog Caves.
+Processed into assets/backgrounds/cave/ by tools/prep_background.py; order,
+speeds and heights in assets/backgrounds/cave/layers.json.
+
+All generated on 1 December 2026 with Artlist, GPT Image 2.6 (2K, medium
+quality, 16:9), text-to-image with no reference, 90 credits each, 450 in
+all. Every prompt began "Highly detailed digital matte painting, the ...
+layer of a 2D side-scrolling game's parallax background" and ended with
+"Smooth realistic brushwork, not pixel art, no dithering", the rock
+reaching both edges and everything above it "fully transparent with no
+glow or halo". Shortened:
+
+sky.png     (opaque, the backdrop) the deep back wall of a huge limestone
+            cavern, dark wet rock in blue-teal and slate, flowstone,
+            stalactite curtains, a round hole in the roof letting a pale
+            shaft of daylight fall through mist. Drawn top-aligned (it fills
+            the screen like a wall), not as a sky behind a horizon.
+far.png     a distant underground landscape of rock terraces and columns, a
+            thin waterfall pouring from a hole in the ceiling into a pale
+            pool, mist; pale and hazy; lower 60 %.
+mid.png     stalagmites and rock pillars, flowstone, rimstone pools with
+            turquoise water, moss and ferns where light reaches; lower 50 %.
+near.png    wet boulders, rock shelves, short stalagmites, bright moss,
+            hanging roots, ferns, a trickle of water into a pool; lower 40 %.
+front.png   dark, out-of-focus boulders, broken stalagmites and fern fronds
+            along the bottom edge.
+
+These came back with clean transparency (no halo), so no --alpha-clip:
+    python3 tools/prep_background.py cave/sky
+    python3 tools/prep_background.py cave/far
+    python3 tools/prep_background.py cave/mid --seam-mode fade --seam 0.06
+    python3 tools/prep_background.py cave/near --seam-mode fade --seam 0.06
+    python3 tools/prep_background.py cave/front --seam-mode fade --seam 0.06

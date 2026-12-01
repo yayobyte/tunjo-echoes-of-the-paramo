@@ -999,6 +999,32 @@ Of the 3.2–5.2 ms, the background (sky and 4 layers) takes 2.6 ms, the terrain
 - **Noticed, not changed:** the code-drawn terrain (flat green top, dark rock) and the placeholder creatures look plainer than ever next to the paintings.
 - **Credits:** 670 (5 × 90 + 2 × 110), 11,130 left.
 
+## High-resolution world, step 5: the caves and the temple
+
+Every biome now has painted parallax; the code-drawn ridges are no longer used by any room.
+
+- **Caves (the Fog Caves),** inspired by the Cueva del Esplendor (Jardín, Antioquia):
+  - the cavern's back wall with a shaft of daylight through a hole in the roof;
+  - a far waterfall into a pool;
+  - stalagmites and turquoise rimstone pools;
+  - mossy boulders with a trickle of water;
+  - dark rocks in front.
+
+  The backdrop is opaque and **top-aligned** (`"align": "top"`), so it fills the screen like a wall rather than sitting behind a horizon.
+- **Temple (the Sunken Temple Gate),** in the crater of Lake Guatavita:
+  - an overcast dusk sky;
+  - the round forested crater rim in mist;
+  - the dark lake with a half-sunken stepped temple, a faint glow in its doorway;
+  - fallen carved stones, a stele and reeds;
+  - dark reeds in front.
+
+  The temple is invented, with generic carvings (spirals, nested squares), not copies of real Muisca pieces. That is now said in the GDD's cultural note and in `art_src/backgrounds/temple/SOURCE.txt`.
+- **Ten text-to-image layers, no continuation panels:** the rooms are short or the layers have no landmark that would show twice. All ten came back with clean transparency, so no `--alpha-clip` was needed. The transparent layers use the premultiplied cross-fade seam (`--seam-mode fade --seam 0.06`).
+- **One placement fix:** in the temple, a carved stele in the near layer stood in front of the temple's doorway and the lake was hidden behind the ground. The temple layer is raised (lift 0.20) and the stones lowered (lift −0.02).
+- **`assets/CREDITS.md`:** it didn't list the painted backgrounds (lagoon and páramo included); there is now one row for all five biomes.
+- **Verified headless:** screenshots of the caves (two spots, one deep in the room) and the temple gate (two spots); background 3.7–4.1 ms, world 4.2–4.6 ms on the Mac.
+- **Credits:** 900 (10 × 90), 10,230 left.
+
 ---
 
 ## Not verified yet (needs a person, a real screen or the Ally)
@@ -1018,8 +1044,8 @@ Of the 3.2–5.2 ms, the background (sky and 4 layers) takes 2.6 ms, the terrain
 ## Next
 - **The art and audio upgrade** (`docs/art-audio-upgrade-prompt.md`):
   - done: A (audit), B (camera), C (music), the guidance UI, D (sound effects), E's code part, the lagoon's painted far layer, the high-resolution renderer (step 1);
-  - painted parallax done for the lagoon, the páramo and the cliff (steps 2–4);
-  - next: the caves and the temple; then F (the enemies and the condor through Tripo), G (integration); cleaning up the code the paintings replaced (agreed with the author).
+  - painted parallax done for every biome (steps 2–5);
+  - next: F (the enemies and the condor through Tripo), G (integration); cleaning up the code the paintings replaced (agreed with the author).
   - Still open: the font choice (a pixel font for the UI was discussed).
 - **The author's part of the delivery:** the GDD's Word/PDF export, the video, the delivery date, the optional self-assessment.
 

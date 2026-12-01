@@ -272,7 +272,7 @@ The story is told through the environment and short banners (pickups, the condor
 - **Phase 2** starts at half health: brighter cracks, about 30 % shorter waits, faster swoops, and the slam.
 - **Defeat:** the stone shakes and sheds ash, bursts into feathers, and the freed golden condor flies away. The Condor Feather appears and the nest's altar lights up.
 
-**Cultural note.** The world is *inspired by* Andean and Muisca imagery: the páramo, frailejones, sacred lagoons, golden votive figures. The creatures and story are original. The drained lagoon echoes the real history of lakes such as Guatavita, partly drained by colonial-era expeditions searching for gold; the game shows that history only as empty ruins reclaimed by the páramo (tapia pisada walls, fallen clay-tile roofs, a loose wooden balcony in the background), without people or violence. No real deity or sacred figure is portrayed as an enemy, and the inspiration is acknowledged here and in the credits.
+**Cultural note.** The world is *inspired by* Andean and Muisca imagery: the páramo, frailejones, sacred lagoons, golden votive figures. The creatures and story are original. The drained lagoon echoes the real history of lakes such as Guatavita, partly drained by colonial-era expeditions searching for gold; the game shows that history only as empty ruins reclaimed by the páramo (tapia pisada walls, fallen clay-tile roofs, a loose wooden balcony in the background), without people or violence. The sunken stepped temple in the Guatavita crater is invented: no such building stands there, and its carvings are generic spirals and nested squares, not copies of real Muisca pieces. No real deity or sacred figure is portrayed as an enemy, and the inspiration is acknowledged here and in the credits.
 
 ### 5.3 Environments and places
 
@@ -336,6 +336,8 @@ The intended feel is a **painted canvas that breathes**: layered depth, constant
   5. dark plants passing in front of Tunjo.
 
   The páramo is Chingaza and Sumapaz: snowy peaks, a frailejón plateau with glacial lagoons and the hamlet's ruins, big frailejones close behind the play. The cliff (the condor's nest and the updraft chasm) looks down on a colonial town like Salento in full colour (whitewashed houses with red tile roofs, doors and balconies in bright colours, a church tower), with coffee, wax palms and the Central Cordillera around it.
+
+  The caves are the Cueva del Esplendor (Jardín, Antioquia): a cavern wall lit by a shaft of daylight through a hole in the roof, a waterfall, stalagmites and rimstone pools. The temple is the crater of Lake Guatavita: a round forested rim in mist, a dark lake and the half-sunken invented temple with a faint glow in its doorway.
 
   Each layer moves at its own speed (parallax), and the foreground moves faster than the world. The layers were made with AI image generation, each layer described in words (a reference image passed its style on too strongly), with a continuation panel where a layer would repeat on screen. `tools/prep_background.py` scales each one to 1080 px and makes it tile; where the image ends meet, a skyline morph is used for hard silhouettes and a cross-fade for soft layers. A biome without paintings keeps the code-drawn ridges.
 - **Motion and game feel:**
