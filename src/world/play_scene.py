@@ -61,7 +61,7 @@ from math import floor, sqrt
 
 import pygame
 
-from src.core.animation import load_animations
+from src.core.animation import flush_hires, load_animations
 from src.core.camera import Camera
 from src.core.config import TILE, VIEW_H, VIEW_W, WORLD_TO_UI
 from src.core.progress import Progress
@@ -470,6 +470,8 @@ class PlayScene(Scene):
                          self.entities.sprites["slash"])
         self.particles.draw(surface, offset)
         self.view.draw_front(surface, offset, self.time)
+        flush_hires(surface)                      # sheet characters, then what passes in front
+        self.view.draw_foreground(surface, offset)
 
     def shaken_offset(self, alpha):
         """The camera offset plus the shake (if enabled in Options), kept
@@ -487,7 +489,7 @@ class PlayScene(Scene):
 
     def draw_ui(self, ui, alpha):
         """UI layer (full resolution): prompts, HUD, then the fade over all."""
-        self.entities.draw_ui(ui, self.shaken_offset(alpha), WORLD_TO_UI)
+        self.entities.draw_ui(ui, self.shaken_offset(alpha), WORLD_TO_UI, self.app.input)
         self.hints.draw_ui(ui, self.shaken_offset(alpha), WORLD_TO_UI, self.app.input,
                            quiet=self.hud.cards.reward_showing)
         self.hud.draw(ui, self.player, self.progress, self.entities.boss)

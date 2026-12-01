@@ -328,7 +328,14 @@ The intended feel is a **painted canvas that breathes**: layered depth, constant
   7. props, characters and the slash;
   8. particles and light;
   9. foreground fog.
-- **Painted far layers (optional):** a biome may name a painted image for its farthest layer (`far_art`). `tools/prep_background.py` scales it to the 360-px view, keys out its sky, morphs its two ends' skylines so it tiles, and quantizes it to the biome's palette. Every other layer stays drawn by code, and a missing image keeps the noise ridge.
+- **Painted parallax:** each biome's background is a stack of high-definition painted layers, each inspired by a real Colombian landscape. The lagoon is the Cocora valley and Salento (Quindío), in five layers:
+  1. a dusk sky;
+  2. the far Central Andes with a snowy volcano;
+  3. the misty valley of wax palms;
+  4. a near slope with palms, a fence and an abandoned Salento house;
+  5. dark plants passing in front of Tunjo.
+
+  Each layer moves at its own speed (parallax), and the foreground moves faster than the world. The layers were made with AI image generation: one painting, then each layer generated from it as a style reference so they match. `tools/prep_background.py` scales each one to 1080 px and makes it tile; where the image ends meet, a skyline morph is used for hard silhouettes and a cross-fade for soft layers. A biome without paintings keeps the code-drawn ridges.
 - **Motion and game feel:**
   - squash and stretch on jump and landing (stronger for harder landings);
   - dust puffs from Tunjo's feet;

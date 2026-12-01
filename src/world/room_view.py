@@ -12,6 +12,9 @@ Draw order (back to front), split around the entities:
                 waterfalls -> terrain -> swaying decor -> still water
     (entities are drawn by the scene here)
     draw_front: front fog band
+    draw_foreground: painted layers in front of the characters (after the
+                sprite-sheet characters are flushed, so they pass in front
+                of Tunjo too)
 Altars draw their own glow (room_entities.py), because a boss altar stays
 dark until the boss is beaten. Object markers (where each Tiled object
 sits) are only drawn while the F3 overlay is open.
@@ -124,6 +127,10 @@ class RoomView:
     def draw_front(self, surface, offset, time):
         """Everything in front of the entities."""
         self.fog.draw(surface, offset, time, front=True)
+
+    def draw_foreground(self, surface, offset):
+        """Painted layers in front of everything in the world."""
+        self.background.draw_front(surface, offset)
 
     def draw_markers(self, surface, offset):
         """Debug: show where gameplay objects are placed."""

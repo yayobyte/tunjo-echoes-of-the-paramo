@@ -126,7 +126,12 @@ Rooms are made in [Tiled](https://www.mapeditor.org) (free). In Tiled you only d
 
 4. **Map properties** (Map → Map Properties): `biome` (lagoon, paramo, cave, cliff, temple), `fog_level` (0–1), `music`, `title`.
 
-   Wax palms, frailejones and streams in the background come from the biome (`src/world/biomes.py`), not from Tiled. A biome's farthest parallax layer can be a painted image: put it in `art_src/backgrounds/<biome>_far.png` and run `python3 tools/prep_background.py <biome>_far --biome <biome>` (add `--key-sky 40` if the image has a painted sky instead of a transparent one; see the tool's header for the options). It writes `assets/backgrounds/<biome>_far.png`, 1080 px tall in the image's own colors; without that file the code-drawn ridge stays.
+   **Painted backgrounds.** A biome's background is a stack of painted layers in `assets/backgrounds/<biome>/` (the lagoon has five: sky, far, mid, near and a foreground that passes in front of Tunjo). `layers.json` in that folder lists them back to front, with each layer's `speed` (parallax: below 1 behind the play, above 1 in front), `lift` (how high the image's bottom sits) and optional `align: "top"`, `vspeed` and `front` (see `src/world/painted.py`). To add or replace a layer:
+   1. put the source image in `art_src/backgrounds/<biome>/<layer>.png`;
+   2. run `python3 tools/prep_background.py <biome>/<layer>`. It scales the image to 1080 px tall and makes it tile. Add `--key-sky 40` if it has a painted sky to remove, or `--seam-mode fade` for soft, blurry layers;
+   3. list it in `layers.json`.
+
+   A biome without a `layers.json` keeps the code-drawn ridges, with wax palms, frailejones and streams from `src/world/biomes.py`.
 5. Save, using **File → Save** (Tiled's own JSON format, `.tmj`).
 
 ### Rules the game checks at start-up

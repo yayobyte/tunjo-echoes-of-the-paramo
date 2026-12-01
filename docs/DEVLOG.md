@@ -887,6 +887,51 @@ Of the 3.2–5.2 ms, the background (sky and 4 layers) takes 2.6 ms, the terrain
 
 **Credits:** 0.
 
+**The author's check on the Ally (Steam overlay):** 120 fps stable, CPU 8 %, GPU 5 %. The author likes the high-resolution look, and wants painted, high-definition landscapes in every biome (only the lagoon has one).
+
+**Next, the author's direction:**
+- every layer of a background painted, 4 per biome, plus a fifth of close objects passing in front;
+- each biome inspired by a Colombian landscape: Salento and the Cocora valley for the lagoon, páramos, Chicamocha canyon with Barichara for the cliff and chasm, Cueva del Esplendor for the caves, Lake Guatavita for the temple;
+- unused code to be cleaned up later.
+
+## High-resolution world, step 2: painted parallax, the lagoon as the template
+
+- **New: `src/world/painted.py`.**
+  - A biome whose folder `assets/backgrounds/<biome>/` has a `layers.json` is drawn from a stack of painted layers instead of the code-drawn ridges.
+  - Per layer: `image`, `speed` (parallax), `vspeed` (default speed/2), `lift` (where the image's bottom sits, as a fraction of the view, with the camera at the room's bottom), `align: "top"`, `front`.
+  - Each layer is tiled across the screen: 2–3 blits of its opaque bounding box.
+  - A missing or damaged `layers.json` falls back to the ridges, with a message.
+- **The foreground:**
+  - Front layers are drawn after everything in the world.
+  - The play scene now flushes the queued sprite-sheet characters itself before drawing them, so plants pass in front of Tunjo too.
+  - The fog's wash is baked into the back layers only.
+- **Removed:** the single painted far layer (`far_art`, `ART_LIFT`, the lowered ridge in front of it), replaced by the stack.
+- **`prep_background.py`:**
+  - Names are now `<biome>/<layer>`, and `--biome` is only needed for `--palette`.
+  - New `--seam-mode auto|morph|fade`. Compared on each layer, tiled twice:
+    - the skyline morph is right for hard silhouettes: a cross-fade doubled the far ridge and ghosted a tree in the near layer;
+    - a cross-fade is right for the soft foreground: the morph made a blocky shape.
+- **The lagoon** (Cocora valley and Salento), five layers, back to front:
+
+  | Layer | Content | Speed | Lift |
+  | --- | --- | --- | --- |
+  | sky | clouds and a few stars | 0.02 | 0.42 (its pale horizon behind the peaks) |
+  | far | the Central Andes and a snowy volcano | 0.07 | 0.20 |
+  | mid | the misty valley of palms (the earlier painting) | 0.16 | 0.16 |
+  | near | three wax palms, a fence, an abandoned Salento house | 0.38 | 0.10 |
+  | front | dark grass and frailejón rosettes | 1.35 | −0.02 |
+
+  - The four new layers are GPT Image 2.6 image-to-image with the earlier painting as the style reference, so they match: sky 130 credits (opaque), the others 110 each.
+  - Prompts and commands are in `art_src/backgrounds/lagoon/SOURCE.txt`.
+- **A first placement was fixed after a screenshot:** the far range sat high against the dark top of the sky and cut it with a hard pale line. The far layer went lower (lift 0.30 → 0.20), and the sky is now placed by its bottom (lift 0.42), so its pale band is behind the peaks.
+- **Verified headless:** lagoon screenshots at x 300, 1100 and 1700 (the five layers, Tunjo, the pool and the foreground in front); the seams of every layer.
+- **Background cost:** 3.8–4.0 ms on the Mac (five full-screen layers), the world 4.5–4.7 ms.
+- **Not verified:** the motion on the Ally (the foreground passing at 1.35×), and whether the foreground is too dark or too faint there.
+- **Noticed:** the code-drawn frailejones on sticks along the ground look flat against the paintings. Proposed, not done: painted props, or leaving them out in painted biomes.
+- **Credits:** 460 (12,870 left).
+
+**The altar's rest prompt:** it was plain text ("Up: rest"). Now it's `rich_text("{up}  Rest")`, so it shows the Up button for the device in use, like the hints. The play scene passes the input to `RoomEntities.draw_ui`. Verified headless: the controller shows the D-pad Up glyph and the keyboard shows "W".
+
 ---
 
 ## Not verified yet (needs a person, a real screen or the Ally)

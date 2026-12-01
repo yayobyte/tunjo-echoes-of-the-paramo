@@ -1,13 +1,14 @@
 """
-Turn a painted or generated image into a biome's far parallax layer.
+Turn a painted or generated image into one painted parallax layer.
 
-    python3 tools/prep_background.py lagoon_far --biome lagoon
-    python3 tools/prep_background.py paramo_far --biome paramo --key-sky 40 --fade-top 0.25,0.5
+    python3 tools/prep_background.py lagoon/far
+    python3 tools/prep_background.py lagoon/front
+    python3 tools/prep_background.py paramo/mid --key-sky 40 --fade-top 0.25,0.5
 
-Input: art_src/backgrounds/<name>.png (or .jpg / .jpeg / .webp).
-Output: assets/backgrounds/<name>.png, which the game loads for every
-biome whose far_art is <name> (src/world/biomes.py, background.py). A
-missing output keeps the code-drawn noise ridge, so the art is optional.
+Input: art_src/backgrounds/<biome>/<layer>.png (or .jpg / .jpeg / .webp).
+Output: assets/backgrounds/<biome>/<layer>.png. The biome's layers.json in
+that folder lists its layers, their speeds and heights
+(src/world/painted.py); a biome without one keeps the code-drawn ridges.
 
 Steps:
 1. Scale to the screen: the image's height becomes --height (default
@@ -113,10 +114,13 @@ def find_source(name):
 def main():
     """Process one image into a far layer."""
     parser = argparse.ArgumentParser(description="Make a far parallax layer from an image.")
-    parser.add_argument("name", help="file name without extension (e.g. lagoon_far)")
-    parser.add_argument("--biome", required=True, choices=sorted(BIOMES))
+    parser.add_argument("name", help="<biome>/<layer> without extension (e.g. lagoon/far)")
+    parser.add_argument("--biome", choices=sorted(BIOMES),
+                        help="the palette for --palette (default: the folder name)")
     parser.add_argument("--height", type=int, default=VIEW_H * WORLD_SCALE)
     parser.add_argument("--seam", type=float, default=0.12, help="cross-faded width fraction")
+    parser.add_argument("--seam-mode", choices=("auto", "morph", "fade"), default="auto",
+                        help="morph the skyline (hard silhouettes) or cross-fade (soft edges)")
     parser.add_argument("--key-sky", type=float, default=0.0, help="RGB distance for opaque")
     parser.add_argument("--fade-top", default="", help="A,B fractions of the height")
     parser.add_argument("--palette", action="store_true", help="quantize to the biome's palette")
@@ -147,7 +151,10 @@ def main():
     tiled = pygame.Surface((out_w, height), pygame.SRCALPHA)
     tiled.blit(image, (0, 0), (0, 0, out_w, height))
     top_alpha = sum(image.get_at((x, 0))[3] for x in range(width)) / width
-    silhouette = args.key_sky > 0 or top_alpha < 32      # keyed, or generated with no sky
+    if args.seam_mode == "auto":                         # keyed, or generated with no sky
+        silhouette = args.key_sky > 0 or top_alpha < 32
+    else:
+        silhouette = args.seam_mode == "morph"
     for x in range(n):
         t = x / n
         if silhouette:                                   # morph the skyline
@@ -169,7 +176,10 @@ def main():
 
     fade = [float(v) for v in args.fade_top.split(",")] if args.fade_top else None
 
-    palette = biome_palette(BIOMES[args.biome])         # 4. palette
+    biome = args.biome or args.name.split("/")[0]
+    if args.palette and biome not in BIOMES:
+        fail(f"--palette needs a biome: --biome {{{','.join(sorted(BIOMES))}}}")
+    palette = biome_palette(BIOMES[biome]) if args.palette else []   # 4. palette
     cache = {}
     result = pygame.Surface((out_w, height), pygame.SRCALPHA)
     for y in range(height):
@@ -190,8 +200,8 @@ def main():
                 r, g, bl = (max(0, min(255, round(v + d))) for v in (r, g, bl))
             result.set_at((x, y), (*nearest((r, g, bl), palette, cache), alpha))
 
-    OUT.mkdir(parents=True, exist_ok=True)
     out = OUT / f"{args.name}.png"
+    out.parent.mkdir(parents=True, exist_ok=True)
     pygame.image.save(result, str(out))
     colors = f"{len(palette)} colors" if args.palette else "own colors"
     print(f"[prep_background] {source.name} -> {out.relative_to(ROOT)}  {out_w}x{height}, "

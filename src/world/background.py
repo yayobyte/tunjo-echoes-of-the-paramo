@@ -1,5 +1,11 @@
 """
-Parallax background: sky gradient plus 3–4 silhouette layers.
+Parallax background: sky gradient plus painted layers, or 3–4 code-drawn
+silhouette layers.
+
+Painted: a biome with assets/backgrounds/<biome>/layers.json is drawn from
+its stack of painted layers (src/world/painted.py), back ones here and a
+front one after the characters (draw_front). The code-drawn ridges below
+are the fallback for a biome without paintings.
 
 Parallax is a translation scaled by depth. A layer with factor f moves f
 times as fast as the camera:
@@ -27,15 +33,9 @@ Scenery (src/world/scenery.py) is drawn into the layers once, here:
       layer_x = VIEW_W / 2 + (x - VIEW_W / 2) * f
   on the layer its `depth` names (far, mid or near).
 
-Painted far layer: if assets/backgrounds/<biome.far_art>.png exists (made
-by tools/prep_background.py: palette-quantized, tileable, transparent sky)
-it replaces the farthest noise ridge, tiled horizontally and set on the
-layer's bottom. A missing file keeps the noise ridge.
-
 Resolution: every layer is a Surface at screen resolution (its size in
 world pixels times WORLD_SCALE); ridges, scenery and ruins are laid out in
-world pixels and rasterized at that scale (src/raster/hires.py). A painted
-layer is VIEW_H * WORLD_SCALE (1080) px tall.
+world pixels and rasterized at that scale (src/raster/hires.py).
 
 Tools / AI assistance: written with Claude Code (Claude Opus 5.5, Anthropic).
 """
@@ -44,27 +44,18 @@ import random
 
 import pygame
 
-from src.core.config import GAME_ROOT, VIEW_H, VIEW_W, WORLD_SCALE
+from src.core.config import VIEW_H, VIEW_W, WORLD_SCALE
 from src.raster.hires import polygon, size
 from src.raster.noise import fractal_1d
 from src.world import scenery
+from src.world.painted import load_painted
 
 K = WORLD_SCALE
 
 FACTORS = (0.10, 0.22, 0.38, 0.55)        # far -> near horizontal parallax
 VERTICAL_RATIO = 0.5                      # vertical parallax is gentler
 RIDGE_STEP = 3                            # world px between ridge samples
-FAR_ART_DIR = GAME_ROOT / "assets" / "backgrounds"
 RUIN_SCALE = {"far": 0.7, "mid": 1.0, "near": 1.3}
-ART_LIFT = round(VIEW_H * 0.10)           # a painted far layer sits this far up
-LOW_RIDGE = (0.12, 0.14)                  # base and amplitude (view fractions) of the
-                                          # ridge in front of a painted layer
-
-
-def load_far_art(name):
-    """The painted far layer for a biome, or None if there is none."""
-    path = FAR_ART_DIR / f"{name}.png"
-    return pygame.image.load(str(path)).convert_alpha() if name and path.is_file() else None
 
 
 def build_sky(top, bottom):
@@ -97,11 +88,12 @@ class ParallaxBackground:
         self.sky = build_sky(biome.sky_top, biome.sky_bottom)
         self.layers = []                         # (surface, fx, fy)
         self.bounds = None                       # opaque box of each layer (see draw)
+        self.painted = load_painted(biome.name, room_h)
+        if self.painted is not None:
+            return                               # painted layers replace the ridges
         rng = random.Random(seed)
         count = len(biome.layers)
         factors = FACTORS[-count:]
-        far_art = load_far_art(biome.far_art)
-        self.far_art = far_art is not None
         depth_index = {"far": min(1, count - 1), "mid": max(0, count - 2), "near": count - 1}
         for i, (color, fx) in enumerate(zip(biome.layers, factors)):
             fy = fx * VERTICAL_RATIO
@@ -110,15 +102,12 @@ class ParallaxBackground:
             layer = pygame.Surface((width * K, height * K), pygame.SRCALPHA)
             depth = i / max(1, count - 1)        # 0 far .. 1 near
             layer_seed = seed * 31 + i
-            if i == 0 and far_art is not None:
-                self._painted_layer(layer, far_art)
-            elif biome.layer_style == "cave":
+            if biome.layer_style == "cave":
                 self._cave_layer(layer, color, depth, layer_seed)
             else:
                 points = self._mountain_layer(layer, color, depth, layer_seed, biome, rng,
                                               sharp=biome.layer_style == "cliffs",
-                                              nearest=i == count - 1, farthest=i == 0,
-                                              low=i == 1 and far_art is not None)
+                                              nearest=i == count - 1, farthest=i == 0)
                 self._scenery(layer, points, color, i, count, biome, rng)
                 for x, kind, where in ruins:
                     if depth_index.get(where, depth_index["mid"]) == i:
@@ -126,20 +115,6 @@ class ParallaxBackground:
                         scenery.ruin(layer, lx, scenery.ground_at(points, lx) + 3, kind, color,
                                      random.Random(seed + round(x)), RUIN_SCALE.get(where, 1.0))
             self.layers.append((layer.convert_alpha(), fx, fy))
-
-    @staticmethod
-    def _painted_layer(layer, art):
-        """The painted far layer, tiled horizontally, lifted ART_LIFT above
-        the layer's bottom; its bottom row is stretched down to fill the gap
-        (the ridge in front hides it anyway)."""
-        width, height = layer.get_size()
-        art_w, art_h = art.get_size()
-        lift = ART_LIFT * K
-        top = height - art_h - lift
-        filler = pygame.transform.scale(art.subsurface((0, art_h - 1, art_w, 1)), (art_w, lift))
-        for x in range(0, width, art_w):
-            layer.blit(art, (x, top))
-            layer.blit(filler, (x, top + art_h))
 
     @staticmethod
     def _scenery(layer, points, color, i, count, biome, rng):
@@ -154,16 +129,11 @@ class ParallaxBackground:
         if biome.frailejones > 0 and i == count - 1:
             scenery.frailejon_row(layer, points, color, rng, (10, 20), (24, 90), (1, 2))
 
-    def _mountain_layer(self, layer, color, depth, seed, biome, rng, sharp, nearest, farthest,
-                        low=False):
-        """Peaks closed down to the layer bottom, scanline-filled. low: the
-        ridge right in front of a painted far layer, lower and flatter, so
-        the painting's valley shows above it."""
+    def _mountain_layer(self, layer, color, depth, seed, biome, rng, sharp, nearest, farthest):
+        """Peaks closed down to the layer bottom, scanline-filled."""
         width, height = size(layer)
         base_y = height - VIEW_H * (0.18 + 0.22 * (1 - depth))
         amplitude = VIEW_H * (0.30 - 0.12 * depth)
-        if low:
-            base_y, amplitude = height - VIEW_H * LOW_RIDGE[0], VIEW_H * LOW_RIDGE[1]
         frequency = 0.004 + 0.004 * depth
         points = ridge(width, base_y, amplitude, frequency, seed, sharp)
         polygon(layer, [(0, height)] + points + [(width, height)], color)
@@ -197,6 +167,14 @@ class ParallaxBackground:
         if self.bounds is None:
             self.bounds = [layer.get_bounding_rect() for layer, _, _ in self.layers]
         surface.blit(self.sky, (0, 0))
+        if self.painted is not None:
+            self.painted.draw_back(surface, camera_offset)
+            return
         cx, cy = camera_offset
         for (layer, fx, fy), box in zip(self.layers, self.bounds):
             surface.blit(layer, (box.x - round(cx * fx * K), box.y - round(cy * fy * K)), box)
+
+    def draw_front(self, surface, camera_offset):
+        """Painted layers in front of the characters (none for code ridges)."""
+        if self.painted is not None:
+            self.painted.draw_front(surface, camera_offset)

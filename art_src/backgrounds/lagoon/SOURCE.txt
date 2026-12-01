@@ -1,0 +1,59 @@
+The lagoon's painted parallax layers (source images), inspired by the Cocora
+valley and Salento (Quindío). Processed into assets/backgrounds/lagoon/ by
+tools/prep_background.py; their order, speeds and heights are in
+assets/backgrounds/lagoon/layers.json.
+
+mid.png (first made as lagoon_far.png; the style reference for the others)
+  Generated on 30 November 2026 with Artlist (GPT Image 2.6, 2K, medium
+  quality, transparent background, 16:9), 90 credits. Prompt:
+
+    Wide panoramic far-background parallax layer for a 2D side-scrolling
+    pixel-art game, side view, horizon in the lower half of the frame.
+    Distant Andean cloud-forest valley seen from a high páramo at blue dusk:
+    soft overlapping mountain ridges as flat painterly silhouettes, lighter
+    and hazier with distance. Far below in the valley, a few groups of very
+    tall, thin wax palms (Ceroxylon quindiuense) with small crowns of arching
+    fronds rising above the forest canopy. On one far slope, the faint ruins
+    of a small abandoned colonial-era hamlet: rammed-earth (tapia pisada)
+    walls, fallen clay-tile roofs, no people. Thin bands of mist lying in the
+    valleys. Strictly cold palette: slate blue, grey blue, muted blue-green,
+    fog grey (roughly #5C7084, #465A6C, #788C96, #C8D2D6); no warm colors,
+    no sun, no stars, no text, no frame. The land fills the bottom half and
+    reaches both left and right edges; the sky above the ridgeline is fully
+    transparent.
+
+  Processed with:
+    python3 tools/prep_background.py lagoon/mid
+
+sky.png, far.png, near.png, front.png
+  Generated on 1 December 2026 with Artlist, GPT Image 2.6 image-to-image
+  (2K, medium quality, 16:9), each with mid.png as the style and color
+  reference: sky 130 credits (opaque), far, near and front 110 each
+  (transparent background). 460 credits in all. Prompts, shortened (each
+  began "Using this painting only as the style and color reference, paint
+  the ... layer of the same scene, as a separate wide image for a 2D
+  side-scrolling game's parallax background"):
+    sky    a deep blue Andean dusk sky, darkest at the top (#182842), paler
+           toward the bottom (#788C96), long soft layered clouds lit faintly
+           from below, thin high cirrus, a few faint stars; sky only.
+    far    the high Central Andes range far behind the Cocora valley, hazy
+           blue ridges with the snow-dusted cone of a distant volcanic peak
+           (like Nevado del Tolima); pale, low contrast; transparent above.
+    near   a grassy hill slope of the Cocora valley near Salento: three very
+           tall wax palms on the left, one on the right, cloud-forest trees,
+           an old wooden fence, the end of an abandoned Salento-style house
+           (whitewashed rammed earth, sagging clay-tile roof, loose wooden
+           balcony), no people; land in the lower 40 %; transparent above.
+    front  dark, soft, out-of-focus silhouettes very close to the camera:
+           páramo grass tufts and frailejón rosettes along the bottom edge,
+           a wax palm trunk at the left edge, ferns from the top-right
+           corner; the middle fully transparent.
+
+  Processed with:
+    python3 tools/prep_background.py lagoon/sky
+    python3 tools/prep_background.py lagoon/far
+    python3 tools/prep_background.py lagoon/near
+    python3 tools/prep_background.py lagoon/front --seam-mode fade
+  (front is soft-edged: the skyline morph made a blocky shape at its seam,
+  a plain cross-fade doesn't; far and near keep the morph, which avoids a
+  doubled ridge and a ghost tree.)

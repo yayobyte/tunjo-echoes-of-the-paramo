@@ -39,7 +39,8 @@ from src.entities.sprites import (make_altar, make_beetle, make_condor, make_gat
                                   make_toad, make_wall)
 from src.fx.glow import draw_glow, make_glow
 from src.physics.tiles import SPIKE
-from src.ui.widgets import blit_center, text
+from src.ui.glyphs import rich_text
+from src.ui.widgets import blit_center
 from src.world.terrain import make_rock_texture
 
 # Message cards for the items: (title, line, icon). {jump} becomes the
@@ -411,8 +412,10 @@ class RoomEntities:
             enemy.draw(surface, offset, alpha, sprites)
         self.projectiles.draw(surface, offset, sprites["projectiles"], alpha)
 
-    def draw_ui(self, ui, offset, world_to_ui):
-        """Text over the world (full resolution): the "Up: rest" hint.
+    def draw_ui(self, ui, offset, world_to_ui, inp=None):
+        """Text over the world (full resolution): the altar's rest prompt, with
+        the Up button drawn as a glyph for the device in use (keyboard key or
+        controller button, src/ui/glyphs.py).
 
         offset is the camera offset; room point - offset is the point on the
         world view, and world_to_ui turns it into UI design units (960x540),
@@ -420,5 +423,5 @@ class RoomEntities:
         """
         if self.near_altar:
             a = self.near_altar
-            blit_center(ui, text("Up: rest", 20, (240, 226, 180)),
+            blit_center(ui, rich_text("{up}  Rest", 20, (240, 226, 180), inp),
                         (a.x - offset[0]) * world_to_ui, (a.y - 76 - offset[1]) * world_to_ui)

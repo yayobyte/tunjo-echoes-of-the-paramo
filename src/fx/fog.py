@@ -83,7 +83,10 @@ class Fog:
 
     def washed(self, background):
         """A ParallaxBackground with the wash baked into its sky and layers."""
-        self.wash_into([background.sky] + [layer for layer, _, _ in background.layers])
+        layers = [layer for layer, _, _ in background.layers]
+        if background.painted is not None:
+            layers += [layer.image for layer in background.painted.back]
+        self.wash_into([background.sky] + layers)
         return background
 
     def draw(self, surface, camera_offset, time, front):
