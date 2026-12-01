@@ -154,8 +154,10 @@ def free_space(grid, tx, ty, direction, limit):
     return count
 
 
-def place_decor(grid, biome, seed):
-    """Choose plant spots from the grid and build their frames."""
+def place_decor(grid, biome, seed, frailejones=True):
+    """Choose plant spots from the grid and build their frames.
+    frailejones=False leaves them out (a biome with painted backgrounds,
+    whose painted frailejones these would clash with); vines stay."""
     rng = random.Random(seed)
     plants = []
     last_frailejon = -99
@@ -165,7 +167,7 @@ def place_decor(grid, biome, seed):
             # Frailejones grow on open ground with room above.
             if (here == SOLID and grid.get(tx, ty - 1) != SOLID
                     and grid.get(tx - 1, ty) == SOLID and grid.get(tx + 1, ty) == SOLID
-                    and tx - last_frailejon >= 3 and rng.random() < biome.frailejones
+                    and frailejones and tx - last_frailejon >= 3 and rng.random() < biome.frailejones
                     and free_space(grid, tx, ty, -1, 4) >= 4):
                 height = rng.uniform(34, 66)
                 frames, anchor, canvas_h = make_frailejon_frames(height, rng)

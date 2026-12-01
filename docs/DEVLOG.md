@@ -977,6 +977,28 @@ Of the 3.2–5.2 ms, the background (sky and 4 layers) takes 2.6 ms, the terrain
 
 **The altar's rest prompt:** it was plain text ("Up: rest"). Now it's `rich_text("{up}  Rest")`, so it shows the Up button for the device in use, like the hints. The play scene passes the input to `RoomEntities.draw_ui`. Verified headless: the controller shows the D-pad Up glyph and the keyboard shows "W".
 
+
+## High-resolution world, step 4: the cliff, a colonial town in the valley
+
+- **The author's request:** a scene with Salento's small Spanish colonial houses in full colour, with the mountains and palms behind. Used by the cliff biome: the Stone Condor Nest and the Updraft Chasm. In the chasm, Tunjo falls past the palms with the town far below.
+- **Five layers, text-to-image with no reference,** inspired by Salento and the Cocora valley (Quindío):
+  - a late-afternoon sky with tall cumulus;
+  - the Central Cordillera's green ridges with clouds in the valleys and wax palms on the crests;
+  - the town: whitewashed houses with red clay tile roofs, doors and balconies in red, blue, green and yellow, a white church with a bell tower, coffee and banana plants;
+  - a steep slope with very tall wax palms;
+  - dark ferns and leaves in front.
+
+  Continuation panels (`--append`) for the town (the edge of town, farmhouses, a road, a bridge and a stream) and the palm slope, so the church never shows twice on screen.
+- **The generator's halos:** these transparent layers came back with a faint coloured halo around their shapes, about 12 % of the palm layer's pixels at low alpha. New in `tools/prep_background.py`:
+  - **`--alpha-clip A,B`** remaps alpha: below A it becomes 0, above B 255, with a ramp between. The halo goes and the soft edges stay;
+  - **premultiplied cross-fades:** the seam and the panel joins now weight colours by alpha (`mix`). Before, a fully transparent pixel's leftover colour leaked into the blend and left hard-edged, half-transparent boxes. The earlier biomes' assets weren't reprocessed.
+- **The foreground's hanging frond** floated mid-screen with a hard top edge once the layer was lowered, so the layer is cut to its bottom band (`--fade-top 0.62,0.70`).
+- **The town layer's seam:** the skyline morph turned the palms at the seam into tall opaque blocks, so this layer uses the cross-fade (`--seam-mode fade --seam 0.06`).
+- **The stick frailejones are off in painted biomes** (the author agreed). `place_decor(..., frailejones=False)` is chosen in `room_view.py` when the background is painted. The vines stay, and the code-drawn biomes (caves, temple) are unchanged.
+- **Verified headless:** screenshots of the nest (two spots) and the chasm (top, middle, bottom), and of the slopes without the stick frailejones; background 3.7–4.7 ms, world 4.1–5.4 ms on the Mac.
+- **Noticed, not changed:** the code-drawn terrain (flat green top, dark rock) and the placeholder creatures look plainer than ever next to the paintings.
+- **Credits:** 670 (5 × 90 + 2 × 110), 11,130 left.
+
 ---
 
 ## Not verified yet (needs a person, a real screen or the Ally)
@@ -996,7 +1018,8 @@ Of the 3.2–5.2 ms, the background (sky and 4 layers) takes 2.6 ms, the terrain
 ## Next
 - **The art and audio upgrade** (`docs/art-audio-upgrade-prompt.md`):
   - done: A (audit), B (camera), C (music), the guidance UI, D (sound effects), E's code part, the lagoon's painted far layer, the high-resolution renderer (step 1);
-  - next: step 2, the lagoon as the template for layered painted parallax (5–6 layers, a foreground layer); then the other biomes; then F (the enemies and the condor through Tripo), G (integration).
+  - painted parallax done for the lagoon, the páramo and the cliff (steps 2–4);
+  - next: the caves and the temple; then F (the enemies and the condor through Tripo), G (integration); cleaning up the code the paintings replaced (agreed with the author).
   - Still open: the font choice (a pixel font for the UI was discussed).
 - **The author's part of the delivery:** the GDD's Word/PDF export, the video, the delivery date, the optional self-assessment.
 

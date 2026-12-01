@@ -73,7 +73,9 @@ class RoomView:
         self.background = assets.get("background", lambda: self.fog.washed(
             ParallaxBackground(biome, room_w, room_h, seed, ruins)))
         self.water = assets.get("water", lambda: WaterLayer(data.objects, seed))
-        self.decor = assets.get("decor", lambda: place_decor(grid, biome, seed))
+        painted = self.background.painted is not None
+        self.decor = assets.get("decor", lambda: place_decor(grid, biome, seed,
+                                                            frailejones=not painted))
 
         self.glows = []
         for obj in data.objects:

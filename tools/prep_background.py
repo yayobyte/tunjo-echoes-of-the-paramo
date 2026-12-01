@@ -5,6 +5,7 @@ Turn a painted or generated image into one painted parallax layer.
     python3 tools/prep_background.py lagoon/front
     python3 tools/prep_background.py lagoon/near --append near_b --seam-mode fade
     python3 tools/prep_background.py paramo/mid --key-sky 40 --fade-top 0.25,0.5
+    python3 tools/prep_background.py cliff/near --alpha-clip 150,235
 
 Input: art_src/backgrounds/<biome>/<layer>.png (or .jpg / .jpeg / .webp).
 Output: assets/backgrounds/<biome>/<layer>.png. The biome's layers.json in
@@ -23,6 +24,12 @@ Steps:
    - --fade-top A,B: transparent above A (a fraction of the height),
      opaque below B, a linear ramp between (applied after the seam).
    The game's own sky gradient then shows through.
+   - --alpha-clip A,B: remaps the image's own alpha (0..255), before the
+     key and the seam: below A -> 0, above B -> 255, linear between,
+         alpha' = clamp((alpha - A) / (B - A), 0, 1) * 255
+     A generator sometimes leaves a faint, coloured halo (alpha ~10-150)
+     around a transparent layer's shapes; this removes it and keeps the
+     shapes' soft edges.
 1b. Optional, --append B [C ...]: more panels of the same layer (e.g. a
    continuation generated from the first), scaled to the same height and
    joined to its right, each overlapping the previous by --join (a
@@ -31,7 +38,8 @@ Steps:
 3. Make it tile horizontally: the last `seam` columns (--seam, a fraction
    of the width) are cross-faded into the first ones and then cut off,
        out[x] = lerp(in[x + W - n], in[x], x / n)   for x < n
-   so the right edge continues the left edge. A silhouette (keyed with
+   so the right edge continues the left edge (colors weighted by alpha,
+   premultiplied, as in --append). A silhouette (keyed with
    --key-sky, or an image that comes with a transparent sky: its top row
    is transparent) gets its skyline morphed instead: per seam column, the
    ridge's top in both ends (ha, hb) is interpolated, h = lerp(ha, hb, t),
@@ -100,6 +108,17 @@ def nearest(color, palette, cache):
     return hit
 
 
+def mix(a, b, t):
+    """Cross-fade two RGBA pixels with premultiplied alpha: a transparent
+    pixel's color (often a generator's leftover halo) adds nothing."""
+    alpha = a[3] + (b[3] - a[3]) * t
+    if alpha <= 0:
+        return (0, 0, 0, 0)
+    wa, wb = a[3] * (1 - t), b[3] * t
+    return (*(round((p * wa + q * wb) / (wa + wb)) for p, q in zip(a[:3], b[:3])),
+            round(alpha))
+
+
 def skyline(image, x):
     """The first row of column x that is mostly opaque (the ridge's top)."""
     for y in range(image.get_height()):
@@ -133,6 +152,7 @@ def main():
                         help="morph the skyline (hard silhouettes) or cross-fade (soft edges)")
     parser.add_argument("--key-sky", type=float, default=0.0, help="RGB distance for opaque")
     parser.add_argument("--fade-top", default="", help="A,B fractions of the height")
+    parser.add_argument("--alpha-clip", default="", help="A,B: alpha < A -> 0, > B -> 255")
     parser.add_argument("--palette", action="store_true", help="quantize to the biome's palette")
     parser.add_argument("--dither", action="store_true", help="4x4 ordered dither (with --palette)")
     parser.add_argument("--strength", type=float, default=12.0, help="dither amplitude")
@@ -160,9 +180,18 @@ def main():
             for y in range(height):
                 a = image.get_at((width - ov + x, y))
                 b = panel.get_at((x, y))
-                joined.set_at((width - ov + x, y),
-                              tuple(round(p + (q - p) * t) for p, q in zip(a, b)))
+                joined.set_at((width - ov + x, y), mix(a, b, t))
         image, width = joined, joined.get_width()
+
+    if args.alpha_clip:                                  # 2. remove a faint halo
+        lo, hi = (float(v) for v in args.alpha_clip.split(","))
+        ramp = [round(max(0.0, min(1.0, (a - lo) / max(1.0, hi - lo))) * 255)
+                for a in range(256)]
+        for y in range(height):
+            for x in range(width):
+                r, g, bl, alpha = image.get_at((x, y))
+                if ramp[alpha] != alpha:
+                    image.set_at((x, y), (r, g, bl, ramp[alpha]))
 
     if args.key_sky > 0:                                 # 2. key the sky out
         top = [image.get_at((x, 0)) for x in range(width)]
@@ -197,9 +226,7 @@ def main():
                 tiled.set_at((x, y), (*rgb, 255))
             continue
         for y in range(height):
-            a = image.get_at((x + out_w, y))
-            b = image.get_at((x, y))
-            tiled.set_at((x, y), tuple(round(p + (q - p) * t) for p, q in zip(a, b)))
+            tiled.set_at((x, y), mix(image.get_at((x + out_w, y)), image.get_at((x, y)), t))
 
     fade = [float(v) for v in args.fade_top.split(",")] if args.fade_top else None
 

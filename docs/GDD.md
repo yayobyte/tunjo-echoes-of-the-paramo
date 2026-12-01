@@ -335,7 +335,9 @@ The intended feel is a **painted canvas that breathes**: layered depth, constant
   4. a near slope with palms, a fence and an abandoned Salento house;
   5. dark plants passing in front of Tunjo.
 
-  Each layer moves at its own speed (parallax), and the foreground moves faster than the world. The layers were made with AI image generation: one painting, then each layer generated from it as a style reference so they match. `tools/prep_background.py` scales each one to 1080 px and makes it tile; where the image ends meet, a skyline morph is used for hard silhouettes and a cross-fade for soft layers. A biome without paintings keeps the code-drawn ridges.
+  The páramo is Chingaza and Sumapaz: snowy peaks, a frailejón plateau with glacial lagoons and the hamlet's ruins, big frailejones close behind the play. The cliff (the condor's nest and the updraft chasm) looks down on a colonial town like Salento in full colour (whitewashed houses with red tile roofs, doors and balconies in bright colours, a church tower), with coffee, wax palms and the Central Cordillera around it.
+
+  Each layer moves at its own speed (parallax), and the foreground moves faster than the world. The layers were made with AI image generation, each layer described in words (a reference image passed its style on too strongly), with a continuation panel where a layer would repeat on screen. `tools/prep_background.py` scales each one to 1080 px and makes it tile; where the image ends meet, a skyline morph is used for hard silhouettes and a cross-fade for soft layers. A biome without paintings keeps the code-drawn ridges.
 - **Motion and game feel:**
   - squash and stretch on jump and landing (stronger for harder landings);
   - dust puffs from Tunjo's feet;

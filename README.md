@@ -128,7 +128,7 @@ Rooms are made in [Tiled](https://www.mapeditor.org) (free). In Tiled you only d
 
    **Painted backgrounds.** A biome's background is a stack of painted layers in `assets/backgrounds/<biome>/` (the lagoon has five: sky, far, mid, near and a foreground that passes in front of Tunjo). `layers.json` in that folder lists them back to front, with each layer's `speed` (parallax: below 1 behind the play, above 1 in front), `lift` (how high the image's bottom sits) and optional `align: "top"`, `vspeed` and `front` (see `src/world/painted.py`). To add or replace a layer:
    1. put the source image in `art_src/backgrounds/<biome>/<layer>.png`;
-   2. run `python3 tools/prep_background.py <biome>/<layer>`. It scales the image to 1080 px tall and makes it tile. Add `--key-sky 40` if it has a painted sky to remove, `--seam-mode fade` for soft or tall layers (a plain cross-fade where the image repeats), or `--append <other panel>` to join a second panel and make the layer wider;
+   2. run `python3 tools/prep_background.py <biome>/<layer>`. It scales the image to 1080 px tall and makes it tile. Add `--key-sky 40` if it has a painted sky to remove, `--seam-mode fade` for soft or tall layers (a plain cross-fade where the image repeats), `--append <other panel>` to join a second panel and make the layer wider, or `--alpha-clip 150,235` to remove a faint halo a generator left around the shapes;
    3. list it in `layers.json`.
 
    A biome without a `layers.json` keeps the code-drawn ridges, with wax palms, frailejones and streams from `src/world/biomes.py`.

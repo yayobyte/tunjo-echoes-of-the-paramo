@@ -1,0 +1,49 @@
+The cliff biome's painted parallax layers (source images), inspired by
+Salento and the Cocora valley (Quindío, Colombia): a colonial town in full
+colour far below, wax palms and the Central Cordillera. Used by the Stone
+Condor Nest and the Updraft Chasm. Processed into assets/backgrounds/cliff/
+by tools/prep_background.py; order, speeds and heights in
+assets/backgrounds/cliff/layers.json.
+
+All generated on 1 December 2026 with Artlist, GPT Image 2.6 (2K, medium
+quality, 16:9): text-to-image with no reference, 90 credits each, except
+the two continuation panels (image-to-image from their layer, 110 each).
+670 credits in all. Every prompt began "Highly detailed digital matte
+painting, the ... layer of a 2D side-scrolling game's parallax background"
+and ended with "Smooth realistic brushwork, not pixel art, no dithering",
+the land reaching both edges and everything above it "fully transparent
+with no glow or halo". Shortened:
+
+sky.png     (opaque) the sky over the coffee-region Andes in the late
+            afternoon, deep blue (#1E3050) to pale blue-grey (#96A6B0), tall
+            white cumulus with warm edges, high wisps, distant birds.
+far.png     steep green ridges of the Central Cordillera near Salento and
+            the Cocora valley, fading into blue haze, low clouds in the
+            valleys, tiny wax palms on the crests; lower 55 %.
+mid.png     a small colonial town like Salento on a ridge far below:
+            whitewashed one- and two-storey houses, red clay tile roofs,
+            doors, shutters and balconies painted red, cobalt, emerald,
+            yellow, orange and purple; a white church with a bell tower on a
+            plaza, wax palms and banana plants, coffee around; lower 50 %.
+mid_b.png   (continuation panel) the edge of town thinning into the
+            countryside: scattered colourful farmhouses, a dirt road, coffee
+            rows, banana plants, a stream with a wooden bridge, wax palms.
+near.png    a steep green mountainside in the Cocora valley: very tall
+            slender wax palms (Ceroxylon), pasture, cloud-forest shrubs,
+            ferns, mossy rock outcrops; lower 40 %.
+near_b.png  (continuation panel) the slope rising gently, a group of tall
+            wax palms and a young one, a mossy boulder, tree ferns.
+front.png   dark, soft, out-of-focus fern fronds, broad leaves and grass
+            along the bottom edge (a hanging palm frond at the top-left was
+            cut off by --fade-top).
+
+The generator left a faint coloured halo around these layers' shapes, so
+they were processed with --alpha-clip:
+    python3 tools/prep_background.py cliff/sky
+    python3 tools/prep_background.py cliff/far
+    python3 tools/prep_background.py cliff/mid --append mid_b --alpha-clip 120,230 --seam-mode fade --seam 0.06
+    python3 tools/prep_background.py cliff/near --append near_b --alpha-clip 170,240 --seam-mode fade --seam 0.06
+    python3 tools/prep_background.py cliff/front --alpha-clip 100,220 --seam-mode fade --fade-top 0.62,0.70
+
+The foreground is lowered (lift -0.12) and at 85 % opacity in layers.json,
+as in the páramo.
