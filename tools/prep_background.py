@@ -3,6 +3,7 @@ Turn a painted or generated image into one painted parallax layer.
 
     python3 tools/prep_background.py lagoon/far
     python3 tools/prep_background.py lagoon/front
+    python3 tools/prep_background.py lagoon/near --append near_b --seam-mode fade
     python3 tools/prep_background.py paramo/mid --key-sky 40 --fade-top 0.25,0.5
 
 Input: art_src/backgrounds/<biome>/<layer>.png (or .jpg / .jpeg / .webp).
@@ -22,6 +23,11 @@ Steps:
    - --fade-top A,B: transparent above A (a fraction of the height),
      opaque below B, a linear ramp between (applied after the seam).
    The game's own sky gradient then shows through.
+1b. Optional, --append B [C ...]: more panels of the same layer (e.g. a
+   continuation generated from the first), scaled to the same height and
+   joined to its right, each overlapping the previous by --join (a
+   fraction of the panel width) with a linear cross-fade of color and
+   alpha. A wider strip repeats less often on screen.
 3. Make it tile horizontally: the last `seam` columns (--seam, a fraction
    of the width) are cross-faded into the first ones and then cut off,
        out[x] = lerp(in[x + W - n], in[x], x / n)   for x < n
@@ -119,6 +125,10 @@ def main():
                         help="the palette for --palette (default: the folder name)")
     parser.add_argument("--height", type=int, default=VIEW_H * WORLD_SCALE)
     parser.add_argument("--seam", type=float, default=0.12, help="cross-faded width fraction")
+    parser.add_argument("--append", nargs="+", default=[],
+                        help="more panels joined to the right (layer names in the same folder)")
+    parser.add_argument("--join", type=float, default=0.06,
+                        help="overlap of each appended panel, a fraction of its width")
     parser.add_argument("--seam-mode", choices=("auto", "morph", "fade"), default="auto",
                         help="morph the skyline (hard silhouettes) or cross-fade (soft edges)")
     parser.add_argument("--key-sky", type=float, default=0.0, help="RGB distance for opaque")
@@ -136,6 +146,23 @@ def main():
     width = round(w0 * args.height / h0)
     image = pygame.transform.smoothscale(image, (width, args.height))
     height = args.height
+    folder = args.name.rsplit("/", 1)[0] + "/" if "/" in args.name else ""
+    for extra in args.append:                            # 1b. more panels
+        panel = pygame.image.load(str(find_source(folder + extra))).convert_alpha()
+        pw = round(panel.get_width() * height / panel.get_height())
+        panel = pygame.transform.smoothscale(panel, (pw, height))
+        ov = max(1, round(pw * args.join))
+        joined = pygame.Surface((width + pw - ov, height), pygame.SRCALPHA)
+        joined.blit(image, (0, 0))
+        joined.blit(panel, (width, 0), (ov, 0, pw - ov, height))
+        for x in range(ov):
+            t = (x + 0.5) / ov
+            for y in range(height):
+                a = image.get_at((width - ov + x, y))
+                b = panel.get_at((x, y))
+                joined.set_at((width - ov + x, y),
+                              tuple(round(p + (q - p) * t) for p, q in zip(a, b)))
+        image, width = joined, joined.get_width()
 
     if args.key_sky > 0:                                 # 2. key the sky out
         top = [image.get_at((x, 0)) for x in range(width)]

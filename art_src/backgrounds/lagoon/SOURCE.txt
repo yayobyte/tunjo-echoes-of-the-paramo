@@ -3,7 +3,8 @@ valley and Salento (Quindío). Processed into assets/backgrounds/lagoon/ by
 tools/prep_background.py; their order, speeds and heights are in
 assets/backgrounds/lagoon/layers.json.
 
-mid.png (first made as lagoon_far.png; the style reference for the others)
+mid.png, first version (first made as lagoon_far.png; the style reference for
+sky, far and front; replaced on 1 December 2026, see the end of this file)
   Generated on 30 November 2026 with Artlist (GPT Image 2.6, 2K, medium
   quality, transparent background, 16:9), 90 credits. Prompt:
 
@@ -52,8 +53,91 @@ sky.png, far.png, near.png, front.png
   Processed with:
     python3 tools/prep_background.py lagoon/sky
     python3 tools/prep_background.py lagoon/far
-    python3 tools/prep_background.py lagoon/near
+    python3 tools/prep_background.py lagoon/near --seam-mode fade   (see below)
     python3 tools/prep_background.py lagoon/front --seam-mode fade
   (front is soft-edged: the skyline morph made a blocky shape at its seam,
   a plain cross-fade doesn't; far and near keep the morph, which avoids a
   doubled ridge and a ghost tree.)
+
+near.png, second version (1 December 2026)
+  The first near.png came out as pixel art: the first painting (mid.png)
+  was generated for a "pixel-art game", and as the style reference it
+  passed that look on. An image-to-image repaint asking for "no pixel art"
+  kept it too (110 credits, not used). The layer used now is
+  text-to-image with no reference (GPT Image 2.6, 2K, medium, transparent
+  background, 90 credits):
+
+    Highly detailed digital matte painting, the near background layer of a
+    2D side-scrolling game, side view, for a parallax background. A grassy
+    hill slope of the Cocora valley near Salento, Colombia, at blue dusk.
+    In the left third, three very tall, thin Quindío wax palms (Ceroxylon
+    quindiuense) with pale ringed trunks and small crowns of arching
+    fronds; one more wax palm on the right. Cloud-forest trees and tree
+    ferns behind; an old wooden post-and-rail fence running along the
+    slope; on the right, an abandoned two-storey colonial house in the
+    Salento style: whitewashed rammed-earth walls with moss and cracks, a
+    sagging clay-tile roof, a wooden balcony with turned balusters hanging
+    loose, empty windows, no people. Mossy boulders and ferns along the
+    bottom. Cold dusk palette: deep blue-green #34444E to #50606A, muted
+    ochre plaster, desaturated terracotta roof. Smooth realistic brushwork
+    with fine leaves, bark, plaster cracks and roof tiles, soft atmospheric
+    depth; crisp clean edges against the background. Not pixel art: no
+    pixels, no dithering, no mosaic texture. The land fills the lower 40
+    percent of the frame and reaches both the left and right edges; the
+    palms rise higher; everything above the land is fully transparent with
+    no glow or halo. No text.
+
+  Its seam uses --seam-mode fade: tall palms at both ends made the
+  skyline morph smear vertical streaks.
+
+  For the next biomes: never say "pixel art" in a prompt, and prefer
+  text-to-image with a detailed description over a reference image that
+  carries an unwanted style.
+
+Third round (1 December 2026, 200 credits):
+
+mid.png, second version
+  Text-to-image, no reference (GPT Image 2.6, 2K, medium, transparent, 90
+  credits), replacing the pixel-art-looking first version:
+
+    Highly detailed digital matte painting, the middle-distance background
+    layer of a 2D side-scrolling game, side view, for a parallax background.
+    The Cocora valley near Salento, Colombia, at blue dusk, seen across from
+    a high slope: rolling forested hills descending into a wide valley,
+    thick bands of white mist lying in the valley floor and between the
+    hills, and groups of very tall, thin Quindío wax palms rising above the
+    cloud-forest canopy and the mist at several distances. On a far
+    hillside to the right, the small white colonial houses of a hamlet in
+    the Salento style with clay-tile roofs, tiny and half lost in the mist,
+    abandoned, no people. Atmospheric perspective: the farther hills paler
+    and bluer. Cold dusk palette: slate blue #5C7084, grey blue #465A6C,
+    muted blue-green, fog white #C8D2D6. Smooth realistic brushwork, soft
+    mist, fine treetops. Not pixel art: no pixels, no dithering, no mosaic
+    texture. The hills fill roughly the lower 55 percent of the frame and
+    reach both the left and right edges; everything above the hills is
+    fully transparent with no glow or halo. No text.
+
+  Processed with: python3 tools/prep_background.py lagoon/mid
+
+near_b.png (a second panel for near.png)
+  Image-to-image from near.png's generation (GPT Image 2.6, 2K, medium,
+  transparent, 110 credits), so the near layer is two panels wide and the
+  house doesn't show twice on screen:
+
+    Paint the CONTINUATION of this exact layer to the right, as the next
+    panel of one long side-scrolling parallax strip: the same grassy hill
+    slope of the Cocora valley at blue dusk, the same horizon height, the
+    same scale, palette and highly detailed matte-painting brushwork, so
+    this panel's left edge continues the reference's right edge. Content
+    for this panel: no house; the old wooden post-and-rail fence continues
+    across and ends in a broken gate; a group of two very tall wax palms
+    near the middle and one leaning palm near the right; cloud-forest
+    trees, tree ferns and a few mossy boulders; a narrow dirt path climbing
+    the slope. The land fills the lower 40 percent of the frame and reaches
+    both the left and right edges; the palms rise higher; everything above
+    the land fully transparent with no glow or halo. No people, no text,
+    not pixel art.
+
+  near.png is now processed with:
+    python3 tools/prep_background.py lagoon/near --append near_b --seam-mode fade
+  (3278 x 1080; the panels overlap by 6 % with a cross-fade.)

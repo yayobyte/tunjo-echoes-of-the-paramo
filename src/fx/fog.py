@@ -85,7 +85,8 @@ class Fog:
         """A ParallaxBackground with the wash baked into its sky and layers."""
         layers = [layer for layer, _, _ in background.layers]
         if background.painted is not None:
-            layers += [layer.image for layer in background.painted.back]
+            for layer in background.painted.back:
+                layers += [layer.image] + ([layer.filler] if layer.filler else [])
         self.wash_into([background.sky] + layers)
         return background
 

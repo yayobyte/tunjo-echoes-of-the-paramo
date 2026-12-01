@@ -35,6 +35,12 @@ Drawing: a layer is a translation, screen x = -(camera_x * speed * 3)
 modulo the image width, tiled across the screen (2-3 blits per layer).
 Only the image's opaque bounding box is blitted.
 
+Below a back layer's bottom edge: when Tunjo jumps, the terrain drops out
+of the view faster than a slow layer, and the strip between the layer's
+bottom and the ground would show the pale sky behind. So each back layer
+continues downward with its own bottom row, made opaque and stretched
+once at load (the filler), drawn only where it's on screen.
+
 Tools / AI assistance: written with Claude Code (Claude Opus 5.5, Anthropic).
 """
 
@@ -57,6 +63,12 @@ class PaintedLayer:
         self.speed, self.vspeed = speed, vspeed
         self.lift, self.top, self.front = lift, top, front
         self.box = None                          # opaque bounding box, found at the first draw
+        self.filler = None
+        if not (top or front):
+            w, h = image.get_size()
+            row = image.subsurface((0, h - 1, w, 1)).copy()
+            row.fill((0, 0, 0, 255), special_flags=pygame.BLEND_RGBA_MAX)   # opaque
+            self.filler = pygame.transform.scale(row, (w, VIEW_H * K)).convert()
 
     def draw(self, surface, offset, room_h):
         """Tile the image across the screen at its parallax position."""
@@ -74,8 +86,12 @@ class PaintedLayer:
         view_w = surface.get_width()
         x = -(round(cx * self.speed * K) % width)
         box = self.box
+        bottom = y + height
+        gap = surface.get_height() - bottom                    # strip below the layer
         while x < view_w:
             surface.blit(self.image, (x + box.x, y + box.y), box)
+            if gap > 0 and self.filler is not None:
+                surface.blit(self.filler, (x, bottom), (0, 0, width, gap))
             x += width
 
 

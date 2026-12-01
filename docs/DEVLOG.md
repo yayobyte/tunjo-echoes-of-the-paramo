@@ -930,6 +930,30 @@ Of the 3.2–5.2 ms, the background (sky and 4 layers) takes 2.6 ms, the terrain
 - **Noticed:** the code-drawn frailejones on sticks along the ground look flat against the paintings. Proposed, not done: painted props, or leaving them out in painted biomes.
 - **Credits:** 460 (12,870 left).
 
+**The author's first look:** they loved it, with two comments.
+- **The near layer looked like pixel art.**
+  - The cause was the source, not the processing. The first painting (now `mid.png`) had been generated for a "pixel-art game", and as the style reference it passed that look on.
+  - An image-to-image repaint "with no pixel art" kept the look (110 credits, unused).
+  - A text-to-image layer with no reference and the composition described in words worked (90 credits): a high-resolution painting with fine plaster, tiles and fronds.
+  - Its seam is a cross-fade (`--seam-mode fade`): its tall palms at both ends made the skyline morph smear vertical streaks.
+  - Lesson: no "pixel art" in prompts; prefer a detailed text prompt to a reference image whose style isn't wanted.
+- **A pale line at the bottom of the screen when jumping high.**
+  - The cause: when the camera rises, the terrain drops out of the view faster than a slow layer, so the strip between the layer's bottom edge and the ground showed the sky gradient.
+  - The fix: each back layer continues downward with a filler, its bottom row made opaque and stretched once at load, drawn only where on screen. The fog's wash is baked into the fillers too.
+  - Verified headless with Tunjo held at several heights.
+- **Noticed:** the image is 1690 px wide and the screen 1920, so a distinctive object (the house) can show twice at once. Not changed.
+- **Credits:** 200 more (12,670 left). `mid.png` still has the pixel-art look, but it's farther away and less visible.
+
+**Third round, at the author's request:**
+- **The valley layer (`mid.png`) repainted:** text-to-image with no reference (90 credits). A high-resolution painting of the misty Cocora valley, wax palms at several distances, and the hamlet on a far hill.
+- **The near layer is two panels wide.**
+  - The image model's widest shape is 16:9, so the second panel (`near_b.png`) is an image-to-image "continuation to the right" from the near layer (110 credits): the fence ending in a broken gate, a dirt path, a leaning palm, no house.
+  - `prep_background.py --append` joins panels with a 6 % cross-fade (`--join`): 3278 × 1080, so the house shows once in about 1.7 screens of the near layer's travel.
+  - The join, the wrap-around seam and the valley's seam were checked as tiled previews.
+- **Verified headless:** lagoon screenshots at x 300, 1100, 1700 and at jump height; background 4.5 ms, world 5.2 ms on the Mac.
+- **Still from the first round:** the sky and the far range. They looked smooth in the game; the sky's clouds have a light brushed texture.
+- **Credits:** 200 (12,470 left).
+
 **The altar's rest prompt:** it was plain text ("Up: rest"). Now it's `rich_text("{up}  Rest")`, so it shows the Up button for the device in use, like the hints. The play scene passes the input to `RoomEntities.draw_ui`. Verified headless: the controller shows the D-pad Up glyph and the keyboard shows "W".
 
 ---
