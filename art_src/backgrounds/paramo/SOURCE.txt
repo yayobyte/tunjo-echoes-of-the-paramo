@@ -1,0 +1,51 @@
+The páramo's painted parallax layers (source images), inspired by páramos
+such as Chingaza and Sumapaz (Colombia). Used by the frailejón slopes, the
+Altar of Mist and the ridge of frailejones. Processed into
+assets/backgrounds/paramo/ by tools/prep_background.py; order, speeds and
+heights in assets/backgrounds/paramo/layers.json.
+
+All generated on 1 December 2026 with Artlist, GPT Image 2.6 (2K, medium
+quality, 16:9): text-to-image with no reference, 90 credits each, except
+the two continuation panels (image-to-image from their layer, 110 each).
+670 credits in all. Every prompt began "Highly detailed digital matte
+painting, the ... layer of a 2D side-scrolling game's parallax background"
+and ended with "Smooth realistic brushwork, not pixel art, no dithering",
+the land reaching both edges and everything above it "fully transparent
+with no glow or halo". Shortened:
+
+sky.png     (opaque) the cold, thin-aired sky over a high Andean páramo at
+            blue dusk, navy #14203A to pale blue-grey #607E88, long torn
+            bands of cloud and mist streaming sideways, a few faint stars.
+far.png     a distant range of jagged rocky peaks (like Chingaza or
+            Sumapaz), thin white streams, small patches of old snow, mist
+            around their flanks; pale and hazy (#6E8496 to #546A7C); lower
+            55 % of the frame.
+mid.png     a rolling páramo plateau covered by thousands of frailejones,
+            cushion bogs, tussock grass, rocky outcrops, two small dark
+            glacial lagoons, mist in the hollows; on a far slope to the left
+            the roofless rammed-earth walls of the abandoned colonial-era
+            hamlet, no people; lower 50 %.
+mid_b.png   (continuation panel) the same plateau to the right: no ruins, one
+            long narrow glacial lagoon fed by a winding stream, a low rocky
+            ridge with frailejones, mist in the hollows.
+near.png    a close páramo slope: big frailejones (Espeletia) from knee-high
+            to twice a person's height, trunks wrapped in skirts of dry dead
+            leaves, rosettes of long silver-green woolly leaves; spiky puyas
+            with tall flower stalks, tussock grass, moss cushions,
+            lichen-covered boulders, a thin stream; lower 40 %.
+near_b.png  (continuation panel) three frailejones of different heights, one
+            old one bent and leaning, a large lichen-covered rock outcrop,
+            small puyas, the stream pooling between rocks.
+front.png   dark, soft, out-of-focus frailejón rosettes and páramo grass cut
+            by the bottom edge, one shaggy frailejón trunk at the left edge;
+            the middle and top fully transparent.
+
+Processed with:
+    python3 tools/prep_background.py paramo/sky
+    python3 tools/prep_background.py paramo/far
+    python3 tools/prep_background.py paramo/mid --append mid_b
+    python3 tools/prep_background.py paramo/near --append near_b --seam-mode fade
+    python3 tools/prep_background.py paramo/front --seam-mode fade
+
+The foreground is lowered (lift -0.12) and at 80 % opacity in layers.json:
+at first it covered the ridge's spike pit.

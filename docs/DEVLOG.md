@@ -954,6 +954,27 @@ Of the 3.2–5.2 ms, the background (sky and 4 layers) takes 2.6 ms, the terrain
 - **Still from the first round:** the sky and the far range. They looked smooth in the game; the sky's clouds have a light brushed texture.
 - **Credits:** 200 (12,470 left).
 
+## High-resolution world, step 3: the páramo
+
+- **The author's note:** the new images are "fantastic". The author would love a scene with Salento's colonial houses in full colour, with the mountains and palms. Proposed for the cliff biome (the nest and the chasm, the next one). Wax palms grow at Salento's altitude, not in the páramo, and falling past a town far below was the author's earlier idea.
+- **Five layers, all text-to-image with no reference** (the lesson from the lagoon), inspired by Chingaza and Sumapaz:
+  - a streaked cold sky;
+  - jagged peaks with streams and snow patches;
+  - a frailejón plateau with glacial lagoons and the hamlet's ruins;
+  - big frailejones, puyas, boulders and a stream close behind the play;
+  - dark rosettes in front.
+
+  The mid and near layers have continuation panels (`--append`), so the ruins don't show twice on screen. All five came back with clean transparency, without the glow halos of the lagoon's layers.
+- **Used by** the frailejón slopes, the Altar of Mist and the ridge, through `assets/backgrounds/paramo/layers.json`.
+- **New `opacity` per layer** (`painted.py`), multiplied into the image's alpha once at load. The páramo's foreground first covered the ridge's spike pit, a hazard. It's now lower (lift −0.12) and at 80 % opacity, and the spikes read clearly.
+- **Verified headless:** screenshots of the altar, the slopes (two spots) and the ridge; background 3.9–4.5 ms, world 4.5–6.2 ms on the Mac.
+- **Noticed:**
+  - over a pit (nothing in front), the filler under the near layer shows as faint vertical streaks;
+  - the code-drawn frailejones on sticks clash more than ever with the painted ones.
+
+  Neither was changed.
+- **Credits:** 670 (5 × 90 + 2 × 110), about 11,800 left.
+
 **The altar's rest prompt:** it was plain text ("Up: rest"). Now it's `rich_text("{up}  Rest")`, so it shows the Up button for the device in use, like the hints. The play scene passes the input to `RoomEntities.draw_ui`. Verified headless: the controller shows the D-pad Up glyph and the keyboard shows "W".
 
 ---

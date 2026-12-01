@@ -29,7 +29,10 @@ layers.json (back to front):
 - align "top": the image's TOP sits on the screen's top instead (a sky);
   the sky gradient behind it fills anything below;
 - front: drawn in front of the characters (after Tunjo and the creatures,
-  above the front fog). The fog's colour wash is not baked into it.
+  above the front fog). The fog's colour wash is not baked into it;
+- opacity: 0..1, multiplied into the image's alpha once at load (default
+  1), e.g. so a foreground never hides a hazard. Not a whole-surface alpha:
+  combined with per-pixel alpha that takes SDL's slow blit path.
 
 Drawing: a layer is a translation, screen x = -(camera_x * speed * 3)
 modulo the image width, tiled across the screen (2-3 blits per layer).
@@ -127,6 +130,10 @@ def load_painted(biome_name, room_h):
         layers = []
         for entry in data["layers"]:
             image = pygame.image.load(str(folder / entry["image"])).convert_alpha()
+            opacity = float(entry.get("opacity", 1.0))
+            if opacity < 1.0:
+                image.fill((255, 255, 255, round(255 * max(0.0, opacity))),
+                           special_flags=pygame.BLEND_RGBA_MULT)
             speed = float(entry.get("speed", 0.2))
             layers.append(PaintedLayer(
                 image, speed, float(entry.get("vspeed", speed / 2)),
