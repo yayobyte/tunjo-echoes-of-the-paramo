@@ -272,16 +272,16 @@ The story is told through the environment and short banners (pickups, the condor
 - **Phase 2** starts at half health: brighter cracks, about 30 % shorter waits, faster swoops, and the slam.
 - **Defeat:** the stone shakes and sheds ash, bursts into feathers, and the freed golden condor flies away. The Condor Feather appears and the nest's altar lights up.
 
-**Cultural note.** The world is *inspired by* Andean and Muisca imagery: the páramo, frailejones, sacred lagoons, golden votive figures. The creatures and story are original. No real deity or sacred figure is portrayed as an enemy, and the inspiration is acknowledged here and in the credits.
+**Cultural note.** The world is *inspired by* Andean and Muisca imagery: the páramo, frailejones, sacred lagoons, golden votive figures. The creatures and story are original. The drained lagoon echoes the real history of lakes such as Guatavita, partly drained by colonial-era expeditions searching for gold; the game shows that history only as empty ruins reclaimed by the páramo (tapia pisada walls, fallen clay-tile roofs, a loose wooden balcony in the background), without people or violence. No real deity or sacred figure is portrayed as an enemy, and the inspiration is acknowledged here and in the credits.
 
 ### 5.3 Environments and places
 
 | Biome | Rooms | Look | Atmosphere |
 | --- | --- | --- | --- |
-| **Lagoon shore** | 1 | A low shore under a wide sky, the lagoon's glow | Calm, thin fog |
-| **Páramo slopes and ridge** | 2, 3, 7 | Mossy rock, grass, rows of frailejones, distant ridges in parallax | Drifting spores, fog bands moving |
+| **Lagoon shore** | 1 | A low shore under a wide sky, the lagoon's glow; the last still water of the drained lagoon, with a wobbling reflection; wax palms in the valley below; ruins of an emptied colonial hamlet | Calm, thin fog |
+| **Páramo slopes and ridge** | 2, 3, 7 | Mossy rock, grass, rows and clusters of frailejones, distant ridges in parallax with thin streams; more ruins of the hamlet on the slopes and the ridge | Drifting spores, fog bands moving |
 | **Fog caves** | 4 | Dark rock, hanging vines, spikes | Narrow, dim, a single cold glow |
-| **Condor nest and chasm** | 5, 6 | A high cliff ledge; a deep vertical chasm | Open sky, falling feathers |
+| **Condor nest and chasm** | 5, 6 | A high cliff ledge; a deep vertical chasm with a waterfall down its back wall; wax palms far below | Open sky, falling feathers |
 | **Temple gate** | 8 | A carved stone gate with gold inlay, set in the mountain | Thick grey fog, ash |
 
 ---
@@ -309,24 +309,26 @@ The intended feel is a **painted canvas that breathes**: layered depth, constant
 
 | Algorithm (hand-written, `src/raster/`) | Where it appears in the game |
 | --- | --- |
-| **Bresenham line** | Map screen (room frames, links between doors, seal markers), cracks on breakable walls and the condor, carvings on altars and the gate, menu panel frames, the hint rune, the feather icon's barbs, the belt and eyes on Tunjo |
-| **Midpoint circle** | The slash arcs (concentric circles cut to the swing's sector), health masks and gourds in the HUD, map altars, glow halos, particles, shells and eyes of the enemies |
-| **Cubic Bézier curve** | Hanging vines and the moss edges along the terrain, frailejón leaves, the Stone Condor's swoop path, the feather's spine (and the feather icon on the message cards), menu, splash and reward ornaments |
-| **Scanline polygon fill** | Mountain and ridge silhouettes in the parallax layers, terrain shapes, the bodies of every character (Tunjo's limbs are thin filled quads), the menu's selection diamond, the message icons (heart, seal, altar) and the map's seal markers |
-| **Value noise** | Rock texture, the drifting fog, ridge profiles in the parallax, and the screen shake (smooth random motion) |
+| **Bresenham line** | Map screen (room frames, links between doors, seal markers), cracks on breakable walls and the condor, carvings on altars and the gate, menu panel frames, the hint rune, the feather icon's barbs, the belt and eyes on Tunjo, ripples on still water, the wax palms' trunk rings, roof-tile rows, wall courses and balcony balusters on the ruins |
+| **Midpoint circle** | The slash arcs (concentric circles cut to the swing's sector), health masks and gourds in the HUD, map altars, glow halos, particles, shells and eyes of the enemies, the mist puffs at a waterfall's foot, the woolly heart of a frailejón rosette |
+| **Cubic Bézier curve** | Hanging vines and the moss edges along the terrain, frailejón leaves (the decor and the background rosettes), wax palm fronds, the swaying edges of a waterfall, background streams, the Stone Condor's swoop path, the feather's spine (and the feather icon on the message cards), menu, splash and reward ornaments |
+| **Scanline polygon fill** | Mountain and ridge silhouettes in the parallax layers, wax palm trunks, the ruins' tapia walls and fallen roofs, frailejón trunks and dry skirts, water bodies and waterfall sheets, terrain shapes, the bodies of every character (Tunjo's limbs are thin filled quads), the menu's selection diamond, the message icons (heart, seal, altar) and the map's seal markers |
+| **Value noise** | Rock texture, the drifting fog, ridge profiles in the parallax, the screen shake (smooth random motion), the wobble of water reflections and the drift of ripples, the streaks scrolling down a waterfall |
 | **AABB collision** (`src/physics/`) | Tunjo, enemies and gold nuggets against the tile grid, one axis at a time; one-way platforms |
 | **Projectile motion** | Jumps (v₀ = √(2gh)), the Lagoon Toad's aimed glob (solved for a flight time), gold drops |
-| **2D transformations** | Camera translation, parallax, sprite mirroring, squash and stretch (scaling that keeps the area), the 3× world scale |
+| **2D transformations** | Camera translation, parallax, sprite mirroring, squash and stretch (scaling that keeps the area), the 3× world scale, the water reflection (a vertical flip, y' = 2·surface − y − 1) |
 
 - **Layers (back to front):**
   1. sky gradient;
-  2. parallax layers of mountains and frailejón silhouettes;
+  2. parallax layers of mountains, with wax palms, frailejones, streams and the hamlet's ruins drawn into them once at room load (the farthest layer can be a painted image instead, see below);
   3. fog bands;
-  4. terrain;
-  5. decor (grass, moss, vines);
-  6. props, characters and the slash;
-  7. particles and light;
-  8. foreground fog.
+  4. waterfalls;
+  5. terrain;
+  6. decor (grass, moss, vines), then still water;
+  7. props, characters and the slash;
+  8. particles and light;
+  9. foreground fog.
+- **Painted far layers (optional):** a biome may name a painted image for its farthest layer (`far_art`). `tools/prep_background.py` scales it to the 360-px view, keys out its sky, morphs its two ends' skylines so it tiles, and quantizes it to the biome's palette. Every other layer stays drawn by code, and a missing image keeps the noise ridge.
 - **Motion and game feel:**
   - squash and stretch on jump and landing (stronger for harder landings);
   - dust puffs from Tunjo's feet;

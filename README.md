@@ -120,8 +120,13 @@ Rooms are made in [Tiled](https://www.mapeditor.org) (free). In Tiled you only d
    | `hint` | rectangle (where it shows) | `text` (`{jump}`, `{attack}`, `{down}`… become the key or button in use); optional `after` / `until` = `boss:<kind>`, `ability:<name>`, `wall:<name>` or `used:<action>`; optional `anchor_x`, `anchor_y` (the glyph's point, room pixels) |
    | `glow` | rectangle | `radius`, `color` (e.g. `#3c8c82`) |
    | `gate` | rectangle | — |
+   | `water` | thin rectangle resting on the ground | — (still water, purely visual: a reflection and drifting ripples) |
+   | `waterfall` | tall rectangle against a back wall | optional `speed` (streak scroll, px/s, default 90); drawn behind the terrain, mist rises at its foot |
+   | `ruin` | point (room x is what counts) | `kind` = house, wall or balcony; `depth` = far, mid or near (the parallax layer it's drawn on). It's drawn where it's seen when the camera is centered on that x |
 
 4. **Map properties** (Map → Map Properties): `biome` (lagoon, paramo, cave, cliff, temple), `fog_level` (0–1), `music`, `title`.
+
+   Wax palms, frailejones and streams in the background come from the biome (`src/world/biomes.py`), not from Tiled. A biome's farthest parallax layer can be a painted image: put it in `art_src/backgrounds/<biome>_far.png` and run `python3 tools/prep_background.py <biome>_far --biome <biome> --dither` (add `--key-sky 40` if the image has a painted sky instead of a transparent one; see the tool's header for the options). It writes `assets/backgrounds/<biome>_far.png`; without that file the code-drawn ridge stays.
 5. Save, using **File → Save** (Tiled's own JSON format, `.tmj`).
 
 ### Rules the game checks at start-up

@@ -11,7 +11,7 @@
  "tilewidth": 24,
  "tileheight": 24,
  "nextlayerid": 3,
- "nextobjectid": 16,
+ "nextobjectid": 17,
  "properties": [
   {
    "name": "title",
@@ -3132,6 +3132,30 @@
        "name": "anchor_y",
        "type": "float",
        "value": 336
+      }
+     ]
+    },
+    {
+     "id": 16,
+     "name": "ruin_house",
+     "type": "ruin",
+     "x": 1700,
+     "y": 456,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "house"
+      },
+      {
+       "name": "depth",
+       "type": "string",
+       "value": "mid"
       }
      ]
     }

@@ -756,6 +756,74 @@ After the closer camera, the author found Tunjo "pixeled".
 
 ---
 
+## Art and audio upgrade, Phase E: parallax and scenery (code part)
+
+The part drawn by code is done. The painted far layers (paid) are waiting for the author's approval. (This work was split across two sessions; the first ran out of context before the check and the docs.)
+
+**New:**
+- **`src/world/scenery.py`**, drawn once into the parallax layers when a room loads:
+  - **wax palms**: a scanline trunk with Bresenham rings and 8–12 Bézier fronds. They're in the far valleys of the lagoon and the cliff, as a biome density (`palms`), not Tiled points;
+  - **the emptied village** (ART_AUDIO_BIBLE §5): `house`, `wall` and `balcony` ruins:
+    - tapia walls with broken tops, courses and moss;
+    - fallen tile roofs;
+    - doorways in deep shadow;
+    - placed by Tiled `ruin` points (`kind`, `depth`), drawn where they're seen with the camera centered on their x;
+  - **richer frailejones**: trunk, dry skirt, Bézier rosette with silver tips and a midpoint-circle heart. They're on the nearest ridge, with small clusters on the next one in the páramo. They replace the old rectangle-and-disc silhouettes;
+  - **streams**: pale Bézier lines down the páramo's peaks.
+- **`src/fx/water.py`**, from Tiled `water` and `waterfall` rectangles (visual only):
+  - **still water**: a translucent body. Its reflection copies the screen rows above the surface, flipped, into one reused buffer, wobbling with value noise; Bresenham ripples drift on it;
+  - **waterfall**: a sheet with Bézier edges, value-noise streaks scrolling down (4 alpha steps) and mist puffs at its foot. The play scene spawns `mist` particles there from the existing pool.
+- **Painted far layer, optional:** `biomes.py` names each biome's `far_art` (`<biome>_far`). `background.py` tiles `assets/backgrounds/<name>.png` in place of the farthest noise ridge; without the file, the ridge stays (as now: no art yet).
+- **`tools/prep_background.py`**, from `art_src/backgrounds/` to `assets/backgrounds/`. It:
+  - scales the image to 360 px tall;
+  - keys out the sky (`--key-sky`) and/or fades the top (`--fade-top`);
+  - makes it tile;
+  - quantizes it to the biome's palette, with an optional 4×4 Bayer dither.
+- **Rooms:**
+  - lagoon shore: a still pool at x 96–528, a mid ruin and a far wall;
+  - frailejón slopes: a mid house, a near balcony and a far wall;
+  - ridge: a mid house;
+  - updraft chasm: a waterfall down the back wall (x 720, the full height).
+  - Saving the slopes' `.tmj` also wrote its title's "ó" as the letter instead of `ó`; the same text.
+- **Builds:** nothing to add; `assets/` is already shipped whole by `tools/build.sh` and the Windows workflow.
+- **Docs:** README (the `water`, `waterfall` and `ruin` classes; painted far layers); GDD:
+  - the cultural note with the colonial-ruins sentence the author chose in Phase A;
+  - the environments, the algorithm table and the layer order.
+
+**Fixed this session: the prep tool's seam.** Tested on a synthetic image: the cross-fade ran before the sky key, so blended sky and ridge pixels came out opaque, a pale ghost band. Now the sky is keyed first, and with `--key-sky` the seam morphs the skyline: the ridge's top in both ends is interpolated per column and both columns are shifted to it before their colors blend. Checked by tiling the output twice: no seam, no ghost.
+
+**Verified headless** (a scratch script, `TUNJO_DATA_DIR` in scratch):
+- all 8 rooms load and draw;
+- screenshots of the lagoon (pool, palms, ruins), the slopes (house, balcony, far wall), the ridge, the chasm's waterfall, the altar, caves, nest and temple;
+- a painted far layer (the synthetic test image, from a scratch folder) loads in the altar, tiles and sits behind the fog;
+- **draw cost** (world layer, 300 frames, Mac): 1.1–1.3 ms per frame in every room (the background alone: 0.9–1.1 ms); 1.0 ms in the chasm with the waterfall. Phase B measured 1.8 ms in the ridge, but that included the UI, so the numbers aren't directly comparable. The scenery costs nothing per frame (it's baked into the layers); the water is drawn every frame.
+
+**Not verified:**
+- how it looks in motion on a real screen (the reflection's wobble, the streak speed, the mist);
+- whether the chasm's waterfall is too bright or too wide behind the climb: it's 40 px wide and the full room tall;
+- the frame cost on the Ally;
+- real painted art through the prep tool: only a synthetic test image was used.
+
+**Credits:** 0 so far. Quoted today: GPT Image 2.6 at 2K, medium quality, 90 credits per image, with an opaque or a transparent background (13,420 credits left).
+
+**The first painted layer: the lagoon** (approved by the author: one image, then decide):
+- **Generated** with GPT Image 2.6 at 2K, medium quality, with a transparent background: 90 credits. The prompt and the command are in `art_src/backgrounds/SOURCE.txt`.
+- **The image:**
+  - layered ridges, wax palms rising from valley mist, the hamlet's ruins on a far slope;
+  - it also painted a foreground meadow with rocks, which ends up hidden;
+  - its alpha is clean: 0 in the sky and 252 on the land.
+- **`prep_background.py`:** an image that comes with a transparent sky (top row transparent) now gets the skyline morph at the seam too, without `--key-sky`. Output: 563×360, 11 colors, 51 KB.
+- **The first look in the game hid it:** the painting's detail is in its lower half, which the mid noise ridge covered. Now, only when a biome has painted art:
+  - the painting is lifted by 10 % of the view height (`ART_LIFT`), with its bottom row stretched into the gap;
+  - the ridge right in front of it is lower and flatter (`LOW_RIDGE`: base 12 %, amplitude 14 % of the view).
+
+  Biomes without art are unchanged.
+- **Verified headless:** lagoon screenshots at x 300, 1100 and 1700; the tile repeated twice shows no seam; the draw cost is unchanged (1.1–1.2 ms).
+- **Not verified:** the dither pattern and the layer's motion on a real screen.
+- **Credits spent:** 90 (13,330 left).
+
+---
+
 ## Not verified yet (needs a person, a real screen or the Ally)
 - The menus driven with the Ally's controller. They use the same actions confirmed on the Ally, but haven't been tried there.
 - The Fullscreen toggle in Options, on the Ally.
@@ -772,8 +840,8 @@ After the closer camera, the author found Tunjo "pixeled".
 
 ## Next
 - **The art and audio upgrade** (`docs/art-audio-upgrade-prompt.md`):
-  - done: A (audit), B (camera), C (music), the guidance UI, D (sound effects);
-  - next: E (parallax and scenery), F (the enemies and the condor through Tripo), G (integration).
+  - done: A (audit), B (camera), C (music), the guidance UI, D (sound effects), E's code part;
+  - next: E's painted far layers (waiting for approval), F (the enemies and the condor through Tripo), G (integration).
   - Still open: the font choice (a pixel font for the UI was discussed).
 - **The author's part of the delivery:** the GDD's Word/PDF export, the video, the delivery date, the optional self-assessment.
 

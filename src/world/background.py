@@ -12,11 +12,25 @@ Silhouettes: a ridge line from 1D fractal value noise, closed down to the
 layer's bottom and filled with the scanline algorithm. Far layers are
 lighter and closer to the sky color (atmospheric perspective); near
 layers are darker. Style variants:
-- mountains: páramo peaks, with tiny frailejón silhouettes (trunk + a
-  midpoint-circle rosette) on the nearest ridge, and a stepped temple on
-  the far ridge in the temple biome;
+- mountains: páramo peaks, with a stepped temple on the far ridge in the
+  temple biome;
 - cave: jagged rock hanging from the top and rising from the bottom;
 - cliffs: sharper, higher-frequency peaks.
+
+Scenery (src/world/scenery.py) is drawn into the layers once, here:
+- wax palms on the second-farthest layer (biome.palms);
+- thin streams down the peaks of the second-nearest layer (biome.streams);
+- frailejones with Bézier rosettes on the nearest ridge, and small
+  clusters on the next one in the páramo;
+- colonial ruins from the room's Tiled `ruin` points. A point at room x is
+  drawn where it is seen when the camera is centered on x:
+      layer_x = VIEW_W / 2 + (x - VIEW_W / 2) * f
+  on the layer its `depth` names (far, mid or near).
+
+Painted far layer: if assets/backgrounds/<biome.far_art>.png exists (made
+by tools/prep_background.py: palette-quantized, tileable, transparent sky)
+it replaces the farthest noise ridge, tiled horizontally and set on the
+layer's bottom. A missing file keeps the noise ridge.
 
 Tools / AI assistance: written with Claude Code (Claude Opus 5.5, Anthropic).
 """
@@ -25,15 +39,26 @@ import random
 
 import pygame
 
-from src.core.config import VIEW_H, VIEW_W
-from src.raster.circle import disc_spans
+from src.core.config import GAME_ROOT, VIEW_H, VIEW_W
 from src.raster.noise import fractal_1d
-from src.raster.paint import fill_disc_spans, fill_spans
+from src.raster.paint import fill_spans
 from src.raster.scanline import polygon_spans
+from src.world import scenery
 
 FACTORS = (0.10, 0.22, 0.38, 0.55)        # far -> near horizontal parallax
 VERTICAL_RATIO = 0.5                      # vertical parallax is gentler
 RIDGE_STEP = 6                            # px between ridge samples
+FAR_ART_DIR = GAME_ROOT / "assets" / "backgrounds"
+RUIN_SCALE = {"far": 0.7, "mid": 1.0, "near": 1.3}
+ART_LIFT = round(VIEW_H * 0.10)           # a painted far layer sits this far up
+LOW_RIDGE = (0.12, 0.14)                  # base and amplitude (view fractions) of the
+                                          # ridge in front of a painted layer
+
+
+def load_far_art(name):
+    """The painted far layer for a biome, or None if there is none."""
+    path = FAR_ART_DIR / f"{name}.png"
+    return pygame.image.load(str(path)).convert_alpha() if name and path.is_file() else None
 
 
 def build_sky(top, bottom):
@@ -60,13 +85,17 @@ def ridge(width, base_y, amplitude, frequency, seed, sharp=False):
 class ParallaxBackground:
     """Sky + layers for one room, built once at room load."""
 
-    def __init__(self, biome, room_w, room_h, seed):
-        """Build every layer surface for this biome and room size."""
+    def __init__(self, biome, room_w, room_h, seed, ruins=()):
+        """Build every layer surface for this biome and room size.
+        ruins: (room x, kind, depth) from the room's Tiled `ruin` points."""
         self.sky = build_sky(biome.sky_top, biome.sky_bottom)
         self.layers = []                         # (surface, fx, fy)
         rng = random.Random(seed)
         count = len(biome.layers)
         factors = FACTORS[-count:]
+        far_art = load_far_art(biome.far_art)
+        self.far_art = far_art is not None
+        depth_index = {"far": min(1, count - 1), "mid": max(0, count - 2), "near": count - 1}
         for i, (color, fx) in enumerate(zip(biome.layers, factors)):
             fy = fx * VERTICAL_RATIO
             width = int(VIEW_W + max(0, room_w - VIEW_W) * fx) + 2
@@ -74,27 +103,67 @@ class ParallaxBackground:
             layer = pygame.Surface((width, height), pygame.SRCALPHA)
             depth = i / max(1, count - 1)        # 0 far .. 1 near
             layer_seed = seed * 31 + i
-            if biome.layer_style == "cave":
+            if i == 0 and far_art is not None:
+                self._painted_layer(layer, far_art)
+            elif biome.layer_style == "cave":
                 self._cave_layer(layer, color, depth, layer_seed)
             else:
-                self._mountain_layer(layer, color, depth, layer_seed, biome, rng,
-                                     sharp=biome.layer_style == "cliffs",
-                                     nearest=i == count - 1, farthest=i == 0)
+                points = self._mountain_layer(layer, color, depth, layer_seed, biome, rng,
+                                              sharp=biome.layer_style == "cliffs",
+                                              nearest=i == count - 1, farthest=i == 0,
+                                              low=i == 1 and far_art is not None)
+                self._scenery(layer, points, color, i, count, biome, rng)
+                for x, kind, where in ruins:
+                    if depth_index.get(where, depth_index["mid"]) == i:
+                        lx = VIEW_W / 2 + (x - VIEW_W / 2) * fx
+                        scenery.ruin(layer, lx, scenery.ground_at(points, lx) + 3, kind, color,
+                                     random.Random(seed + round(x)), RUIN_SCALE.get(where, 1.0))
             self.layers.append((layer.convert_alpha(), fx, fy))
 
-    def _mountain_layer(self, layer, color, depth, seed, biome, rng, sharp, nearest, farthest):
-        """Peaks closed down to the layer bottom, scanline-filled."""
+    @staticmethod
+    def _painted_layer(layer, art):
+        """The painted far layer, tiled horizontally, lifted ART_LIFT above
+        the layer's bottom; its bottom row is stretched down to fill the gap
+        (the ridge in front hides it anyway)."""
+        width, height = layer.get_size()
+        art_w, art_h = art.get_size()
+        top = height - art_h - ART_LIFT
+        filler = pygame.transform.scale(art.subsurface((0, art_h - 1, art_w, 1)),
+                                        (art_w, ART_LIFT))
+        for x in range(0, width, art_w):
+            layer.blit(art, (x, top))
+            layer.blit(filler, (x, top + art_h))
+
+    @staticmethod
+    def _scenery(layer, points, color, i, count, biome, rng):
+        """Palms, streams and frailejones on one mountain layer."""
+        if biome.palms > 0 and i == min(1, count - 1):
+            scenery.palm_grove(layer, points, color, rng, biome.palms, (22, 46))
+        if biome.streams and i == count - 2:
+            scenery.streams(layer, points, color, rng,
+                            max(1, round(biome.streams * layer.get_width() / 900)))
+        if biome.frailejones >= 0.3 and i == count - 2:
+            scenery.frailejon_row(layer, points, color, rng, (5, 9), (70, 180), (3, 6))
+        if biome.frailejones > 0 and i == count - 1:
+            scenery.frailejon_row(layer, points, color, rng, (10, 20), (24, 90), (1, 2))
+
+    def _mountain_layer(self, layer, color, depth, seed, biome, rng, sharp, nearest, farthest,
+                        low=False):
+        """Peaks closed down to the layer bottom, scanline-filled. low: the
+        ridge right in front of a painted far layer, lower and flatter, so
+        the painting's valley shows above it."""
         width, height = layer.get_size()
         base_y = height - VIEW_H * (0.18 + 0.22 * (1 - depth))
         amplitude = VIEW_H * (0.30 - 0.12 * depth)
+        if low:
+            base_y, amplitude = height - VIEW_H * LOW_RIDGE[0], VIEW_H * LOW_RIDGE[1]
         frequency = 0.004 + 0.004 * depth
         points = ridge(width, base_y, amplitude, frequency, seed, sharp)
         polygon = [(0, height)] + points + [(width, height)]
         fill_spans(layer, polygon_spans(polygon), color)
-        if nearest and biome.frailejones > 0:
-            self._frailejon_silhouettes(layer, points, color, rng)
         if farthest and biome.name == "temple":
             self._temple_silhouette(layer, points, color)
+        return points
 
     def _cave_layer(self, layer, color, depth, seed):
         """Rock hanging from the top and rising from the bottom."""
@@ -105,17 +174,6 @@ class ParallaxBackground:
         fill_spans(layer, polygon_spans([(0, 0)] + top + [(width, 0)]), color)
         bottom = ridge(width, height, reach, frequency, seed + 99, sharp=True)
         fill_spans(layer, polygon_spans([(0, height)] + bottom + [(width, height)]), color)
-
-    def _frailejon_silhouettes(self, layer, points, color, rng):
-        """Tiny frailejones along the nearest ridge: trunk + disc rosette."""
-        dark = tuple(max(0, c - 10) for c in color)
-        index = rng.randint(2, 8)
-        while index < len(points) - 2:
-            x, y = points[index]
-            trunk_h = rng.randint(8, 16)
-            layer.fill(dark, (round(x) - 1, round(y) - trunk_h, 2, trunk_h + 2))
-            fill_disc_spans(layer, disc_spans(round(x), round(y) - trunk_h, rng.randint(3, 5)), dark)
-            index += rng.randint(3, 14)
 
     def _temple_silhouette(self, layer, points, color):
         """A stepped temple on the far ridge, near the room's right side."""

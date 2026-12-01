@@ -11,12 +11,12 @@
  "tilewidth": 24,
  "tileheight": 24,
  "nextlayerid": 3,
- "nextobjectid": 17,
+ "nextobjectid": 20,
  "properties": [
   {
    "name": "title",
    "type": "string",
-   "value": "Frailej\u00f3n Slopes"
+   "value": "Frailejón Slopes"
   },
   {
    "name": "biome",
@@ -4945,6 +4945,78 @@
        "name": "anchor_y",
        "type": "float",
        "value": 960
+      }
+     ]
+    },
+    {
+     "id": 17,
+     "name": "ruin_house",
+     "type": "ruin",
+     "x": 560,
+     "y": 864,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "house"
+      },
+      {
+       "name": "depth",
+       "type": "string",
+       "value": "mid"
+      }
+     ]
+    },
+    {
+     "id": 18,
+     "name": "ruin_balcony",
+     "type": "ruin",
+     "x": 1250,
+     "y": 864,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "balcony"
+      },
+      {
+       "name": "depth",
+       "type": "string",
+       "value": "near"
+      }
+     ]
+    },
+    {
+     "id": 19,
+     "name": "ruin_far",
+     "type": "ruin",
+     "x": 2050,
+     "y": 864,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "wall"
+      },
+      {
+       "name": "depth",
+       "type": "string",
+       "value": "far"
       }
      ]
     }

@@ -7,8 +7,9 @@ fog texture, glow sprites) are built once per run, and the room's own art
 unloaded on the next room change.
 
 Draw order (back to front), split around the entities:
-    draw_back:  sky + parallax -> back fog + color wash -> glows (additive)
-                -> terrain -> swaying decor
+    draw_back:  sky + parallax (with scenery and ruins) -> back fog + color
+                wash -> glows (additive) -> waterfalls -> terrain -> swaying
+                decor -> still water
     (entities are drawn by the scene here)
     draw_front: front fog band
 Altars draw their own glow (room_entities.py), because a boss altar stays
@@ -24,6 +25,7 @@ import pygame
 
 from src.fx.fog import Fog, make_fog_texture
 from src.fx.glow import draw_glow, make_glow
+from src.fx.water import WaterLayer
 from src.world.background import ParallaxBackground
 from src.world.biomes import get_biome
 from src.world.decor import place_decor
@@ -33,7 +35,8 @@ GOLD_GLOW = (232, 176, 80)
 MARKER_COLORS = {"enemy": (220, 80, 80), "gold": (240, 200, 80), "altar": (240, 220, 160),
                  "ability_pickup": (120, 220, 255), "breakable_wall": (200, 140, 255),
                  "sealed_wall": (170, 180, 190), "hint": (214, 220, 206),
-                 "gate": (180, 180, 220), "player_spawn": (120, 255, 140)}
+                 "gate": (180, 180, 220), "player_spawn": (120, 255, 140),
+                 "water": (90, 160, 180), "waterfall": (150, 200, 220), "ruin": (190, 150, 110)}
 
 
 def parse_color(value, default):
@@ -60,8 +63,11 @@ class RoomView:
         fog_texture = assets.get(("fog_texture", biome.fog),
                                  lambda: make_fog_texture(biome.fog, seed=11), "global")
         self.terrain = assets.get("terrain", lambda: render_terrain(grid, biome, seed, rock_texture))
+        ruins = [(obj.x, obj.props.get("kind", "house"), obj.props.get("depth", "mid"))
+                 for obj in data.objects if obj.type == "ruin"]
         self.background = assets.get("background",
-                                     lambda: ParallaxBackground(biome, room_w, room_h, seed))
+                                     lambda: ParallaxBackground(biome, room_w, room_h, seed, ruins))
+        self.water = assets.get("water", lambda: WaterLayer(data.objects, seed))
         self.decor = assets.get("decor", lambda: place_decor(grid, biome, seed))
         self.fog = assets.get("fog", lambda: Fog(fog_texture, biome.fog, fog_level))
 
@@ -105,8 +111,10 @@ class RoomView:
         self.fog.draw(surface, offset, time, front=False)
         for sprite, center in self.glows:
             draw_glow(surface, sprite, center, offset)
+        self.water.draw_falls(surface, offset, time)
         surface.blit(self.terrain, (0, 0), pygame.Rect(offset, surface.get_size()))
         self.decor.draw(surface, offset, time)
+        self.water.draw_pools(surface, offset, time)
 
     def draw_front(self, surface, offset, time):
         """Everything in front of the entities."""

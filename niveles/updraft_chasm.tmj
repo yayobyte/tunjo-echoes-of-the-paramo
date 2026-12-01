@@ -11,7 +11,7 @@
  "tilewidth": 24,
  "tileheight": 24,
  "nextlayerid": 3,
- "nextobjectid": 11,
+ "nextobjectid": 12,
  "properties": [
   {
    "name": "title",
@@ -2998,6 +2998,24 @@
        "name": "anchor_y",
        "type": "float",
        "value": 1440
+      }
+     ]
+    },
+    {
+     "id": 11,
+     "name": "chasm_falls",
+     "type": "waterfall",
+     "x": 720,
+     "y": 48,
+     "width": 40,
+     "height": 1488,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "speed",
+       "type": "float",
+       "value": 110.0
       }
      ]
     }

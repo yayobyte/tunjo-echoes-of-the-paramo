@@ -55,6 +55,7 @@ Dev keys, active while the F3 overlay is visible:
 Tools / AI assistance: written with Claude Code (Claude Opus 5.5, Anthropic).
 """
 
+import random
 import time as clock
 from math import floor, sqrt
 
@@ -436,6 +437,9 @@ class PlayScene(Scene):
             (cx, cy), facing = boss_framing((cx, cy), (boss.x, boss.y)), 0
         self.camera.update(dt, cx, cy, facing)
         view = (self.camera.cx - VIEW_W / 2, self.camera.cy - VIEW_H / 2, VIEW_W, VIEW_H)
+        for fx, fy in self.view.water.mist_sources:      # mist rising at waterfall feet
+            if abs(fx - self.camera.cx) < VIEW_W and random.random() < dt * 5:
+                self.particles.spawn("mist", fx + random.uniform(-14, 14), fy)
         self.particles.update(dt, view)
         self.react()
 
