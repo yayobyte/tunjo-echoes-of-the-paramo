@@ -146,7 +146,11 @@ def main():
         leg.setdefault("group", 0)
         leg.setdefault("side", "middle")
 
+    old = bpy.data.actions.get(args.name)
+    if old is not None:                                # rerun: replace, don't pile up copies
+        bpy.data.actions.remove(old)
     action = bpy.data.actions.new(args.name)
+    action.use_fake_user = True                        # kept on save even when not active
     armature.animation_data_create()
     armature.animation_data.action = action
     for pose_bone in armature.pose.bones:

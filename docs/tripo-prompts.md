@@ -299,7 +299,98 @@ A character model sheet of one stylized stone beetle creature, reference images 
   ```
   Frames 0–14 of the 16-frame cycle at 12 fps give 8 frames, one cycle with no duplicate. The sheet is 1048×79 px. `art_src/models/moss_beetle_walk.glb` is the same model exported with both walks, Tripo's and `walk_all_legs`, to view in any glTF viewer.
 
-*The Fog Moth, the Lagoon Toad and the Stone Condor follow, one at a time.*
+### 2.2 Fog Moth (`fog_moth`)
+
+**In the game:** a flyer that hovers near its spot; when Tunjo comes within 200 px it glows for 0.5 s (the warning: the glow is drawn by the game), then dives at him in a straight line at 330 px/s for 0.8 s and flies back; 2 HP. Its collision box is 26×20 world px. It needs **two animations**:
+- **`fly`**: hovering, a steady wing beat. Shown while it hovers, during the warning glow and while it flies back;
+- **`dive`**: wings swept back, the body pointed forward like an arrow. Shown only during the dive. Without it, the game shows `fly` faster.
+
+Being hit and defeat are handled by the game, as for the beetle.
+
+**What must read at game size** (about 24–28 px tall): pale grey wings spread wide (the wings *are* the silhouette), a small dark furry body, and **two pale glowing eyes**, the cold, ghostly look of the Hollow Fog. No gold: it isn't a treasure creature (it still drops 3 nuggets, as every enemy does).
+
+**Seen from the front, not the side:** a moth in profile is one thin wing edge. The placeholder shows it facing the camera with both wings spread, and the sheet should too (see Render, below).
+
+#### Concept sheet (Image to Model, multi-view)
+
+The route that worked for the beetle: a sheet with four views, cropped, into multi-view Image to Model.
+
+```
+A character model sheet of one stylized fog moth creature for a 2D game, reference images for a 3D model: the same creature shown in four separate orthographic views in a row (front, right side, back, left side), each full body with space around it, no perspective, plain dark grey background, no shadow. A moth with its four wings spread wide and flat to the sides in a T-pose, the forewing and hindwing on each side overlapping into one broad solid wing shape with clear empty space between the wings and the body. Wings pale ash grey with soft darker grey bands and a faint misty pattern, slightly ragged edges like torn fog. A small, dark charcoal, fuzzy body with a thick furry collar, two short feathery antennae, and two large round pale glowing eyes, ice white with a faint blue tint. Six thin legs tucked under the body. Clean, chunky, low-detail shapes, a strong readable silhouette.
+```
+
+Crop the four views (leave out any close-ups, wireframes or text) and use them as the main image plus the three extra views.
+
+**Why "each side… one broad solid wing shape":** a bird-type rig has one wing per side. Four separate wings would need bones the template doesn't have; a fore and hind wing that read as one shape per side rig like a bird's wing.
+
+#### Settings
+
+| Setting | Choose |
+| --- | --- |
+| Mode | Image to Model, multi-view (the four cropped views) |
+| Mesh | **Malla Smart** (Smart Mesh), not "Modelo HD": about 10k–20k faces |
+| Texture | On, standard quality; matte |
+
+#### Texture prompt (if Tripo offers a texture step)
+
+```
+Hand-painted stylized texture. Wings pale ash grey #A9AEB2 with softer darker grey bands #6E7478 near the body and along the edges, a faint misty pattern, no bright colours. The body and antennae dark charcoal grey #34363C, soft and fuzzy. The two eyes pale ice white #D2E6F0, as if glowing. Clean flat colour areas, no texture noise, no gold, no yellow, no brown.
+```
+
+#### Rig
+
+1. **Try Tripo's bird or winged rig type first** (*ave*, *avian*, *bird*), otherwise "Otro" (Other). Check before adding animations that **each wing has its own bone** at its root (by the body) and that the body has one.
+2. **If Tripo's animations don't fit the rig** (for the moth they came out humanoid only), export the rigged model without animations: `tools/wing_flap.py` keys `fly` and `dive` in Blender on Tripo's skeleton (see "Done" below). A moth's wing is a stiff plate, so turning it at the root is a natural flap.
+
+#### Animations
+
+Search the presets first (*volar, aletear, fly, flap, hover, bird*). Otherwise, the AI animation box:
+
+| Game name | Duration | AI prompt |
+| --- | --- | --- |
+| `fly` | shortest | A moth hovers in one place in the air: its wings beat steadily, sweeping up high above the body and down below it, the body stays level and still with the legs tucked, the antennae point forward. A plain hovering flight, not dancing, no turning, no travelling. Ends in exactly the pose it starts in. |
+| `dive` | shortest | A moth in mid-air folds its wings back tight along its body like an arrow and holds that pose, the body tilted forward and slightly down, the antennae swept back. One quick motion into the folded pose, then it holds still. Not dancing, no flapping, no turning, stays in place. |
+
+If Tripo's flap is too slow, `--speed fly=…` at packing time speeds it up without regenerating (the placeholder beats about 4.5 times a second).
+
+#### Export and then (in this repository)
+
+- **Export:** GLB with the animations, saved as **`art_src/models/fog_moth.glb`**.
+- From the export I:
+  1. read the GLB's JSON (meshes, skin, animations), check every wing moves, and track the motion to pick frame ranges;
+  2. import it into Blender (`art_src/fog_moth.blend`) and render it **facing the camera**: `--turn 90` or `-90` shows the front, and a partial turn (about −60) keeps both wings spread while the head leans toward the screen's right, so the left/right flip in the game still means something. Measured, as for Tunjo and the beetle;
+  3. pack it so the body and wings roughly cover the 26×20 box (likely `--height 24`–`28`, set from the render), `--resolution 3`, `--brightness` measured against the placeholder's grey;
+  4. check it in the game: hovering, the warning glow centred on it, the dive and the return, facing as it turns, with screenshots.
+
+#### Done: how the moth's sheet was made (to rebuild it)
+
+- **Source:** `art_src/models/fog_moth.glb`. The concept sheet `art_src/models/image_3.png` (front, right, back, left) went into multi-view Image to Model with Malla Smart, giving about 19,600 faces. The moth is built upright, facing the camera (−Y), wings spread along X. Tripo rigged it with a non-humanoid skeleton of 56 bones, and each of the four wings got its own chain: upper-left `bone_7`, lower-left `bone_25`, upper-right `bone_12`, lower-right `tripo::Spine_1`.
+- **Tripo's animations didn't work for it:** its presets and AI moves came out humanoid only, so the author exported the rigged model without animations.
+- **`tools/wing_flap.py`** finds the wing chains from the skeleton (chains starting near the middle line, pointing mainly sideways and reaching far out) and keys two actions:
+  - **`fly_wings`:** a 12-frame beat; every wing turns at its root about the front-back axis, ±32°, the lower wings slightly smaller and later, and the body bobs opposite the stroke;
+  - **`dive_wings`:** the wings sweep back 65° (and down 12°), easing in over the first 40 %, then held.
+
+  `art_src/models/fog_moth_anim.glb` is the model exported with both.
+- **Angle:** `--turn -90`, straight to the camera, like the placeholder. −60 was tried; its lean made the dive pose read less clearly.
+- **Size, colour, timing:**
+  - packed **24 px tall** (about 37 px wide with the wings, the placeholder's 36): the body fills the 26×20 box and the wings reach past it;
+  - the wings measured (94, 93, 92) against the placeholder's (150, 154, 162), so `--brightness 1.6`;
+  - `--speed fly=1.75` gives about 3.5 beats a second;
+  - `--once dive` holds the folded pose for the rest of the 0.8 s dive.
+- **Checked in the game** (headless, the Fog Caves moth near (1164, 624)): it hovers flapping; the warning glow is centred on it; it dives with its wings folded and hits Tunjo (white flash); it flies back facing home.
+- **Commands:**
+  ```bash
+  # once: the two actions (saved into the .blend)
+  /Applications/Blender.app/Contents/MacOS/Blender -b art_src/fog_moth.blend -P tools/wing_flap.py -- --save
+  /Applications/Blender.app/Contents/MacOS/Blender -b art_src/fog_moth.blend -P tools/render_sprites.py -- \
+      --out art_src/renders/fog_moth --size 256 --fps 12 --turn -90 \
+      --actions "fly=fly_wings@0-10,dive=dive_wings"
+  .venv/bin/python tools/pack_sheets.py --in art_src/renders/fog_moth --out assets/sprites/fog_moth \
+      --height 24 --resolution 3 --brightness 1.6 --speed "fly=1.75" --once dive
+  ```
+  `fly_wings@0-10` at 12 fps gives 6 frames, one beat with no duplicate; the dive gives 7. The sheet is 1443×73 px.
+
+*The Lagoon Toad and the Stone Condor follow, one at a time.*
 
 ---
 

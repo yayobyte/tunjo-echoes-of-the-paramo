@@ -158,6 +158,7 @@ Two scripts do the work:
 - `tools/render_sprites.py` runs inside Blender. It films the character from the side and saves every animation frame as a PNG.
 - `tools/pack_sheets.py` runs with the game's Python. It crops and shrinks those frames, packs them into a sheet, and writes the JSON.
 - `tools/leg_walk.py` (only for many-legged creatures whose Tripo walk leaves legs still) runs inside Blender. It finds each leg from its foot and keys a new walk in which every leg steps, in two alternating groups.
+- `tools/wing_flap.py` (for winged creatures Tripo can't animate) runs inside Blender. It finds the wing chains in the skeleton and keys a hovering flap and a dive pose.
 
 You don't need to know Blender beyond opening a file and importing a model.
 
@@ -167,7 +168,7 @@ You don't need to know Blender beyond opening a file and importing a model.
 | --- | --- | --- | --- |
 | Tunjo | `tunjo` | `idle`, `run`, `jump`, `fall`, `attack_side`, `attack_up`, `attack_down`, `heal`, `hurt`, `dead` | 44 |
 | Moss Beetle | `moss_beetle` | `walk` | 26 (its box is 28 px wide) |
-| Fog Moth | `fog_moth` | `fly`, `dive` | 28 |
+| Fog Moth | `fog_moth` | `fly`, `dive` | 24 (37 wide with the wings) |
 | Lagoon Toad | `lagoon_toad` | `sit`, `puff` (about to spit) | 28 |
 | Stone Condor | `stone_condor` | `perch`, `fly` (optional: `perch_p2`, `fly_p2`, `perch_free`, `fly_free`) | 72 |
 

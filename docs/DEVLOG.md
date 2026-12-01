@@ -1094,6 +1094,40 @@ Waiting for the author's export before the Fog Moth's block.
 - **Re-rendered** (8 frames, one 0.67 s cycle) and **re-packed** at 26 px. With the legs in their natural spread, the shell fills the 28-px box and the legs reach about 8 px past it, which is forgiving.
 - **Verified headless:** the caves beetle patrols, turns at the spikes and faces its way, with all legs stepping. How it looks in motion needs the author's eyes.
 
+The author approved the beetle. **The Fog Moth's block** is in `docs/tripo-prompts.md` §2.2:
+- a four-view concept sheet for multi-view Image to Model, with the wings spread flat and each side's two wings forming one shape, so a bird rig has one wing per side;
+- Malla Smart;
+- grey wings, a charcoal body and pale ice-white eyes, with no gold;
+- a bird or winged rig type first, with a Blender wing-flap fallback like `leg_walk.py`;
+- `fly` and `dive` AI prompts;
+- a front-facing render (a partial `--turn`, measured), since a moth in profile is one thin wing edge.
+
+Waiting for the author's export.
+
+### The Fog Moth is in the game
+
+- **Tripo:**
+  - the author's four-view sheet (`art_src/models/image_3.png`) went into multi-view Image to Model with Malla Smart: an upright moth facing the camera, about 19,600 faces;
+  - Tripo rigged it with a non-humanoid skeleton of 56 bones, and each wing has its own chain;
+  - **its animations came out humanoid only** (presets and AI moves, on a humanoid rig that couldn't be selected), so the author exported the rigged model without animations.
+- **New tool, `tools/wing_flap.py`** (inside Blender), like `leg_walk.py`. It finds the wing chains from the skeleton (near the middle line, pointing mainly sideways, reaching far out): exactly the four wings. It keys:
+  - `fly_wings`: ±32° about the front-back axis, hindwings smaller and later, the body bobbing;
+  - `dive_wings`: swept back 65° and held.
+- **A fix in both tools:** a new action nothing uses is dropped when Blender saves, and the flap was lost that way. Both tools now mark their actions to be kept, and replace an action of the same name on a rerun.
+- **Rendered** straight to the camera (`--turn -90`; −60 was tried) and **packed** at 24 px:
+  - `--brightness 1.6`, measured against the placeholder's grey;
+  - `--speed fly=1.75`;
+  - `--once dive`.
+
+  Commands in `docs/tripo-prompts.md` §2.2 "Done".
+- **Verified headless,** the Fog Caves moth:
+  - hover with the flap;
+  - the warning glow centred on it;
+  - the dive with its wings folded, hitting Tunjo;
+  - the return, facing home.
+
+  How the flap looks in motion on a real screen needs the author's eyes.
+
 ---
 
 ## Not verified yet (needs a person, a real screen or the Ally)
