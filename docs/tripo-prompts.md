@@ -227,8 +227,8 @@ Negative prompt, if the field exists: `brown, rust, beige, desaturated moss, pho
 #### Rig
 
 1. **Try a multi-legged rig type first**, not "Humanoide": in Tripo's rig step pick the type for six-legged or insect creatures if the list has one (some versions call it *hexapod*), otherwise **"Otro"** (Other). Check that there are bones in the legs before adding the animation.
-2. **If the legs don't get their own bones,** don't spend credits on animations. Fallbacks, in order:
-   1. **A Blender script adds the leg bones** (one per leg, two segments) to the exported unrigged GLB, and a simple alternating tripod gait is keyed by the script (beetles walk on two alternating tripods of three legs). I write the script; you only export the model.
+2. **If the legs don't get their own bones,** or the preset leaves some legs still, don't spend more credits on animations. Fallbacks, in order:
+   1. **`tools/leg_walk.py` keys the walk in Blender** on the rig Tripo made (used for the beetle: see "Done" below). If a leg has no bones at all, its bones would have to be added first, by a script, from the exported model.
    2. **A two-pose sheet**: the static model rendered twice with the shell tilted a few degrees back and forth, like the current placeholder's two frames. No rig needed.
    3. Keep the code-drawn placeholder.
 
@@ -270,24 +270,34 @@ A character model sheet of one stylized stone beetle creature, reference images 
 
 #### Done: how the beetle's sheet was made (to rebuild it)
 
-- **Source:** `art_src/models/moss_beetle.glb`. A concept sheet was made in Tripo (GPT Image 2.5); its front, right, back and left views went into multi-view Image to Model with **Malla Smart**, which gave about 19,600 triangles. **Tripo's auto-rig worked:** it chose its *octopod* rig (32 bones) for the six-legged beetle. The walk is its preset `preset:octopod:walk`. The GLB was imported into Blender, its textures packed, and saved as `art_src/moss_beetle.blend`.
-- **Tracked before rendering:**
-  - the root moves less than 2 cm, so the walk stays in place (no `--in-place`);
-  - frame 20 equals frame 0: the 62 frames are one 20-frame step cycle (0.83 s at 24 fps) played three times. Frames 0–18 at 12 fps give 10 frames, one cycle with no duplicate.
+- **Source:** `art_src/models/moss_beetle.glb`. A concept sheet was made in Tripo (GPT Image 2.5); its front, right, back and left views went into multi-view Image to Model with **Malla Smart**, which gave about 19,600 triangles. The GLB was imported into Blender, its textures packed, and saved as `art_src/moss_beetle.blend`.
+- **The rig, and why the walk is made in Blender.** The beetle has **seven legs**: three per side plus one under the eye. Tripo's auto-rig chose its *octopod* (eight-legged) template, with 32 bones. The mesh was weighted correctly (each foot belongs to one bone chain), but the chains were uneven: the rear legs got 2 bones, others 3 or 4, and 8 bones hold almost nothing. Tripo's walk preset (`preset:octopod:walk`) moved only four legs. **Both rear legs and the middle-right leg stood still**, which the author noticed in the game.
+
+  Uploading the model back to Tripo would most likely re-run the same auto-rig. So the skeleton is kept and **`tools/leg_walk.py`** keys a new walk, `walk_all_legs`:
+  - it finds the feet from the mesh and the hip bone of each leg;
+  - it swings every rigid stone leg at its hip, in two alternating groups, as insects walk: front-left, rear-left, middle-right and the front leg; then middle-left, front-right, rear-right;
+  - stance is 60 % of the cycle and the step 40 %, at ±22° swing and 20° lift, on a 16-frame cycle;
+  - each foot slides back along the ground and lifts as it steps forward;
+  - the front leg points straight ahead, so it only lifts.
+
+  Measured: all seven feet move 0.15–0.17 units front to back and lift 0.06–0.10 units.
 - **Angle:** `--turn -35`, as for Tunjo. At 0 the forward-facing eye doesn't show; at −35 the eye and the moss cap both read.
 - **Size and colour:**
-  - packed **26 px tall**, which makes it about 28 px wide, the width of its collision box (at 22 px it was narrower than the box);
+  - packed **26 px tall**: the shell fills the 28-px collision box, and the spread legs reach about 8 px past each side, which is forgiving (a touch on a leg tip doesn't count);
   - the stone measured (83, 81, 72) against the placeholder's (112, 116, 122), so `--brightness 1.4`.
-- **Checked in the game** (headless, the Fog Caves beetle): it walks left with the eye leading, stops at the spikes, turns and walks right with the eye leading; its feet stay on the ground; the drawn body fills the box.
+- **Checked in the game** (headless, the Fog Caves beetle): it walks left with the eye leading, stops at the spikes, turns and walks right with the eye leading; its feet stay on the ground; all seven legs step.
 - **Commands:**
   ```bash
+  # once: the walk with all legs (saved into the .blend)
+  /Applications/Blender.app/Contents/MacOS/Blender -b art_src/moss_beetle.blend -P tools/leg_walk.py -- \
+      --name walk_all_legs --frames 16 --swing 22 --lift 20 --save
   /Applications/Blender.app/Contents/MacOS/Blender -b art_src/moss_beetle.blend -P tools/render_sprites.py -- \
       --out art_src/renders/moss_beetle --size 256 --fps 12 --turn -35 \
-      --actions "walk=preset:octopod:walk@0-18"
+      --actions "walk=walk_all_legs@0-14"
   .venv/bin/python tools/pack_sheets.py --in art_src/renders/moss_beetle --out assets/sprites/moss_beetle \
       --height 26 --resolution 3 --brightness 1.4
   ```
-  The sheet is 850×79 px (10 frames), about 0.3 MB in memory plus its mirrored frames.
+  Frames 0–14 of the 16-frame cycle at 12 fps give 8 frames, one cycle with no duplicate. The sheet is 1048×79 px. `art_src/models/moss_beetle_walk.glb` is the same model exported with both walks, Tripo's and `walk_all_legs`, to view in any glTF viewer.
 
 *The Fog Moth, the Lagoon Toad and the Stone Condor follow, one at a time.*
 

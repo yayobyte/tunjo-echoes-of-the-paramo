@@ -1080,6 +1080,20 @@ Waiting for the author's export before the Fog Moth's block.
 
   How it reads in motion on a real screen, and against the darker cave background, needs the author's eyes.
 
+### The beetle's rear legs didn't move (the author's report)
+
+- **The cause:** the beetle has seven legs, and Tripo's eight-legged (octopod) template fitted them unevenly. The rear chains got 2 bones and others 3–4, and 8 bones hold almost nothing. The walk preset moved only four legs: both rear legs and the middle-right leg stood still (rear-right was even fixed at a 50° bend). The mesh weights were fine: each foot belongs to one chain.
+- **Not fixed through Tripo:** uploading the model back would most likely re-run the same auto-rig.
+- **New tool, `tools/leg_walk.py`** (inside Blender): it finds the feet from the mesh and their hip bones, and keys a walk in which every rigid stone leg swings at its hip, in two alternating groups:
+  - stance is 60 % of the cycle, ±22° swing;
+  - the step is 40 %, with 20° lift;
+  - each pose is computed as a world rotation turned into the bone's local rotation, M⁻¹ R M.
+
+  Saved into `art_src/moss_beetle.blend` as `walk_all_legs`, and exported with both walks to `art_src/models/moss_beetle_walk.glb`.
+- **Measured:** all seven feet slide back along the ground and lift 0.06–0.10 units as they step.
+- **Re-rendered** (8 frames, one 0.67 s cycle) and **re-packed** at 26 px. With the legs in their natural spread, the shell fills the 28-px box and the legs reach about 8 px past it, which is forgiving.
+- **Verified headless:** the caves beetle patrols, turns at the spikes and faces its way, with all legs stepping. How it looks in motion needs the author's eyes.
+
 ---
 
 ## Not verified yet (needs a person, a real screen or the Ally)

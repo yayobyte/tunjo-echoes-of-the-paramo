@@ -157,6 +157,7 @@ Each character in the game is a **sprite sheet**: one PNG with every frame, plus
 Two scripts do the work:
 - `tools/render_sprites.py` runs inside Blender. It films the character from the side and saves every animation frame as a PNG.
 - `tools/pack_sheets.py` runs with the game's Python. It crops and shrinks those frames, packs them into a sheet, and writes the JSON.
+- `tools/leg_walk.py` (only for many-legged creatures whose Tripo walk leaves legs still) runs inside Blender. It finds each leg from its foot and keys a new walk in which every leg steps, in two alternating groups.
 
 You don't need to know Blender beyond opening a file and importing a model.
 
