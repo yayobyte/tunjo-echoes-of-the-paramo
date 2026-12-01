@@ -122,16 +122,15 @@ Rooms are made in [Tiled](https://www.mapeditor.org) (free). In Tiled you only d
    | `gate` | rectangle | — |
    | `water` | thin rectangle resting on the ground | — (still water, purely visual: a reflection and drifting ripples) |
    | `waterfall` | tall rectangle against a back wall | optional `speed` (streak scroll, px/s, default 90); drawn behind the terrain, mist rises at its foot |
-   | `ruin` | point (room x is what counts) | `kind` = house, wall or balcony; `depth` = far, mid or near (the parallax layer it's drawn on). It's drawn where it's seen when the camera is centered on that x |
 
 4. **Map properties** (Map → Map Properties): `biome` (lagoon, paramo, cave, cliff, temple), `fog_level` (0–1), `music`, `title`.
 
-   **Painted backgrounds.** A biome's background is a stack of painted layers in `assets/backgrounds/<biome>/` (the lagoon has five: sky, far, mid, near and a foreground that passes in front of Tunjo). `layers.json` in that folder lists them back to front, with each layer's `speed` (parallax: below 1 behind the play, above 1 in front), `lift` (how high the image's bottom sits) and optional `align: "top"`, `vspeed` and `front` (see `src/world/painted.py`). To add or replace a layer:
+   **Painted backgrounds.** A biome's background is a stack of painted layers in `assets/backgrounds/<biome>/` (every biome has five: sky, far, mid, near and a foreground that passes in front of Tunjo). `layers.json` in that folder lists them back to front, with each layer's `speed` (parallax: below 1 behind the play, above 1 in front), `lift` (how high the image's bottom sits) and optional `align: "top"`, `vspeed`, `front` and `opacity` (see `src/world/painted.py`). To add or replace a layer:
    1. put the source image in `art_src/backgrounds/<biome>/<layer>.png`;
    2. run `python3 tools/prep_background.py <biome>/<layer>`. It scales the image to 1080 px tall and makes it tile. Add `--key-sky 40` if it has a painted sky to remove, `--seam-mode fade` for soft or tall layers (a plain cross-fade where the image repeats), `--append <other panel>` to join a second panel and make the layer wider, or `--alpha-clip 150,235` to remove a faint halo a generator left around the shapes;
    3. list it in `layers.json`.
 
-   A biome without a `layers.json` keeps the code-drawn ridges, with wax palms, frailejones and streams from `src/world/biomes.py`.
+   A biome without a `layers.json` (or with a damaged one) shows only its sky gradient, with a notice in the log. The prompts and commands behind each biome's paintings are in `art_src/backgrounds/<biome>/SOURCE.txt`.
 5. Save, using **File → Save** (Tiled's own JSON format, `.tmj`).
 
 ### Rules the game checks at start-up

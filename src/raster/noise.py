@@ -1,8 +1,10 @@
 """
 Value noise in 1D and 2D, with fractal octaves.
 
-Used in: mountain ridge lines (background.py), the rock texture and moss
-irregularity (terrain.py) and fog and cloud bands (fx/fog.py).
+Used in: the rock texture and moss irregularity (terrain.py), fog and
+cloud bands (fx/fog.py), the screen shake (fx/shake.py), water ripples and
+waterfall streaks (fx/water.py), and the splash screen's ridge line
+(ui/splash.py, 1D).
 
 Algorithm: assign a pseudo-random value in [0, 1] to every integer lattice
 point (a deterministic hash of the coordinates and a seed, so the same

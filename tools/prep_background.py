@@ -10,7 +10,7 @@ Turn a painted or generated image into one painted parallax layer.
 Input: art_src/backgrounds/<biome>/<layer>.png (or .jpg / .jpeg / .webp).
 Output: assets/backgrounds/<biome>/<layer>.png. The biome's layers.json in
 that folder lists its layers, their speeds and heights
-(src/world/painted.py); a biome without one keeps the code-drawn ridges.
+(src/world/painted.py); a biome without one shows only its sky gradient.
 
 Steps:
 1. Scale to the screen: the image's height becomes --height (default
@@ -46,13 +46,8 @@ Steps:
    and both columns are shifted to start at h before their colors are
    cross-faded. A plain cross-fade of two different skylines would show a
    double, half-transparent ghost.
-4. Optional, --palette: quantize to the biome's palette (the biome's sky,
-   fog and layer colors, with the midpoints between neighbours added),
-   each pixel taking the nearest color (squared RGB distance); --dither
-   adds a 4x4 ordered (Bayer) dither before the lookup. Made for the
-   earlier pixel-art look; at 1080p it posterizes a painting, so it's off
-   by default and the painting keeps its own colors.
-5. Saved as PNG with alpha.
+4. Saved as PNG with alpha. (An optional quantization to the biome's
+   palette, with an ordered dither, was removed with the pixel-art look.)
 
 Standard library and pygame only (pygame-ce is the game's dependency).
 
@@ -72,40 +67,14 @@ sys.path.insert(0, str(ROOT))
 import pygame  # noqa: E402
 
 from src.core.config import VIEW_H, WORLD_SCALE  # noqa: E402
-from src.world.biomes import BIOMES  # noqa: E402
 
 SRC = ROOT / "art_src" / "backgrounds"
 OUT = ROOT / "assets" / "backgrounds"
-BAYER = ((0, 8, 2, 10), (12, 4, 14, 6), (3, 11, 1, 9), (15, 7, 13, 5))
 
 
 def fail(message):
     """Clear error, exit code 1."""
     sys.exit(f"[prep_background] ERROR: {message}")
-
-
-def luminance(c):
-    """Perceived brightness of an RGB color."""
-    return 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]
-
-
-def biome_palette(biome):
-    """The biome's colors plus the midpoints between neighbours."""
-    base = sorted({biome.sky_top, biome.sky_bottom, biome.fog, *biome.layers}, key=luminance)
-    palette = []
-    for a, b in zip(base, base[1:]):
-        palette += [a, tuple((x + y) // 2 for x, y in zip(a, b))]
-    return palette + [base[-1]]
-
-
-def nearest(color, palette, cache):
-    """The palette color closest to `color` (squared RGB distance), cached."""
-    hit = cache.get(color)
-    if hit is None:
-        hit = min(palette, key=lambda p: (p[0] - color[0]) ** 2 + (p[1] - color[1]) ** 2
-                  + (p[2] - color[2]) ** 2)
-        cache[color] = hit
-    return hit
 
 
 def mix(a, b, t):
@@ -140,8 +109,6 @@ def main():
     """Process one image into a far layer."""
     parser = argparse.ArgumentParser(description="Make a far parallax layer from an image.")
     parser.add_argument("name", help="<biome>/<layer> without extension (e.g. lagoon/far)")
-    parser.add_argument("--biome", choices=sorted(BIOMES),
-                        help="the palette for --palette (default: the folder name)")
     parser.add_argument("--height", type=int, default=VIEW_H * WORLD_SCALE)
     parser.add_argument("--seam", type=float, default=0.12, help="cross-faded width fraction")
     parser.add_argument("--append", nargs="+", default=[],
@@ -153,9 +120,6 @@ def main():
     parser.add_argument("--key-sky", type=float, default=0.0, help="RGB distance for opaque")
     parser.add_argument("--fade-top", default="", help="A,B fractions of the height")
     parser.add_argument("--alpha-clip", default="", help="A,B: alpha < A -> 0, > B -> 255")
-    parser.add_argument("--palette", action="store_true", help="quantize to the biome's palette")
-    parser.add_argument("--dither", action="store_true", help="4x4 ordered dither (with --palette)")
-    parser.add_argument("--strength", type=float, default=12.0, help="dither amplitude")
     args = parser.parse_args()
 
     pygame.init()
@@ -230,11 +194,6 @@ def main():
 
     fade = [float(v) for v in args.fade_top.split(",")] if args.fade_top else None
 
-    biome = args.biome or args.name.split("/")[0]
-    if args.palette and biome not in BIOMES:
-        fail(f"--palette needs a biome: --biome {{{','.join(sorted(BIOMES))}}}")
-    palette = biome_palette(BIOMES[biome]) if args.palette else []   # 4. palette
-    cache = {}
     result = pygame.Surface((out_w, height), pygame.SRCALPHA)
     for y in range(height):
         ramp = 1.0
@@ -244,22 +203,14 @@ def main():
         for x in range(out_w):
             r, g, bl, alpha = tiled.get_at((x, y))
             alpha = round(alpha * ramp)
-            if alpha < 8:
-                continue
-            if not args.palette:
+            if alpha >= 8:
                 result.set_at((x, y), (r, g, bl, alpha))
-                continue
-            if args.dither:
-                d = (BAYER[y % 4][x % 4] / 16 - 0.5) * args.strength
-                r, g, bl = (max(0, min(255, round(v + d))) for v in (r, g, bl))
-            result.set_at((x, y), (*nearest((r, g, bl), palette, cache), alpha))
 
     out = OUT / f"{args.name}.png"
     out.parent.mkdir(parents=True, exist_ok=True)
     pygame.image.save(result, str(out))
-    colors = f"{len(palette)} colors" if args.palette else "own colors"
     print(f"[prep_background] {source.name} -> {out.relative_to(ROOT)}  {out_w}x{height}, "
-          f"{colors}, {out.stat().st_size / 1000:.0f} KB")
+          f"{out.stat().st_size / 1000:.0f} KB")
 
 
 if __name__ == "__main__":

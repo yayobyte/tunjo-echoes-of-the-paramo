@@ -32,7 +32,7 @@ The core experience is **precise, responsive movement in a world that feels aliv
 - swaying frailejones (the tall, furry-leaved plants of the páramo);
 - light glowing from the lagoon.
 
-All the scenery is drawn by graphics algorithms written by hand for the course; no image files are used for it.
+The playable ground (rock, moss, grass, planks, spikes, water, waterfalls, vines) is drawn from each room's collision tiles by graphics algorithms written by hand for the course. Behind it, each biome has a stack of painted parallax layers of a real Colombian landscape.
 
 The project is a **vertical slice**: one zone of 8 rooms, completed in about 15–25 minutes. It is built so it can grow later.
 
@@ -87,7 +87,7 @@ Solo project. One person covers every role:
 | --- | --- |
 | Game design | GDD, rules, room layout, balancing |
 | Programming | Engine, physics, algorithms, entities, UI, persistence, audio (with AI assistance from Claude Code, declared in every file) |
-| Art | Color palette and procedural scenery; title and Steam art (Artlist AI); the Tripo AI → Blender character pipeline |
+| Art | Color palette and procedural terrain; painted parallax backgrounds, title and Steam art (Artlist AI); the Tripo AI → Blender character pipeline |
 | Level design | The 8 rooms in the Tiled editor |
 | Audio | Sound effects (synthesized in code); music (Artlist AI, pending) |
 | QA and delivery | Playtesting on Mac and the ROG Ally X, builds for Linux, macOS and Windows, video, documentation |
@@ -199,7 +199,7 @@ Keyboard and controller work at the same time. Bindings are stored in `data/bind
 **Every screen, including name entry, can be used with the controller alone.** The in-game Controls screen reads `bindings.json`, so it always matches.
 
 ### 4.4 Levels and missions
-One zone, the **Páramo de las Brumas** (the Misty Páramo), in 8 rooms. Rooms are built in the Tiled editor (`niveles/*.tmj`): only the collision tiles and the objects are placed there, and the game draws all the scenery from them. The game checks at start-up that every door leads to a door that leads back.
+One zone, the **Páramo de las Brumas** (the Misty Páramo), in 8 rooms. Rooms are built in the Tiled editor (`niveles/*.tmj`): only the collision tiles and the objects are placed there, and the game draws the terrain from them (the backgrounds are painted per biome). The game checks at start-up that every door leads to a door that leads back.
 
 ```
                   [7 Ridge of Frailejones] ──── [8 Sunken Temple Gate]  END
@@ -297,9 +297,9 @@ A **cold, misty páramo with gold as the only warm color**:
 The intended feel is a **painted canvas that breathes**: layered depth, constant subtle motion (wind, fog, particles), and soft light.
 
 ### 6.2 Visual approach
-- **Rendering layers:** the world is drawn straight onto the 1920×1080 screen. It's laid out in world pixels (the camera, physics and Tiled use a 640×360 view and 24-px tiles), and each piece of art is built once at 3 screen pixels per world pixel: the hand-written algorithms rasterize the same world-pixel shapes at 3× (`src/raster/hires.py`), so curves, circles and ridges have fine, smooth edges instead of 3×3 blocks. Sprite-sheet characters (Tunjo) are drawn last, above the front fog; then text, HUD and menus, laid out in 960×540 design units. (The game first had a pixel-art look, a 640×360 world tripled with nearest-neighbour scaling; the author chose a detailed high-resolution look instead.)
+- **Rendering layers:** the world is drawn straight onto the 1920×1080 screen. It's laid out in world pixels (the camera, physics and Tiled use a 640×360 view and 24-px tiles), and each piece of art is built once at 3 screen pixels per world pixel: the hand-written algorithms rasterize the same world-pixel shapes at 3× (`src/raster/hires.py`), so curves, circles and terrain edges have fine, smooth edges instead of 3×3 blocks. Sprite-sheet characters (Tunjo) are drawn last, above the front fog; then text, HUD and menus, laid out in 960×540 design units. (The game first had a pixel-art look, a 640×360 world tripled with nearest-neighbour scaling; the author chose a detailed high-resolution look instead.)
 - **Camera:** a 640×360 view (Tunjo is 12.5 % of the screen height, 135 px on a 1080p screen), chosen over the first 960×540 view so the characters read on a 7-inch screen. It follows Tunjo with a look-ahead, a dead zone and exponential smoothing, clamped to the room. **During the boss fight** it aims halfway between Tunjo and the condor on both axes, never letting Tunjo come closer than 110×70 px to the edge; the condor is on screen whenever it is close enough to hit Tunjo, and its floor shadow warns of the rest of the swoop. Enemy ranges fit the view: the toad spits from up to 300×170 px, and the condor wakes when Tunjo is within 280 px.
-- **Scenery is drawn by code, not painted**, from each room's collision layer, with the algorithms written by hand. The heavy work runs once when a room loads, and the result is cached as images, so each frame only copies them.
+- **The terrain is drawn by code**, from each room's collision layer, with the algorithms written by hand; **the backgrounds are painted** (see Painted parallax below). The heavy work runs once when a room loads, and the result is cached as images, so each frame only copies them.
 - **Characters** are **sprite-sheet animations** read from JSON files (frame rectangles, durations, loop flags, the anchor at the feet):
   1. modeled and rigged in **Tripo AI** with animation presets;
   2. rendered in **Blender** by `tools/render_sprites.py`: an orthographic side camera framed once for all animations, a **toon look** (2–3 flat shading bands and an inverted-hull outline), a transparent background;
@@ -309,25 +309,26 @@ The intended feel is a **painted canvas that breathes**: layered depth, constant
 
 | Algorithm (hand-written, `src/raster/`) | Where it appears in the game |
 | --- | --- |
-| **Bresenham line** | Map screen (room frames, links between doors, seal markers), cracks on breakable walls and the condor, carvings on altars and the gate, menu panel frames, the hint rune, the feather icon's barbs, the belt and eyes on Tunjo, ripples on still water, the wax palms' trunk rings, roof-tile rows, wall courses and balcony balusters on the ruins |
-| **Midpoint circle** | The slash arcs (concentric circles cut to the swing's sector), health masks and gourds in the HUD, map altars, glow halos, particles, shells and eyes of the enemies, the mist puffs at a waterfall's foot, the woolly heart of a frailejón rosette |
-| **Cubic Bézier curve** | Hanging vines and the moss edges along the terrain, frailejón leaves (the decor and the background rosettes), wax palm fronds, the swaying edges of a waterfall, background streams, the Stone Condor's swoop path, the feather's spine (and the feather icon on the message cards), menu, splash and reward ornaments |
-| **Scanline polygon fill** (with an edge table and an active edge list, so a 1080p ridge only tests the edges crossing each row) | Mountain and ridge silhouettes in the parallax layers, wax palm trunks, the ruins' tapia walls and fallen roofs, frailejón trunks and dry skirts, water bodies and waterfall sheets, terrain shapes, the bodies of every character (Tunjo's limbs are thin filled quads), the menu's selection diamond, the message icons (heart, seal, altar) and the map's seal markers |
-| **Value noise** | Rock texture, the drifting fog, ridge profiles in the parallax, the screen shake (smooth random motion), the wobble of water reflections and the drift of ripples, the streaks scrolling down a waterfall |
+| **Bresenham line** | Map screen (room frames, links between doors, seal markers), cracks on breakable walls and the condor, carvings on altars and the gate, menu panel frames, the hint rune, the feather icon's barbs, the belt and eyes on Tunjo, ripples on still water |
+| **Midpoint circle** | The slash arcs (concentric circles cut to the swing's sector), health masks and gourds in the HUD, map altars, glow halos, particles, shells and eyes of the enemies, the mist puffs at a waterfall's foot |
+| **Cubic Bézier curve** | Hanging vines and the moss edges along the terrain, the swaying edges of a waterfall, the Stone Condor's swoop path, the feather's spine (and the feather icon on the message cards), menu, splash and reward ornaments |
+| **Scanline polygon fill** (with an edge table and an active edge list, so a large shape at 1080p only tests the edges crossing each row) | Water bodies and waterfall sheets, the moss lips and spike thorns, terrain shapes, the bodies of every character (Tunjo's limbs are thin filled quads), the menu's selection diamond, the message icons (heart, seal, altar) and the map's seal markers |
+| **Value noise** | Rock texture, the drifting fog, the splash screen's ridge line, the screen shake (smooth random motion), the wobble of water reflections and the drift of ripples, the streaks scrolling down a waterfall |
 | **AABB collision** (`src/physics/`) | Tunjo, enemies and gold nuggets against the tile grid, one axis at a time; one-way platforms |
 | **Projectile motion** | Jumps (v₀ = √(2gh)), the Lagoon Toad's aimed glob (solved for a flight time), gold drops |
 | **2D transformations** | Camera translation, parallax, sprite mirroring, squash and stretch (scaling that keeps the area), world to screen (× 3, every shape rasterized at screen resolution), the water reflection (a vertical flip, y' = 2·surface − y − 1) |
 
 - **Layers (back to front):**
   1. sky gradient;
-  2. parallax layers of mountains, with wax palms, frailejones, streams and the hamlet's ruins drawn into them once at room load (the farthest layer can be a painted image instead, see below);
+  2. the painted parallax layers behind the play (see below);
   3. fog bands;
   4. waterfalls;
   5. terrain;
   6. decor (grass, moss, vines), then still water;
   7. props, characters and the slash;
   8. particles and light;
-  9. foreground fog.
+  9. foreground fog;
+  10. the painted foreground layer, passing in front of Tunjo.
 - **Painted parallax:** each biome's background is a stack of high-definition painted layers, each inspired by a real Colombian landscape. The lagoon is the Cocora valley and Salento (Quindío), in five layers:
   1. a dusk sky;
   2. the far Central Andes with a snowy volcano;
@@ -339,7 +340,7 @@ The intended feel is a **painted canvas that breathes**: layered depth, constant
 
   The caves are the Cueva del Esplendor (Jardín, Antioquia): a cavern wall lit by a shaft of daylight through a hole in the roof, a waterfall, stalagmites and rimstone pools. The temple is the crater of Lake Guatavita: a round forested rim in mist, a dark lake and the half-sunken invented temple with a faint glow in its doorway.
 
-  Each layer moves at its own speed (parallax), and the foreground moves faster than the world. The layers were made with AI image generation, each layer described in words (a reference image passed its style on too strongly), with a continuation panel where a layer would repeat on screen. `tools/prep_background.py` scales each one to 1080 px and makes it tile; where the image ends meet, a skyline morph is used for hard silhouettes and a cross-fade for soft layers. A biome without paintings keeps the code-drawn ridges.
+  Each layer moves at its own speed (parallax), and the foreground moves faster than the world. The layers were made with AI image generation, each layer described in words (a reference image passed its style on too strongly), with a continuation panel where a layer would repeat on screen. `tools/prep_background.py` scales each one to 1080 px and makes it tile; where the image ends meet, a skyline morph is used for hard silhouettes and a cross-fade for soft layers. Before the paintings, the backgrounds were silhouette ridges drawn by code (noise and scanline fill) with wax palms, frailejones and ruins; they were removed once every biome had its paintings.
 - **Motion and game feel:**
   - squash and stretch on jump and landing (stronger for harder landings);
   - dust puffs from Tunjo's feet;
@@ -544,9 +545,9 @@ How each rubric criterion and deliverable of the assignment is met. The detailed
 | Memory management and structure | Asset cache with a per-room scope unloaded on every room change; object pools for particles and projectiles; every image converted; nothing created per frame; the F3 overlay shows pools and cache | `src/core/assets.py`, `src/fx/particles.py`, `src/entities/projectiles.py` |
 | Game mechanics (20 %) | Movement with coyote time and jump buffer, three-way slash and pogo, healing, 3 enemy types and a two-phase boss, an ability gate, altars | `src/entities/`, `src/physics/` |
 | User interface and navigation (15 %) | Splash, title, main menu, pause, map, options, controls, high scores, credits, results, name entry; everything with the controller alone | `src/ui/` |
-| Graphics and sound (10 %) | Procedural scenery and characters; synthesized sound effects with a priority mixer; music crossfades (tracks pending) | `src/world/`, `src/audio/` |
+| Graphics and sound (10 %) | Procedural terrain and placeholder characters, painted parallax backgrounds, 3D-rendered character sheets; synthesized sound effects with a priority mixer; music crossfades (tracks pending) | `src/world/`, `src/audio/` |
 | Scores / times system (10 %) | Run timer, score formula, top-10 table and save slot, written atomically, safe against damaged files | `src/persistence/` |
-| Creativity and innovation (10 %) | An original Andean-inspired world; scenery generated from collision data; a 3D-to-sprite pipeline; runs on a handheld from Steam | Whole game |
+| Creativity and innovation (10 %) | An original Andean-inspired world; terrain generated from collision data; painted parallax of real Colombian landscapes; a 3D-to-sprite pipeline; runs on a handheld from Steam | Whole game |
 | Final delivery and presentation (15 %) | Builds for three systems; video script | `docs/video_script.md`, `docs/BUILD.md` |
 | Organized folder (`/src`, `/assets`, `/niveles`, `/data`) | As required | Project root |
 

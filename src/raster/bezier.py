@@ -2,8 +2,8 @@
 Cubic Bézier curves, evaluated with Bernstein polynomials and De Casteljau.
 
 Used in: the wavy lower edge of the moss lips and the grass blades
-(terrain.py), hanging vines and frailejón leaves, both swaying
-(decor.py). Later also the Stone Condor's swoop path and UI ornaments.
+(terrain.py), hanging vines, swaying (decor.py), and the curves of the
+code-drawn creatures (sprites.py, through hires.curve).
 
 A cubic Bézier with control points P0..P3:
     B(t) = (1-t)^3 P0 + 3(1-t)^2 t P1 + 3(1-t) t^2 P2 + t^3 P3,   t in [0, 1]

@@ -2100,54 +2100,6 @@
      "height": 14,
      "rotation": 0,
      "visible": true
-    },
-    {
-     "id": 11,
-     "name": "ruin_house",
-     "type": "ruin",
-     "x": 1100,
-     "y": 456,
-     "width": 0,
-     "height": 0,
-     "rotation": 0,
-     "visible": true,
-     "point": true,
-     "properties": [
-      {
-       "name": "kind",
-       "type": "string",
-       "value": "house"
-      },
-      {
-       "name": "depth",
-       "type": "string",
-       "value": "mid"
-      }
-     ]
-    },
-    {
-     "id": 12,
-     "name": "ruin_far",
-     "type": "ruin",
-     "x": 1700,
-     "y": 456,
-     "width": 0,
-     "height": 0,
-     "rotation": 0,
-     "visible": true,
-     "point": true,
-     "properties": [
-      {
-       "name": "kind",
-       "type": "string",
-       "value": "wall"
-      },
-      {
-       "name": "depth",
-       "type": "string",
-       "value": "far"
-      }
-     ]
     }
    ]
   }

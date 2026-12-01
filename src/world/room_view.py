@@ -7,8 +7,8 @@ fog texture, glow sprites) are built once per run, and the room's own art
 unloaded on the next room change.
 
 Draw order (back to front), split around the entities:
-    draw_back:  sky + parallax (with scenery and ruins; the fog's color
-                wash is baked into them) -> back fog -> glows (additive) ->
+    draw_back:  sky + painted parallax (the fog's color wash is baked
+                into them) -> back fog -> glows (additive) ->
                 waterfalls -> terrain -> swaying decor -> still water
     (entities are drawn by the scene here)
     draw_front: front fog band
@@ -40,7 +40,7 @@ MARKER_COLORS = {"enemy": (220, 80, 80), "gold": (240, 200, 80), "altar": (240, 
                  "ability_pickup": (120, 220, 255), "breakable_wall": (200, 140, 255),
                  "sealed_wall": (170, 180, 190), "hint": (214, 220, 206),
                  "gate": (180, 180, 220), "player_spawn": (120, 255, 140),
-                 "water": (90, 160, 180), "waterfall": (150, 200, 220), "ruin": (190, 150, 110)}
+                 "water": (90, 160, 180), "waterfall": (150, 200, 220)}
 
 
 def parse_color(value, default):
@@ -67,15 +67,11 @@ class RoomView:
         fog_texture = assets.get(("fog_texture", biome.fog),
                                  lambda: make_fog_texture(biome.fog, seed=11), "global")
         self.terrain = assets.get("terrain", lambda: render_terrain(grid, biome, seed, rock_texture))
-        ruins = [(obj.x, obj.props.get("kind", "house"), obj.props.get("depth", "mid"))
-                 for obj in data.objects if obj.type == "ruin"]
         self.fog = assets.get("fog", lambda: Fog(fog_texture, biome.fog, fog_level))
         self.background = assets.get("background", lambda: self.fog.washed(
-            ParallaxBackground(biome, room_w, room_h, seed, ruins)))
+            ParallaxBackground(biome, room_h)))
         self.water = assets.get("water", lambda: WaterLayer(data.objects, seed))
-        painted = self.background.painted is not None
-        self.decor = assets.get("decor", lambda: place_decor(grid, biome, seed,
-                                                            frailejones=not painted))
+        self.decor = assets.get("decor", lambda: place_decor(grid, biome, seed))
 
         self.glows = []
         for obj in data.objects:

@@ -185,7 +185,86 @@ Front view of a single stylized golden figurine character, a reference image for
 
 ## 2. Enemies and the Stone Condor
 
-*To be written: one at a time, after Tunjo works in the game, by the art and audio upgrade plan (`docs/art-audio-upgrade-prompt.md`, Phase E). Tripo's auto-rig targets humanoids, so each creature also gets a fallback if it doesn't rig cleanly.*
+Written one at a time (`docs/art-audio-upgrade-prompt.md`, Phase F): each block is tried in Tripo and checked in the game before the next one. These creatures aren't humanoid, so each block names the rig type to try first and a fallback if it doesn't rig cleanly.
+
+### 2.1 Moss Beetle (`moss_beetle`)
+
+**In the game:** a crawler that patrols its platform at 45 px/s and turns at walls, ledges and spikes; 2 HP. Its collision box is 28×18 world px; the sheet is packed **22 px tall** (66 px at `--resolution 3`), so it's half Tunjo's height. It needs **one animation, `walk`**. The game handles being hit (a white flash and a knockback) and defeat (it disappears with a sound and drops gold nuggets), so it needs no hurt or death animation. It faces **right** (the packer can flip it with `--facing left`).
+
+**What must read at 66 px:** a dark grey stone dome with a cap of green moss on top, short dark legs underneath, and **one gold eye** on the front of the head (gold is the game's colour for Tunjo, relics and treasure, so here it says: this creature carries gold, it drops 3 nuggets). Everything else is noise at that size.
+
+#### Text prompt (Tripo → Text to Model)
+
+```
+A small stylized beetle creature carved from dark grey stone, side-scrolling game enemy. A high rounded dome-shaped shell like a smooth river stone, covering most of the body, with a thick cushion of bright green moss growing on the top of the dome and a few small tufts hanging over its rim. A short blocky stone head at the front with one single large round glowing gold eye on the side of the head, no other eyes. Six short, thick, clearly separated legs underneath, each with two segments, spread out to the sides in a wide stance with clear empty space between the legs and the shell. Chunky, clean shapes with a strong readable silhouette. Stylized low-poly game creature, single object, standing on its legs, no base, no pedestal.
+```
+
+**Why "clearly separated legs… empty space":** the same lesson as Tunjo's A-pose. Legs merged into the shell can't be rigged.
+
+Negative prompt (if Tripo shows the field):
+
+```
+pedestal, base, ground, multiple creatures, wings, horns, mandibles, pincers, antennae, two eyes, many eyes, realistic insect, hairy, spikes, thin wires, tiny details, shiny, glossy, background, scene
+```
+
+#### Settings
+
+| Setting | Choose |
+| --- | --- |
+| Mode | Text to Model (or Image to Model with the concept image below) |
+| Style | Plain or "cartoon"/"stylized"; avoid "realistic" |
+| Detail / face count | Low (about 5k–10k faces): it ends up 66 px tall |
+| Texture | On, standard quality; matte |
+
+#### Texture prompt (Tripo's texture step)
+
+```
+Hand-painted stylized texture. The shell and legs are dark cool grey stone, color #4E5558, with slightly lighter grey #737B7C on the upper curves and very dark grey #2A2E30 underneath and on the legs. A thick cap of bright mossy green #5E8A4E on top of the dome with lighter green #8AB06A highlights. The single eye is bright saturated gold #E8BA4A with a small dark pupil. Clean flat colour areas, strong contrast between the green moss and the grey stone, no texture noise, no scratches, no dirt.
+```
+
+Negative prompt, if the field exists: `brown, rust, beige, desaturated moss, photorealistic, chrome, glossy, noise, fine patterns, text`.
+
+#### Rig
+
+1. **Try a multi-legged rig type first**, not "Humanoide": in Tripo's rig step pick the type for six-legged or insect creatures if the list has one (some versions call it *hexapod*), otherwise **"Otro"** (Other). Check that there are bones in the legs before adding the animation.
+2. **If the legs don't get their own bones,** don't spend credits on animations. Fallbacks, in order:
+   1. **A Blender script adds the leg bones** (one per leg, two segments) to the exported unrigged GLB, and a simple alternating tripod gait is keyed by the script (beetles walk on two alternating tripods of three legs). I write the script; you only export the model.
+   2. **A two-pose sheet**: the static model rendered twice with the shell tilted a few degrees back and forth, like the current placeholder's two frames. No rig needed.
+   3. Keep the code-drawn placeholder.
+
+#### Animation
+
+Search the presets first (*caminar, andar, walk, crawl, insect*). If there's none, use Tripo's AI animation box:
+
+| Game name | Duration | AI prompt |
+| --- | --- | --- |
+| `walk` | shortest | A small stone beetle walks steadily in place: its six short legs step in two alternating groups of three, the shell stays level and only rocks very slightly with each step, the head stays still and looks forward. A plain walking gait, not dancing, no bouncing, no turning. Walks in place without moving forward. Ends in exactly the pose it starts in. |
+
+The game plays it while the beetle patrols; at 45 px/s a full step cycle of about 0.5 s looks right (`--speed walk=…` at packing time adjusts it without regenerating).
+
+#### Optional: a concept image (Image to Model)
+
+```
+Side view of a single stylized stone beetle creature, a reference image for a 3D model. Centered, full body visible with space around it, straight-on orthographic side view facing right, no perspective, plain light grey background, no shadow. A high rounded dome-shaped shell of dark grey stone with a thick cushion of bright green moss on top, a short blocky stone head at the right with one single large round gold eye, six short thick legs clearly separated and spread out underneath. Clean, chunky, low-detail shapes, no other objects.
+```
+
+#### Export and then (in this repository)
+
+- **Export:** GLB with the animation, saved as **`art_src/models/moss_beetle.glb`** (or wherever is convenient: say the path).
+- From the export I:
+  1. read the GLB's own JSON to check that the animation is really in it;
+  2. import it into Blender (`art_src/moss_beetle.blend`) and list the animations;
+  3. render a side view (a small `--turn`, about −20, may show the moss on top better; to be measured), for example:
+     ```bash
+     /Applications/Blender.app/Contents/MacOS/Blender -b art_src/moss_beetle.blend -P tools/render_sprites.py -- \
+         --out art_src/renders/moss_beetle --size 256 --fps 12 --turn -20 --in-place walk \
+         --actions "walk=<Tripo walk>"
+     .venv/bin/python tools/pack_sheets.py --in art_src/renders/moss_beetle --out assets/sprites/moss_beetle \
+         --height 22 --resolution 3
+     ```
+  4. check it in the game: its size against the 28×18 box, the feet on the ground, the facing as it turns, and the colour at game size (`--brightness` if it renders dark, measured as for Tunjo); with screenshots.
+
+*The Fog Moth, the Lagoon Toad and the Stone Condor follow, one at a time, after the beetle works in the game.*
 
 ---
 

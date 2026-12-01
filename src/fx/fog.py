@@ -82,8 +82,9 @@ class Fog:
             surface.fill(add, special_flags=pygame.BLEND_RGB_ADD)
 
     def washed(self, background):
-        """A ParallaxBackground with the wash baked into its sky and layers."""
-        layers = [layer for layer, _, _ in background.layers]
+        """A ParallaxBackground with the wash baked into its sky and its
+        painted back layers (and their fillers)."""
+        layers = []
         if background.painted is not None:
             for layer in background.painted.back:
                 layers += [layer.image] + ([layer.filler] if layer.filler else [])

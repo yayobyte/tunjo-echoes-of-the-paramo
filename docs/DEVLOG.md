@@ -1025,6 +1025,47 @@ Every biome now has painted parallax; the code-drawn ridges are no longer used b
 - **Verified headless:** screenshots of the caves (two spots, one deep in the room) and the temple gate (two spots); background 3.7–4.1 ms, world 4.2–4.6 ms on the Mac.
 - **Credits:** 900 (10 × 90), 10,230 left.
 
+## Cleanup: the code the paintings replaced (agreed with the author)
+
+Every biome has painted backgrounds, so the code that drew the old ones was removed (about 700 lines):
+- `src/world/scenery.py` (wax palms, frailejón rows, streams and colonial ruins rasterized into the ridges);
+- the code-drawn ridges in `background.py`, which is now the sky gradient plus the painted stack;
+- the swaying frailejones in `decor.py` (the vines stay);
+- the biome fields only they used (`layers`, `palms`, `streams`, `frailejones`). `layer_style` stays: `terrain.py` uses it for the caves;
+- the six Tiled `ruin` points (lagoon shore, slopes, ridge), removed as text so Tiled's formatting of the files is untouched, and the `ruin` row of the README's Tiled table;
+- `--palette`, `--dither` and `--biome` in `tools/prep_background.py` (the pixel-art quantization; it read the ridges' colours).
+
+**The graded algorithms are all still used:**
+- noise: the rock texture, fog, shake, water and the splash screen's ridge;
+- scanline: every hi-res filled shape;
+- Bézier: vines, moss edges and the creatures;
+- midpoint circle: glows, particles and creature discs;
+- Bresenham: everywhere lines are drawn.
+
+Their "Used in" docstrings and the GDD's algorithm table now list only what's still there. The GDD no longer says all the scenery is drawn by code: the terrain is, the backgrounds are painted.
+
+**A missing or damaged `layers.json`** now leaves the sky gradient alone, with a notice ("Showing the sky only"), never a crash.
+
+**Verified headless:**
+- all eight rooms load and draw, with the background at 4.0–5.3 ms;
+- the boss, slash and props screenshots;
+- a deliberately broken `layers.json` (from a scratch folder) gives the notice and the sky;
+- the prep tool reproduces a layer byte for byte;
+- `main.py --room temple_gate` runs;
+- pyflakes is clean.
+
+## Phase F: the creatures through Tripo, started
+
+The Moss Beetle's paste-ready block is in `docs/tripo-prompts.md` §2.1:
+- a text prompt, with six separated legs so they can be rigged;
+- the texture: grey stone, a green moss cap and one gold eye;
+- the rig type to try first (a six-legged type, or "Otro") and the fallbacks: leg bones added by a Blender script, a two-pose sheet, or keeping the placeholder;
+- one `walk` AI prompt;
+- a concept-image prompt;
+- the render and pack commands (22 px tall, `--resolution 3`).
+
+Waiting for the author's export before the Fog Moth's block.
+
 ---
 
 ## Not verified yet (needs a person, a real screen or the Ally)
@@ -1045,7 +1086,7 @@ Every biome now has painted parallax; the code-drawn ridges are no longer used b
 - **The art and audio upgrade** (`docs/art-audio-upgrade-prompt.md`):
   - done: A (audit), B (camera), C (music), the guidance UI, D (sound effects), E's code part, the lagoon's painted far layer, the high-resolution renderer (step 1);
   - painted parallax done for every biome (steps 2–5);
-  - next: F (the enemies and the condor through Tripo), G (integration); cleaning up the code the paintings replaced (agreed with the author).
+  - next: F (started: the Moss Beetle's block is ready; the enemies and the condor through Tripo), G (integration). The cleanup of the replaced background code is done.
   - Still open: the font choice (a pixel font for the UI was discussed).
 - **The author's part of the delivery:** the GDD's Word/PDF export, the video, the delivery date, the optional self-assessment.
 

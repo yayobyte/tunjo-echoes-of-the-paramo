@@ -1,10 +1,10 @@
 """
 Painted parallax: a stack of high-resolution painted layers per biome.
 
-A biome whose folder assets/backgrounds/<biome>/ holds a layers.json is
-drawn from paintings instead of the code-drawn ridges (background.py keeps
-those as the fallback for a biome without one). New art needs no code:
-drop the images in the folder and list them.
+Every biome's folder assets/backgrounds/<biome>/ holds a layers.json and
+its paintings (a biome without one, or with a damaged one, shows only its
+sky gradient, with a notice). New art needs no code: drop the images in
+the folder and list them.
 
 layers.json (back to front):
     {"layers": [
@@ -20,12 +20,12 @@ layers.json (back to front):
   world pixel the camera moves (below 1: behind the play; above 1: in
   front of it, passing faster than the world);
 - vspeed: the vertical factor (default speed / 2: vertical parallax is
-  gentler, as for the code-drawn ridges);
+  gentler than horizontal);
 - lift: where the image's BOTTOM sits, as a fraction of the view height
   above the view's bottom edge, when the camera is at the bottom of the
   room (0: on the edge; 0.3: a third of the screen up; negative: partly
   below the screen). Higher in the room, the layer slides down by
-  (room bottom - camera) * vspeed, like the code-drawn ridges;
+  (room bottom - camera) * vspeed;
 - align "top": the image's TOP sits on the screen's top instead (a sky);
   the sky gradient behind it fills anything below;
 - front: drawn in front of the characters (after Tunjo and the creatures,
@@ -120,7 +120,7 @@ class PaintedStack:
 
 def load_painted(biome_name, room_h):
     """The biome's PaintedStack, or None if it has no layers.json (or a
-    damaged one: a message, never a crash; the code-drawn ridges are used)."""
+    damaged one: a message, never a crash; only the sky gradient shows)."""
     folder = BACKGROUNDS_DIR / biome_name
     path = folder / "layers.json"
     if not path.is_file():
@@ -144,5 +144,5 @@ def load_painted(biome_name, room_h):
         return PaintedStack(layers, room_h)
     except (OSError, ValueError, KeyError, TypeError, pygame.error) as error:
         print(f"[background] {path.relative_to(GAME_ROOT)}: {error}. "
-              f"Using the code-drawn ridges.", flush=True)
+              f"Showing the sky only.", flush=True)
         return None

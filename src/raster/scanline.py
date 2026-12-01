@@ -2,10 +2,11 @@
 Scanline polygon fill (even-odd rule), with an edge table and an active
 edge list.
 
-Used in: mountain and ridge silhouettes of the parallax layers
-(background.py), wax palms and ruins (scenery.py), moss lips on terrain
-edges, spike thorns, frailejón trunks (decor.py), water and waterfall
-bodies, the bodies of the code-drawn creatures and props.
+Used in: every filled shape drawn through src/raster/hires.py: terrain
+shapes, moss lips and spike thorns (terrain.py), vine leaves (decor.py),
+water and waterfall bodies (fx/water.py), the bodies of the code-drawn
+creatures and props, the hint rune, and UI shapes (the menu's selection
+diamond, message icons, map markers).
 
 Algorithm: for every pixel row y (sampled at the pixel center y + 0.5),
 intersect the horizontal line with each polygon edge that spans it:

@@ -2,8 +2,8 @@
 Midpoint circle algorithm: outlines and filled discs.
 
 Used in: radial glow gradients (fx/glow.py: concentric filled discs),
-particle sprites (fx/particles.py) and the frailejón silhouettes in the
-far parallax layers. Later also health masks and map markers.
+particle sprites (fx/particles.py), and through src/raster/hires.py the
+discs and rings of the code-drawn creatures, props and UI.
 
 Algorithm: walk one octant from (0, r) while x <= y, with the decision
 variable d = 1 - r, which says whether the midpoint between the two
