@@ -1066,6 +1066,20 @@ The Moss Beetle's paste-ready block is in `docs/tripo-prompts.md` §2.1:
 
 Waiting for the author's export before the Fog Moth's block.
 
+### The Moss Beetle is in the game
+
+- **Two false starts:**
+  - I took the concept *sheet* the author made (four views plus close-ups) for a single image Tripo had modelled whole. In fact the author had cropped its four views into Tripo's **multi-view** input, which is the better route, and the doc now recommends it;
+  - the first export was the wrong project (a gorilla jar from the author's Tripo list).
+- **The real export,** `art_src/models/moss_beetle.glb`, made with **Malla Smart** (about 19,600 triangles instead of the HD mode's 4.9 million). Tripo's auto-rig handled it, choosing its *octopod* rig, with the preset walk. No manual rig was needed.
+- **Rendered and packed** at −35°, 26 px tall (the width of its 28-px box) and `--brightness 1.4` (measured against the placeholder's stone). One step cycle of 10 frames, frames 0–18 of a 62-frame action that repeats every 20 frames. The details and commands are in `docs/tripo-prompts.md` §2.1 "Done".
+- **Verified headless:**
+  - the Fog Caves beetle patrols, turns at the spikes and faces the way it walks;
+  - its feet stay on the ground and the drawn body fills its box;
+  - screenshots in the slopes and the caves.
+
+  How it reads in motion on a real screen, and against the darker cave background, needs the author's eyes.
+
 ---
 
 ## Not verified yet (needs a person, a real screen or the Ally)

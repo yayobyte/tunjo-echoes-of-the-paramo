@@ -165,7 +165,7 @@ You don't need to know Blender beyond opening a file and importing a model.
 | Character | Folder name | Animations the game asks for | Suggested `--height` |
 | --- | --- | --- | --- |
 | Tunjo | `tunjo` | `idle`, `run`, `jump`, `fall`, `attack_side`, `attack_up`, `attack_down`, `heal`, `hurt`, `dead` | 44 |
-| Moss Beetle | `moss_beetle` | `walk` | 22 |
+| Moss Beetle | `moss_beetle` | `walk` | 26 (its box is 28 px wide) |
 | Fog Moth | `fog_moth` | `fly`, `dive` | 28 |
 | Lagoon Toad | `lagoon_toad` | `sit`, `puff` (about to spit) | 28 |
 | Stone Condor | `stone_condor` | `perch`, `fly` (optional: `perch_p2`, `fly_p2`, `perch_free`, `fly_free`) | 72 |

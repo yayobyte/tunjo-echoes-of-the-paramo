@@ -242,11 +242,15 @@ Search the presets first (*caminar, andar, walk, crawl, insect*). If there's non
 
 The game plays it while the beetle patrols; at 45 px/s a full step cycle of about 0.5 s looks right (`--speed walk=…` at packing time adjusts it without regenerating).
 
-#### Optional: a concept image (Image to Model)
+#### Optional: a concept sheet (Image to Model, multi-view)
 
 ```
-Side view of a single stylized stone beetle creature, a reference image for a 3D model. Centered, full body visible with space around it, straight-on orthographic side view facing right, no perspective, plain light grey background, no shadow. A high rounded dome-shaped shell of dark grey stone with a thick cushion of bright green moss on top, a short blocky stone head at the right with one single large round gold eye, six short thick legs clearly separated and spread out underneath. Clean, chunky, low-detail shapes, no other objects.
+A character model sheet of one stylized stone beetle creature, reference images for a 3D model: the same creature shown in four separate orthographic views in a row (front, right side, back, left side), each full body with space around it, no perspective, plain dark grey background, no shadow. A high rounded dome-shaped shell of dark grey stone with a thick cushion of bright green moss on top, one single large round gold eye on the front of the dome, six short thick legs clearly separated from the shell and spread out underneath. Clean, chunky, low-detail shapes. Crop the four views and use them in Image to Model's multi-view mode.
 ```
+
+**What worked (1 December 2026): a model sheet, split into Tripo's multi-view input.** The concept image came back as a model sheet (`art_src/models/image_0.png`): a big three-quarter beetle, then front, right, back and left views, plus a wireframe, close-ups and captions. The author cropped the front and three side views and gave them to **Image to Model's multi-view mode** (one main image and three extra views). Tripo then sees the creature from four sides, so the back and the legs come out consistent. So for the other creatures, a sheet with labelled front, right, back and left views is welcome: crop the four views, leave out the wireframe, close-ups and text.
+- **Choose "Malla Smart" (Smart Mesh), not "Modelo HD".** The HD model came out at about 4.9 million faces: too heavy to auto-rig and wasted at 66 px tall. Smart Mesh makes a clean low-poly mesh for games and rigging. Aim for about 10k–20k faces, or run Tripo's **Topología** (retopology) step on an HD model to that target before rigging.
+- `art_src/models/moss_beetle_concept.png` (the big beetle cut out of the sheet onto a plain background) is a single-image alternative, not needed when the four views work.
 
 #### Export and then (in this repository)
 
@@ -260,11 +264,32 @@ Side view of a single stylized stone beetle creature, a reference image for a 3D
          --out art_src/renders/moss_beetle --size 256 --fps 12 --turn -20 --in-place walk \
          --actions "walk=<Tripo walk>"
      .venv/bin/python tools/pack_sheets.py --in art_src/renders/moss_beetle --out assets/sprites/moss_beetle \
-         --height 22 --resolution 3
+         --height 26 --resolution 3
      ```
   4. check it in the game: its size against the 28×18 box, the feet on the ground, the facing as it turns, and the colour at game size (`--brightness` if it renders dark, measured as for Tunjo); with screenshots.
 
-*The Fog Moth, the Lagoon Toad and the Stone Condor follow, one at a time, after the beetle works in the game.*
+#### Done: how the beetle's sheet was made (to rebuild it)
+
+- **Source:** `art_src/models/moss_beetle.glb`. A concept sheet was made in Tripo (GPT Image 2.5); its front, right, back and left views went into multi-view Image to Model with **Malla Smart**, which gave about 19,600 triangles. **Tripo's auto-rig worked:** it chose its *octopod* rig (32 bones) for the six-legged beetle. The walk is its preset `preset:octopod:walk`. The GLB was imported into Blender, its textures packed, and saved as `art_src/moss_beetle.blend`.
+- **Tracked before rendering:**
+  - the root moves less than 2 cm, so the walk stays in place (no `--in-place`);
+  - frame 20 equals frame 0: the 62 frames are one 20-frame step cycle (0.83 s at 24 fps) played three times. Frames 0–18 at 12 fps give 10 frames, one cycle with no duplicate.
+- **Angle:** `--turn -35`, as for Tunjo. At 0 the forward-facing eye doesn't show; at −35 the eye and the moss cap both read.
+- **Size and colour:**
+  - packed **26 px tall**, which makes it about 28 px wide, the width of its collision box (at 22 px it was narrower than the box);
+  - the stone measured (83, 81, 72) against the placeholder's (112, 116, 122), so `--brightness 1.4`.
+- **Checked in the game** (headless, the Fog Caves beetle): it walks left with the eye leading, stops at the spikes, turns and walks right with the eye leading; its feet stay on the ground; the drawn body fills the box.
+- **Commands:**
+  ```bash
+  /Applications/Blender.app/Contents/MacOS/Blender -b art_src/moss_beetle.blend -P tools/render_sprites.py -- \
+      --out art_src/renders/moss_beetle --size 256 --fps 12 --turn -35 \
+      --actions "walk=preset:octopod:walk@0-18"
+  .venv/bin/python tools/pack_sheets.py --in art_src/renders/moss_beetle --out assets/sprites/moss_beetle \
+      --height 26 --resolution 3 --brightness 1.4
+  ```
+  The sheet is 850×79 px (10 frames), about 0.3 MB in memory plus its mirrored frames.
+
+*The Fog Moth, the Lagoon Toad and the Stone Condor follow, one at a time.*
 
 ---
 
