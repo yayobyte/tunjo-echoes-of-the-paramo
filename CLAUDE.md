@@ -9,7 +9,7 @@ Read these before working:
 
 ## Working rules
 
-1. **Phase by phase.** The game is built in the phases of the build prompt §7. Phases 0–7 are done. An art and audio upgrade is under way in its own phases (`docs/art-audio-upgrade-prompt.md`, `docs/ART_AUDIO_BIBLE.md`): the camera (B) and the music (C) are done. Still the author's: the remaining Tripo sprites, the GDD's Word/PDF export, the video and the delivery date. After each phase, stop and report:
+1. **Phase by phase.** The game is built in the phases of the build prompt §7. Phases 0–7 are done. An art and audio upgrade followed in its own phases (`docs/art-audio-upgrade-prompt.md`, `docs/ART_AUDIO_BIBLE.md`), A–G, all done: painted backgrounds, a full-resolution world, every character's sprite from a Tripo model (`docs/tripo-prompts.md`), music and sound. Open: the Lagoon Toad's moves, the condor's phase-2 texture. Still the author's: the GDD's Word/PDF export, the video and the delivery date. After each phase, stop and report:
    - what changed;
    - a headless screenshot;
    - what to try by hand;

@@ -16,7 +16,7 @@ The course asks for a video showing the screens, the gameplay and the main featu
   | The results and name entry quickly | `--room ridge_of_frailejones`, then F4 and walk right to the gate |
 
 - **Close the F3 overlay** before the gameplay shots, so it only appears in section 5.
-- If the **music tracks** exist by then, record with them; otherwise the sound effects alone are fine.
+- Record with the music and sound on: six music loops crossfade between areas.
 - **Before the name-entry shot,** clear the high scores (delete `scores.json` in the data folder, see `README.md`) so the new run makes the table, or keep old runs to show a full table.
 
 ## Script
@@ -27,15 +27,18 @@ The course asks for a video showing the screens, the gameplay and the main featu
 - "This is *Tunjo: Echoes of the Páramo*, my final project for Computer Graphics: a 2D Metroidvania made in Python with pygame-ce."
 - "You play Tunjo, a small golden votive figure, climbing the páramo to find where a grey fog is coming from."
 
-### 2. A world drawn by code (0:25–0:55)
+### 2. A world drawn by code, in front of painted landscapes (0:25–0:55)
 **Show:**
-- New Game: the Lagoon Shore, then walk into the Frailejón Slopes;
-- pause on the parallax ridges, the fog bands, the swaying frailejones and vines;
-- the spores drifting.
+- New Game: the Lagoon Shore (the Cocora valley behind), then walk into the Frailejón Slopes (the páramo);
+- pause so the five background layers slide at different speeds, and the near plants pass in front of Tunjo;
+- the fog bands, the vines, the still water's reflection, the spores drifting;
+- a beetle walking on all seven legs.
 
 **Say:**
-- "None of this scenery is a painted image. Each room is made in Tiled with just collision tiles and objects, and the game draws everything from that when the room loads: rock textured with noise, mossy edges along Bézier curves, vines, parallax mountains filled with my own scanline algorithm, fog and glows."
-- "It's drawn once into cached images, so each frame only copies them."
+- "The ground you play on is drawn by code. Each room is made in Tiled with just collision tiles and objects, and the game draws the terrain from that when the room loads: rock textured with noise, mossy edges along Bézier curves, vines, water, fog and glows, at full 1080p."
+- "Behind it, each area has five painted layers of a real Colombian landscape: the Cocora valley, Chingaza, Salento, the Cueva del Esplendor and Guatavita. Each layer moves at its own speed, and a foreground passes in front of the character."
+- "The characters are 3D models, made and rigged in Tripo AI, animated with my own Blender scripts where needed, and rendered into sprite sheets."
+- "Everything heavy is built once into cached images, so each frame only copies them."
 
 ### 3. Mechanics (0:55–1:45)
 **Show** (Frailejón Slopes → Altar of the Mist → Fog Caves):
@@ -56,7 +59,7 @@ The course asks for a video showing the screens, the gameplay and the main featu
 1. The statue waking: the shake, glow and cry; the doors lock.
 2. A swoop with its shadow on the floor; jump over it.
 3. A feather volley; slash a feather out of the air.
-4. Phase 2: brighter cracks, the slam and its two shockwaves; hit it while it's stunned.
+4. Phase 2: faster swoops, five feathers, the slam and its two shockwaves; hit it while it's stunned.
 5. The defeat: the stone bursts, the golden condor flies away, the Condor Feather appears. Take it.
 6. Cut to the tall shaft in the Frailejón Slopes: climb it with the double jump.
 
@@ -77,10 +80,10 @@ The course asks for a video showing the screens, the gameplay and the main featu
   - Bresenham: the map, cracks, frames.
   - Midpoint circle: the slash arcs, the health masks, the particles.
   - Bézier: the moss, the vines and the condor's flight.
-  - Scanline polygon fill: the mountains and every character's body.
+  - Scanline polygon fill: the terrain shapes, the water and every placeholder character's body.
   - Value noise: the rock, the fog and even the screen shake.
 - "Memory is managed on purpose: an asset cache whose room scope is dropped on every room change, fixed pools for particles and projectiles, and nothing created per frame. This overlay shows them live."
-- "Even the sound effects are an algorithm: they're synthesized at start-up from short recipes, like the jsfxr tool."
+- "The sound effects are recordings cut and leveled by a script, with a synthesizer behind them as the fallback: every sound also has a short recipe, like the jsfxr tool."
 
 ### 6. Menus, saving and scores (3:30–4:10)
 **Show:**

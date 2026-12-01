@@ -89,7 +89,7 @@ Solo project. One person covers every role:
 | Programming | Engine, physics, algorithms, entities, UI, persistence, audio (with AI assistance from Claude Code, declared in every file) |
 | Art | Color palette and procedural terrain; painted parallax backgrounds, title and Steam art (Artlist AI); the Tripo AI → Blender character pipeline |
 | Level design | The 8 rooms in the Tiled editor |
-| Audio | Sound effects (synthesized in code); music (Artlist AI, pending) |
+| Audio | Sound effects (CC0 recordings, Artlist stingers, synthesis as the fallback); music (six Artlist AI loops) |
 | QA and delivery | Playtesting on Mac and the ROG Ally X, builds for Linux, macOS and Windows, video, documentation |
 
 ### 3.2 Development time estimate
@@ -102,7 +102,7 @@ The course budgets **24 hours**. A vertical slice with a 3D-to-sprite pipeline r
 | 2 | World: Tiled loader, doors, procedural terrain and backgrounds | 9 | Done |
 | 3 | Combat, enemies, altars, mini-boss, double jump | 10 | Done |
 | 4 | Menus, map, scores, save slot | 6 | Done |
-| 5 | Art pipeline, animations, game feel, audio | 10 | Done (code); Tunjo's Tripo sprite done; the enemies' sprites and the music pending |
+| 5 | Art pipeline, animations, game feel, audio | 10 | Done; then the art and audio upgrade (camera, music, sound, painted backgrounds, the high-resolution world, every creature's Tripo sprite) |
 | 6 | Performance and builds (ROG Ally X, macOS, Windows) | 4 | Done |
 | 7 | Delivery: final GDD, video script, rubric checklist | 3 | Done |
 | | **Total** | **≈ 51** | |
@@ -278,11 +278,11 @@ The story is told through the environment and short banners (pickups, the condor
 
 | Biome | Rooms | Look | Atmosphere |
 | --- | --- | --- | --- |
-| **Lagoon shore** | 1 | A low shore under a wide sky, the lagoon's glow; the last still water of the drained lagoon, with a wobbling reflection; wax palms in the valley below; ruins of an emptied colonial hamlet | Calm, thin fog |
-| **Páramo slopes and ridge** | 2, 3, 7 | Mossy rock, grass, rows and clusters of frailejones, distant ridges in parallax with thin streams; more ruins of the hamlet on the slopes and the ridge | Drifting spores, fog bands moving |
-| **Fog caves** | 4 | Dark rock, hanging vines, spikes | Narrow, dim, a single cold glow |
-| **Condor nest and chasm** | 5, 6 | A high cliff ledge; a deep vertical chasm with a waterfall down its back wall; wax palms far below | Open sky, falling feathers |
-| **Temple gate** | 8 | A carved stone gate with gold inlay, set in the mountain | Thick grey fog, ash |
+| **Lagoon shore** | 1 | A low shore under a dusk sky; the last still water of the drained lagoon, with a wobbling reflection; the Cocora valley's wax palms and an abandoned Salento house in the painted background | Calm, thin fog |
+| **Páramo slopes and ridge** | 2, 3, 7 | Mossy rock and grass; behind, a painted páramo (Chingaza, Sumapaz): snowy peaks, a frailejón plateau with glacial lagoons and the hamlet's ruins, big frailejones close by | Drifting spores, fog bands moving |
+| **Fog caves** | 4 | Dark rock, hanging vines, spikes; behind, a cavern like the Cueva del Esplendor, daylight falling through a hole in its roof onto a waterfall | Narrow, dim, a single cold glow |
+| **Condor nest and chasm** | 5, 6 | A high cliff ledge; a deep vertical chasm with a waterfall down its back wall; below, wax palms and a colonial town like Salento in full colour | Open sky, falling feathers |
+| **Temple gate** | 8 | A carved stone gate with gold inlay; behind, the Guatavita crater with a half-sunken (invented) stepped temple in its dark lake | Thick grey fog, ash |
 
 ---
 
@@ -297,7 +297,7 @@ A **cold, misty páramo with gold as the only warm color**:
 The intended feel is a **painted canvas that breathes**: layered depth, constant subtle motion (wind, fog, particles), and soft light.
 
 ### 6.2 Visual approach
-- **Rendering layers:** the world is drawn straight onto the 1920×1080 screen. It's laid out in world pixels (the camera, physics and Tiled use a 640×360 view and 24-px tiles), and each piece of art is built once at 3 screen pixels per world pixel: the hand-written algorithms rasterize the same world-pixel shapes at 3× (`src/raster/hires.py`), so curves, circles and terrain edges have fine, smooth edges instead of 3×3 blocks. Sprite-sheet characters (Tunjo) are drawn last, above the front fog; then text, HUD and menus, laid out in 960×540 design units. (The game first had a pixel-art look, a 640×360 world tripled with nearest-neighbour scaling; the author chose a detailed high-resolution look instead.)
+- **Rendering layers:** the world is drawn straight onto the 1920×1080 screen. It's laid out in world pixels (the camera, physics and Tiled use a 640×360 view and 24-px tiles), and each piece of art is built once at 3 screen pixels per world pixel: the hand-written algorithms rasterize the same world-pixel shapes at 3× (`src/raster/hires.py`), so curves, circles and terrain edges have fine, smooth edges instead of 3×3 blocks. Sprite-sheet characters (Tunjo and the creatures) are drawn last, above the front fog; then text, HUD and menus, laid out in 960×540 design units. (The game first had a pixel-art look, a 640×360 world tripled with nearest-neighbour scaling; the author chose a detailed high-resolution look instead.)
 - **Camera:** a 640×360 view (Tunjo is 12.5 % of the screen height, 135 px on a 1080p screen), chosen over the first 960×540 view so the characters read on a 7-inch screen. It follows Tunjo with a look-ahead, a dead zone and exponential smoothing, clamped to the room. **During the boss fight** it aims halfway between Tunjo and the condor on both axes, never letting Tunjo come closer than 110×70 px to the edge; the condor is on screen whenever it is close enough to hit Tunjo, and its floor shadow warns of the rest of the swoop. Enemy ranges fit the view: the toad spits from up to 300×170 px, and the condor wakes when Tunjo is within 280 px.
 - **The terrain is drawn by code**, from each room's collision layer, with the algorithms written by hand; **the backgrounds are painted** (see Painted parallax below). The heavy work runs once when a room loads, and the result is cached as images, so each frame only copies them.
 - **Characters** are **sprite-sheet animations** read from JSON files (frame rectangles, durations, loop flags, the anchor at the feet):
@@ -524,7 +524,7 @@ Each press is consumed by one screen only: switching screens drops pending press
 | --- | --- | --- | --- | --- |
 | **Milestone 1: playable world** | 0 Setup and GDD · 1 Movement feel · 2 World | Tunjo runs and jumps through all 8 rooms, with procedural scenery and doors | Course weeks 13–14 | Done |
 | **Milestone 2: complete game loop** | 3 Combat and progression · 4 Screens and persistence | Enemies, Stone Condor, double jump, altars, menus, save, top-10 scores | Course weeks 15–16 | Done |
-| **Milestone 3: polish and delivery** | 5 Art and audio · 6 Builds · 7 Delivery | Animation system and sprite pipeline, game feel, sound, builds for Ally X / macOS / Windows, final GDD, video script | Finals week | Done; music tracks and Tripo sprites pending |
+| **Milestone 3: polish and delivery** | 5 Art and audio · 6 Builds · 7 Delivery | Animation system and sprite pipeline, game feel, sound, builds for Ally X / macOS / Windows, final GDD, video script | Finals week | Done; then the art and audio upgrade: music, sound, painted backgrounds, every character's sprite |
 | **Delivery date** | — | Source code, GDD (Word/PDF), video, organized folder | Finals week (exact date: *to be filled in*) | |
 
 At the end of each phase the game ran and could be shown.
@@ -541,11 +541,11 @@ How each rubric criterion and deliverable of the assignment is met. The detailed
 | GDD and documentation (20 %) | This document; README; a development log; install and build guides; a docstring on every module, class and top-level function | `docs/`, `README.md` |
 | Graphics algorithms implemented by hand | Bresenham, midpoint circle, cubic Bézier, scanline polygon fill, value noise; all used in the game (6.2) | `src/raster/` |
 | Use of graphics primitives | Lines, circles, curves, filled polygons and noise textures across the terrain, parallax, characters, HUD, map and menus | `src/world/`, `src/entities/`, `src/ui/` |
-| Animations | Sprite-sheet animation system with placeholders; squash and stretch; particles; swaying decor; parallax; fades | `src/core/animation.py`, `src/fx/`, `src/world/decor.py` |
+| Animations | Sprite-sheet animation system (3D-rendered sheets for every character, code-drawn placeholders as the fallback); squash and stretch; particles; swaying vines; painted parallax; fades | `src/core/animation.py`, `src/fx/`, `src/world/decor.py` |
 | Memory management and structure | Asset cache with a per-room scope unloaded on every room change; object pools for particles and projectiles; every image converted; nothing created per frame; the F3 overlay shows pools and cache | `src/core/assets.py`, `src/fx/particles.py`, `src/entities/projectiles.py` |
 | Game mechanics (20 %) | Movement with coyote time and jump buffer, three-way slash and pogo, healing, 3 enemy types and a two-phase boss, an ability gate, altars | `src/entities/`, `src/physics/` |
 | User interface and navigation (15 %) | Splash, title, main menu, pause, map, options, controls, high scores, credits, results, name entry; everything with the controller alone | `src/ui/` |
-| Graphics and sound (10 %) | Procedural terrain and placeholder characters, painted parallax backgrounds, 3D-rendered character sheets; synthesized sound effects with a priority mixer; music crossfades (tracks pending) | `src/world/`, `src/audio/` |
+| Graphics and sound (10 %) | Procedural terrain and placeholder characters, painted parallax backgrounds, 3D-rendered character sheets; recorded and synthesized sound effects with a priority mixer; six music loops with crossfades | `src/world/`, `src/audio/` |
 | Scores / times system (10 %) | Run timer, score formula, top-10 table and save slot, written atomically, safe against damaged files | `src/persistence/` |
 | Creativity and innovation (10 %) | An original Andean-inspired world; terrain generated from collision data; painted parallax of real Colombian landscapes; a 3D-to-sprite pipeline; runs on a handheld from Steam | Whole game |
 | Final delivery and presentation (15 %) | Builds for three systems; video script | `docs/video_script.md`, `docs/BUILD.md` |
@@ -560,7 +560,7 @@ How each rubric criterion and deliverable of the assignment is met. The detailed
 | Whether the Lagoon Toad is included | **Decided (Phase 3):** included, in the Updraft Chasm and on the Ridge |
 | Title/UI font | **Decided for now:** pygame's built-in font, rendered at full resolution. A pixel font remains an option |
 | Music | **Decided:** Artlist AI generation (see 6.3). The six tracks are still to be generated. Before any commercial release, re-check Artlist's current license for AI output used in games |
-| Character art | **Decided:** Tripo AI → Blender → sheets. Tunjo is done; the enemies and the condor still use the code-drawn placeholders |
+| Character art | **Done:** Tripo AI → Blender → sheets for Tunjo and every creature (the condor's phase-2 look waits for a gold-crack texture; the Lagoon Toad's moves are to be revisited) |
 | Delivery date | Fill in with the course calendar |
 
 ---

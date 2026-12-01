@@ -1200,6 +1200,29 @@ How it looks in motion needs the author's eyes on the Ally.
   - moving the condor's sheet to the room cache (it's only needed in the nest; a code change);
   - re-texturing the condor in Tripo with gold cracks for phase 2.
 
+
+## Phase G: integration and delivery
+
+- **Performance** (headless on the Mac, the final art):
+  - **frame cost:** the world draws in 4.3–5.0 ms in every room (16.7 ms at 60 FPS, 8.3 ms at the Ally's 120 Hz); the painted backgrounds are about 4 ms of it;
+  - **room loads:** 0.13–0.44 s (the first, 1.15 s, also builds the shared art);
+  - **room memory:** 113–212 MB per room (terrain, painted layers and fillers, the sky, vines, fog), unloaded on each room change;
+  - **creature sheets** in the global cache: 48 MB (Tunjo 22, the condor 22, the toad 2.5, the moth 0.8, the beetle 0.6, with mirrored frames);
+  - **no leak:** walking `enter_room` through all eight rooms twice, the process held at 840–1,010 MB and didn't grow on the second lap. A first count that built eight scenes without unloading the room cache showed 1,043 MB, but that isn't the game's path.
+
+  On the Ally the author reported 120 FPS steady (about 8 % CPU, 5 % GPU in Steam's overlay) after the first high-resolution step. The F3 frame time with the final art is still to be read there.
+- **Builds:**
+  - `tools/build.sh` built the macOS app (99 MB, 47 MB of it the painted backgrounds) and it ran headless in the condor's nest and the caves without errors;
+  - `tools/build.sh` and the Windows workflow already bundle the whole `assets/` folder, so the new art needs no new `--add-data` lines;
+  - the Linux build (on the Ally) and the Windows build of this version haven't been run.
+- **Docs brought up to date with the art and audio upgrade:**
+  - **GDD:** the team table, the phase and milestone tables, the environments (each biome's painted landscape), the rendering layers, the character art, and the rubric and decision tables;
+  - **rubric:** the primitives and animation rows, the measured performance, creativity, and the known gaps;
+  - **README:** the status line;
+  - **BUILD.md:** a Phase G performance section, with the Phase 6 pass kept below it;
+  - **video script:** section 2 now shows the code-drawn ground in front of painted landscapes and the 3D-rendered characters; phase 2 is shown by its faster attacks (its brighter-cracks look waits for a texture); the sound line.
+- **Version tag proposed:** **`v0.17.0`** for the Windows release with the new art. Proposed, not tagged; `v1.0.0` could wait for the delivery build, after the toad and the condor's phase-2 look.
+
 ---
 
 ## Not verified yet (needs a person, a real screen or the Ally)
@@ -1207,20 +1230,21 @@ How it looks in motion needs the author's eyes on the Ally.
 - The Fullscreen toggle in Options, on the Ally.
 - The Mac window fitting to a small desktop (`fit_window_to_desktop`), and how the linear fit looks on the author's screen.
 - The update screen's visibility in Steam Game Mode. The log shows its window opening; the author hasn't yet confirmed seeing it.
-- Frame cost on the Ally X (the F3 frame time; the Mac measures 2.9–3.3 ms).
-- The Linux packaged build: `tools/build.sh` inside the distrobox on the Ally, its start-up, and running it from Steam (only the macOS build was made and run).
+- Frame cost on the Ally X with the final art (the F3 frame time; the Mac measures 4.3–5.0 ms; 120 FPS was reported after the first high-resolution step), and its memory (about 1 GB on the Mac).
+- The Linux packaged build: `tools/build.sh` inside the distrobox on the Ally, its start-up, and running it from Steam (only the macOS build was made and run). And the Windows build of this version (GitHub Actions).
 - The Steam Input checklist (`docs/BUILD.md`), item by item on the Ally.
 - The Steam install on the Ally: that the real `shortcuts.vdf` matches the format and paths tested, and how long the black first launch lasts in Game Mode.
 - **Phase 5, by ear and eye:** how the synthesized sounds and their mix sound (nobody has listened to them); whether hit-stop, shake, squash and dust feel right on a real screen; the new Tunjo placeholder's look in motion.
 - Audio on the Ally under Steam (the mixer opening, latency, the start-up cost of the synth on its CPU).
 - Music with real tracks: decoding time when changing area, and memory with long tracks (only short test tones were used).
-- The sprite pipeline with a real Tripo export (only a hand-built test figure was rendered), and on Blender 4.x.
+- The sprite pipeline on Blender 4.x (every sheet was rendered with Blender 5.3).
 
 ## Next
 - **The art and audio upgrade** (`docs/art-audio-upgrade-prompt.md`):
   - done: A (audit), B (camera), C (music), the guidance UI, D (sound effects), E's code part, the lagoon's painted far layer, the high-resolution renderer (step 1);
   - painted parallax done for every biome (steps 2–5);
-  - next: F (started: the Moss Beetle's block is ready; the enemies and the condor through Tripo), G (integration). The cleanup of the replaced background code is done.
+  - done too: F (every creature's sprite: the beetle, the moth, the toad and the condor) and G (integration: performance, builds, docs). The cleanup of the replaced background code is done.
+  - open: the Lagoon Toad's moves (to revisit; the hop is a gameplay decision), the condor's phase-2 look (a texture with gold cracks), the condor's sheet in the room cache (proposed), the `v0.17.0` tag (proposed).
   - Still open: the font choice (a pixel font for the UI was discussed).
 - **The author's part of the delivery:** the GDD's Word/PDF export, the video, the delivery date, the optional self-assessment.
 

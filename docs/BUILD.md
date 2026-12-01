@@ -106,7 +106,21 @@ open dist/Tunjo.app
 
 The app isn't signed by an Apple developer account. The first time, macOS blocks it: **right-click the app → Open → Open**, or allow it in System Settings → Privacy & Security. Later launches open normally. Like the Linux build, it only runs on the type of Mac it was built on (Apple Silicon or Intel).
 
-## 6. Performance notes (Phase 6 pass)
+## 6. Performance notes
+
+### Phase G pass (after the art and audio upgrade)
+
+The world is now drawn at full 1080p, over five painted layers per biome, with 3D-rendered sheets for every character. Measured headless on the development Mac (Apple Silicon):
+- **Frame cost:** the world draws in 4.3–5.0 ms in every room (of 16.7 ms at 60 FPS, or 8.3 ms at the Ally's 120 Hz); the painted backgrounds are about 4 ms of it.
+- **Room loads:** 0.13–0.44 s (the first, 1.15 s, also builds the shared art).
+- **Memory:**
+  - each room's art is 113–212 MB (terrain, painted layers and their fillers, the sky, vines, fog), unloaded on every room change;
+  - the creature sheets in the global cache total 48 MB (Tunjo and the condor about 22 MB each, with their mirrored frames);
+  - over two laps of all eight rooms, the process held at 840–1,010 MB and didn't grow on the second lap (the allocator keeps freed memory for reuse).
+- **On the Ally X**, the author reported 120 FPS steady, with Steam's overlay showing about 8 % CPU and 5 % GPU, after the first high-resolution step. The later backgrounds and sprites look right there by the author's account; the F3 frame time with the final art is still to be read.
+- **The packaged build** (`tools/build.sh`) is 99 MB, most of it `assets/backgrounds/` (47 MB).
+
+### Phase 6 pass
 
 Measured headless on the development Mac (Apple Silicon), every room:
 - **Frame cost:** 2.9–3.3 ms of the 16.7 ms budget.
