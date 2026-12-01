@@ -390,7 +390,135 @@ If Tripo's flap is too slow, `--speed fly=…` at packing time speeds it up with
   ```
   `fly_wings@0-10` at 12 fps gives 6 frames, one beat with no duplicate; the dive gives 7. The sheet is 1443×73 px.
 
-*The Lagoon Toad and the Stone Condor follow, one at a time.*
+### 2.3 Lagoon Toad (`lagoon_toad`)
+
+**In the game:** a spitter that sits still, always turned toward Tunjo, and is never knocked back; 3 HP, 5 gold nuggets. Every 2.5 s, if Tunjo is in range, it **puffs up for 0.4 s** (the warning), then spits a glob from its mouth along a parabola. Its collision box is 32×24 world px (the placeholder is drawn 38×28). It's seen **from the side, facing right** (the game flips it to face Tunjo). Two animations:
+- **`sit`**: sitting, breathing slowly, the throat pulsing a little. Loops;
+- **`puff`**: the 0.4 s warning, played once right before each spit. First an inflation, now a spit attack: it rears back and lunges forward as the glob leaves (see "Done").
+
+Being hit and defeat are handled by the game.
+
+**What must read at game size** (about 26–28 px tall): a squat, heavy, wide body low to the ground, fog-grey-green skin with darker warts, a paler belly and throat, **two big bulging eyes on top** and a wide mouth line. The **throat sac** under the chin is what the puff shows, so it must be a clear rounded shape.
+
+#### Concept sheet (Image to Model, multi-view)
+
+```
+A character model sheet of one stylized heavy toad creature for a 2D game, reference images for a 3D model: the same creature shown in four separate orthographic views in a row (front, right side, back, left side), each full body with space around it, no perspective, plain dark grey background, no shadow. A squat, wide, heavy toad sitting low on the ground on its four legs, the front legs straight and clearly apart from the body, the back legs folded at the sides. Thick fog-grey-green skin with darker grey-green warts, a paler grey belly and a large rounded pale throat sac under the chin. Two big round bulging eyes on top of the head, pale yellow-green with dark horizontal pupils, and a wide closed mouth line. Mossy, damp, ancient lagoon creature. Clean, chunky, low-detail shapes, a strong readable silhouette.
+```
+
+Crop the four views (leave out any close-ups, wireframes or text) and use them as the main image plus the three extra views. The **right side** view matters most: it's the one the game shows.
+
+#### Settings
+
+| Setting | Choose |
+| --- | --- |
+| Mode | Image to Model, multi-view (the four cropped views) |
+| Mesh | **Malla Smart**: about 10k–20k faces |
+| Texture | On, standard quality; matte |
+
+#### Texture prompt (if Tripo offers a texture step)
+
+```
+Hand-painted stylized texture. Skin fog grey-green #687868 with darker warts and blotches #40504A, a paler grey belly and throat #A4AE9E, the eyes pale yellow-green #BEC896 with dark pupils. Damp and slightly mossy, clean flat colour areas, no bright colours, no gold, no texture noise.
+```
+
+#### Rig and animations
+
+1. **Rig:** a four-legged type (*cuadrúpedo*, *quadruped*) if Tripo offers one, otherwise "Otro". The toad never walks, so the legs barely matter. What matters is a bone in the **body or spine** and, if possible, in the **head** or neck.
+2. **Animations:** Tripo's animation tools came out humanoid only for the moth, so expect the same: **export the rigged model as GLB without animations** to `art_src/models/lagoon_toad.glb`. If a non-humanoid preset like "idle" or "breathe" appears for this rig, add it; it can become `sit`.
+3. **In Blender I key both:**
+   - `sit`: slow breathing, the body bone swelling a few percent and the head steady;
+   - `puff`: the body swelling about a quarter and the head tilting up over 0.4 s.
+
+   Scaling a body bone swells the mesh around it. If the throat doesn't swell enough that way, the throat sac can get its own bone, added by script.
+
+#### Export and then (in this repository)
+
+- **Export:** GLB, rigged, saved as **`art_src/models/lagoon_toad.glb`**.
+- From the export I:
+  1. read the GLB (skin, bones, animations) and find the body, head and throat bones;
+  2. key `sit` and `puff` in Blender and save `art_src/lagoon_toad.blend`;
+  3. render it from the side facing right (a small `--turn`, about −20 to −35, so both eyes show; measured), and pack it to fill the 32×24 box (about 26–28 px tall), `--resolution 3`, `--brightness` measured against the placeholder's grey-green, `--once puff`;
+  4. check it in the game: sitting, the puff right before each spit, the glob leaving its mouth, and facing Tunjo on both sides, with screenshots.
+
+#### Done: how the toad's sheet was made (to rebuild it)
+
+- **Sources:**
+  - `art_src/models/lagoon_toad_tripo.glb`: the squat toad (18,900 triangles, facing −Y) **rigged by Tripo** with a non-humanoid skeleton: a root carrying the body, a head chain (`Head_0`/`Head_1`, plus a spine chain ending at the brow) and the leg chains (the front legs complete, the hind legs uneven). There is **no jaw bone**, so the mouth doesn't open;
+  - `art_src/models/lagoon_toad.glb`, the same model unrigged.
+- **Tripo's animations came out humanoid only** for this rig too, so the moves are keyed in Blender by **`tools/toad_moves.py`**. It works on the body as a whole (the root bone), about a pivot on the floor; legs are "planted" (they stay where they are while the body moves above them) or follow the body in the air. The moves:
+  - **`sit`:** a 2 s breath, the body ±2 % upward and sideways, a 2° nod;
+  - **`spit`:** rearing back (the front up 12° about the hind feet, the head up 10° more), then a snap over a fifth of the action to leaning forward (+5°, slid forward, the head thrust down 16°), then held. It is the game's **`puff`** (the 0.4 s warning before the glob);
+  - **`hop`:** a crouch, a hop a quarter of its height with the legs off the ground, a heavy landing and a settle. **Not in the sheet yet:** the game has no hop behaviour (a gameplay change to decide), but it's in the `.blend`.
+- **The first take,** before the author rigged it in Tripo: `tools/puff_rig.py` rigged the unrigged model (root, body, head and throat bones with computed weights) and made the toad *inflate* as its warning. The author didn't like the inflation, so the spit replaced it. The tool is kept and rebuilds that version from `lagoon_toad.glb`.
+- **Angle:** `--turn -25`, which shows the face and an eye while it faces right.
+- **Size, colour, timing:**
+  - packed **28 px tall**, filling the 32×24 box;
+  - `--brightness 1.45` (the sprite measured (61, 65, 52) against the placeholder's greens, about (84, 99, 89));
+  - the spit renders as 7 frames (0.58 s at 12 fps) but the warning lasts 0.4 s, so it's packed with `--speed puff=1.5`: reared back by 0.22 s, the snap at 0.28–0.33 s, the lunge held as the glob leaves at 0.4 s;
+  - `--once puff`.
+- **Checked in the game** (headless, the ridge toad near x 2652, with Tunjo in range on each side): it breathes, rears back, lunges as the glob leaves its mouth, and faces Tunjo both ways.
+- **Commands:**
+  ```bash
+  # once: the .blend from the rigged GLB (import, pack textures, save), then the moves
+  /Applications/Blender.app/Contents/MacOS/Blender -b art_src/lagoon_toad.blend -P tools/toad_moves.py -- --save
+  /Applications/Blender.app/Contents/MacOS/Blender -b art_src/lagoon_toad.blend -P tools/render_sprites.py -- \
+      --out art_src/renders/lagoon_toad --size 256 --fps 12 --turn -25 --actions "sit=sit@0-46,puff=spit"
+  .venv/bin/python tools/pack_sheets.py --in art_src/renders/lagoon_toad --out assets/sprites/lagoon_toad \
+      --height 28 --resolution 3 --brightness 1.45 --once puff --speed "puff=1.5"
+  ```
+  The sheet is 2034×184 px (24 breathing frames, 7 spit frames). `art_src/models/lagoon_toad_anim.glb` is the Tripo-rigged model with `sit`, `spit` and `hop`.
+
+### 2.4 The Stone Condor (`stone_condor`)
+
+**In the game:** the mini-boss of the Condor Nest; 20 HP. A huge Andean condor of cracked grey stone, gold glowing through the cracks. It sleeps as a statue on its perch, wakes, swoops across the arena along a curve, fires fans of stone feathers, and in phase 2 (at half health) also hovers over Tunjo and crashes down. When beaten, the stone cracks apart and the **freed, golden condor** flies away. Its collision box is 64×46 world px; the placeholder is drawn **96×72**, anchored at the talons. It's seen from the side, facing right (the game flips it). Animations:
+- **`perch`**: on its perch, wings folded, a slow breath and a small head turn. Also the sleeping statue, the intro and the stun;
+- **`fly`**: wings spread, beating. Swoops, rising, hovering and the return;
+- variants with the same motion and other colours: **`perch_p2` / `fly_p2`** (phase 2: brighter cracks) and **`perch_free` / `fly_free`** (freed: gold). Made from the one texture (below), not separate models.
+
+**What must read at game size** (about 72 px tall): the condor's silhouette (very broad wings with "fingered" tips, a bald head, a hooked beak, the pale ruff around the neck) in grey stone, and **gold cracks** across the body and wings. Gold here means the trapped light of the relic, as on Tunjo.
+
+#### Concept sheet (Image to Model, multi-view)
+
+```
+A character model sheet of one stylized Andean condor carved from cracked grey stone, a giant guardian statue come to life, for a 2D game, reference images for a 3D model: the same creature shown in four separate orthographic views in a row (front, right side, back, left side), each full body with space around it, no perspective, plain dark grey background, no shadow. The condor stands upright on its talons with its broad wings spread wide and flat to the sides in a T-pose, the long finger-like primary feathers at the wing tips clearly separated, clear empty space between the wings and the body. A bald head with a strong hooked beak, a thick pale stone ruff of feathers around the base of the neck, a short fanned tail, strong legs and talons. The whole body is weathered dark grey stone with carved feather patterns, split by thin cracks that glow warm gold from inside. Clean, chunky, low-detail shapes, a strong readable silhouette.
+```
+
+Crop the four views and use them in multi-view Image to Model. **Wings spread in a T-pose** on purpose: a rig finds the wing bones on spread wings, and I fold them for `perch` in Blender. A model with folded wings couldn't be opened for `fly`.
+
+#### Settings
+
+| Setting | Choose |
+| --- | --- |
+| Mode | Image to Model, multi-view (the four cropped views) |
+| Mesh | **Malla Smart**: about 15k–25k faces (it's the biggest creature) |
+| Texture | On, standard quality; matte |
+
+#### Texture prompt (if Tripo offers a texture step)
+
+```
+Hand-painted stylized texture. The whole condor is weathered dark grey stone #5E6066 with lighter grey #8A8C90 on the upper edges of the carved feathers and darker grey #3A3C40 in the recesses. The ruff around the neck pale grey stone #B4B4B0. Thin cracks across the body and wings in bright saturated gold #E8BA4A, as if glowing from inside. The beak and talons dark grey stone. Clean flat colour areas, no texture noise, no moss, no brown.
+```
+
+The gold must be in the **cracks only**: the phase-2 variant brightens exactly those pixels, so the cracks have to be the only gold in the texture.
+
+#### Rig
+
+1. A **bird or winged rig type** (*ave*, *avian*, *bird*), otherwise "Otro". Check that each wing has its own chain of bones (shoulder, elbow, wrist), and that there are bones for the head and neck.
+2. **Skip Tripo's animations** (they came out humanoid for the moth and the toad). Export the **rigged model as GLB without animations** to **`art_src/models/stone_condor.glb`**.
+
+#### Then (in this repository)
+
+1. Read the skeleton: the wing chains, head and neck, legs.
+2. Key in Blender, on that skeleton:
+   - `perch`: wings folded along the body (each wing turned down and back at the shoulder, bent at the elbow), a slow breath and a small head turn;
+   - `fly`: a slow, heavy beat (a condor glides more than it flaps), the wings bending a little at the elbow on the downstroke.
+3. The variants: two copies of the texture, made by script (a gold-only brightening of the cracks for phase 2; a gold tint of the whole bird for the freed condor). Each is rendered with the same camera and packed into the same sheet as `perch_p2`, `fly_p2`, `perch_free` and `fly_free`.
+4. Render from the side at a small three-quarter turn (measured), pack about 72 px tall, anchored at the talons as the placeholder is, `--resolution 3`, and check it in the boss fight: the statue, the intro, swoops, the volley, the slam (phase 2), the stun, the defeat and the freed condor flying off. With screenshots.
+
+The condor is the biggest sheet: its memory per sheet gets measured (Tunjo's is about 23 MB with mirrored frames).
+
+
 
 ---
 

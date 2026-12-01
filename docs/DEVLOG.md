@@ -1126,7 +1126,53 @@ Waiting for the author's export.
   - the dive with its wings folded, hitting Tunjo;
   - the return, facing home.
 
-  How the flap looks in motion on a real screen needs the author's eyes.
+  The author confirmed on the Ally: "it looks great".
+
+**The Lagoon Toad's block** is in `docs/tripo-prompts.md` §2.3:
+- a four-view sheet with the right side view first in importance, a large pale throat sac, and front legs apart from the body;
+- Malla Smart;
+- a quadruped rig or "Otro", with a body and head bone being what matters;
+- the model exported rigged, without animations, expecting Tripo's animations to be humanoid only. `sit` (breathing) and `puff` (body and throat swell, head up, 0.4 s) are keyed in Blender.
+
+### The Lagoon Toad is in the game
+
+- **Tripo:** a squat sitting toad, 18,900 triangles, exported **unrigged**: the toad needs no limb skeleton. Building it here avoided another ill-fitting template.
+- **New tool, `tools/puff_rig.py`:**
+  - four bones placed from the mesh's bounds: a fixed root (feet and low legs), body, head and throat;
+  - the weights computed by the script (Blender's heat weighting can fail on AI meshes);
+  - `sit`: a 2 s breath;
+  - `puff`: 10 frames: the body swells 16 %, the throat 70 %, the head pitches up 14°, then holds.
+
+  Checked against the rest outline: the toad swells upward and outward and its feet stay put.
+- **Rendered** at `--turn -25` and **packed** at 28 px, `--brightness 1.45`, `--once puff`.
+- **Verified headless,** the ridge toad with Tunjo in range on each side: it breathes, puffs before each spit, faces Tunjo both ways, and the glob leaves from its mouth.
+
+How it looks in motion needs the author's eyes on the Ally.
+
+### The toad's warning: a spit attack instead of the inflation
+
+- **The author didn't like the inflation,** and wanted to try Tripo (a jump, an attack). They rigged the toad in Tripo, a non-humanoid skeleton: a root carrying the body, a head chain, leg chains, no jaw bone. Tripo's animations again came out humanoid only.
+- **New tool, `tools/toad_moves.py`.** It moves the body (the root bone) about a pivot on the floor, the head chains about the neck, and keeps the legs planted or lets them follow in the air. It keys:
+  - `sit`: breathing;
+  - `spit`: rearing back 12° about the hind feet, the head up, then a snap into a lunge (forward 5°, the head down 16°), held;
+  - `hop`: crouch, a hop a quarter of its height, a heavy landing.
+
+  Measured: the feet stay on the floor in `sit` and `spit`; in `hop` the toad lifts 17 cm and settles exactly back to rest.
+- **The spit is the game's `puff`,** so no code changed. Packed with `--speed puff=1.5` so the snap lands inside the 0.4 s warning: rearing back by 0.22 s, the lunge at 0.28–0.33 s, held as the glob leaves.
+- **Verified headless,** the ridge toad with Tunjo on each side: it breathes, rears back, lunges as the glob leaves, and faces him both ways.
+- **The hop is in the `.blend`, not the sheet.** Using it is a gameplay change, not made, proposed to the author:
+  - a hop in place after each spit (only a code change to show it);
+  - or a hop toward Tunjo, which would need the beetle's ledge check: in the chasm the toad sits above a long fall.
+- `tools/puff_rig.py` (the inflation) is kept as the first take.
+- **The author doesn't like this one either: to revisit later.** The spit version stays in the game for now (the code-drawn placeholder comes back by removing `assets/sprites/lagoon_toad/`).
+
+**The Stone Condor's block** is in `docs/tripo-prompts.md` §2.4:
+- a four-view sheet with the wings spread in a T-pose (so a rig finds them; they're folded for `perch` in Blender);
+- Malla Smart;
+- grey stone with gold in the cracks only;
+- a bird or winged rig, exported without animations;
+- `perch` and `fly` keyed in Blender;
+- the phase-2 and freed variants made from the one texture by script, not from separate models.
 
 ---
 
