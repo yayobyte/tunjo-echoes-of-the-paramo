@@ -19,6 +19,7 @@ import pygame
 
 from src.core.config import GOLD, GOLD_DARK, INTERNAL_H, INTERNAL_W, MIST, UI_SCALE as S
 from src.entities.player import HEAL_TIME
+from src.entities.sprites import painted_item
 from src.raster.circle import circle_points, disc_spans
 from src.raster.paint import fill_disc_spans, plot
 from src.ui.cards import MessageCards
@@ -62,7 +63,11 @@ def gourd_sprites():
 
 
 def gold_icon():
-    """Small gold coin, 12x12 design units."""
+    """Small gold coin, 12x12 design units: the painted tejuelo
+    (assets/items/coin.png, scaled once) or a drawn disc."""
+    painted = painted_item("coin")
+    if painted is not None:
+        return pygame.transform.smoothscale(painted, (12 * S, 12 * S)).convert_alpha()
     icon = pygame.Surface((12 * S, 12 * S), pygame.SRCALPHA)
     disc(icon, 6, 6, 5, GOLD_DARK)
     disc(icon, 5.5, 5.5, 3.5, GOLD)

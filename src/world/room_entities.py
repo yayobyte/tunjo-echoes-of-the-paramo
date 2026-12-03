@@ -152,8 +152,9 @@ class RoomEntities:
 
         rock = assets.get("rock_texture", make_rock_texture, "global")
         self.wall_sprites = {
-            w.key: assets.get(("wall", w.width, w.height, w.hits),
-                              lambda w=w: make_wall(int(w.width), int(w.height), w.hits, rock))
+            w.key: assets.get(("wall", w.width, w.height, w.hits, w.is_seal),
+                              lambda w=w: make_wall(int(w.width), int(w.height), w.hits, rock,
+                                                    sealed=w.is_seal))
             for w in self.walls}
         self.context = Context(self.grid, None, self.projectiles, particles,
                                self.sprites, self.events, self.cues)

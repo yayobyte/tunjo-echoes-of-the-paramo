@@ -4,6 +4,8 @@ Turn a painted or generated image into one piece of a biome's ground art.
     python3 tools/prep_terrain.py paramo/fill  --kind fill  --size 480
     python3 tools/prep_terrain.py paramo/top   --kind top   --height 90 --alpha-clip 40,200
     python3 tools/prep_terrain.py paramo/plank --kind plank --height 30 --alpha-clip 40,200
+    python3 tools/prep_terrain.py paramo/spikes --kind spikes --height 66 --alpha-clip 40,200
+    python3 tools/prep_terrain.py items/coin   --kind sprite --height 24 --alpha-clip 40,200
 
 Input: art_src/terrain/<biome>/<name>.png (or .jpg / .jpeg / .webp).
 Output: assets/terrain/<biome>/<name>.png, and the piece's entry in that
@@ -31,6 +33,15 @@ Kinds:
   the height, its inner side faded out), drawn at both ends of a run (the
   right one mirrored); "plank_cap_solid" is how much of it fully replaces
   the beam.
+
+- spikes: a row of thorns, the same way as top but with no line: its
+  bottom row is the base, laid on the spike tile's bottom ("spikes").
+- sprite: an item or prop (items/<name>: art_src/items/<name> ->
+  assets/items/<name>.png, no terrain.json): cropped to its opaque box,
+  halo removed (--alpha-clip, at 4x the final size), scaled to --height
+  screen px. --pair items/<other> crops and scales a second image of the
+  same size with the same box (the union of both), so two states of one
+  prop line up (the altar unlit and lit).
 
 Optional --match K (0..1): moves each channel's mean and spread K of the
 way toward the ground of the biome's painted near layer
@@ -71,13 +82,14 @@ def fail(message):
     sys.exit(f"[prep_terrain] ERROR: {message}")
 
 
-def find_source(name):
-    """art_src/terrain/<name>.<png|jpg|jpeg|webp>."""
+def find_source(name, base=SRC):
+    """<base>/<name>.<png|jpg|jpeg|webp> (base: art_src/terrain, or art_src
+    for an item)."""
     for ext in (".png", ".jpg", ".jpeg", ".webp"):
-        path = SRC / f"{name}{ext}"
+        path = base / f"{name}{ext}"
         if path.is_file():
             return path
-    fail(f"no art_src/terrain/{name}.png (or .jpg/.jpeg/.webp)")
+    fail(f"no {base.relative_to(ROOT)}/{name}.png (or .jpg/.jpeg/.webp)")
 
 
 def alpha_clip(image, lo, hi):
@@ -179,13 +191,16 @@ def main():
     """Process one image into one ground piece."""
     parser = argparse.ArgumentParser(description="Make a ground texture or strip from an image.")
     parser.add_argument("name", help="<biome>/<piece> without extension (e.g. paramo/fill)")
-    parser.add_argument("--kind", choices=("fill", "top", "plank"), required=True)
+    parser.add_argument("--kind", choices=("fill", "top", "plank", "spikes", "sprite"),
+                        required=True)
     parser.add_argument("--size", type=int, default=480, help="fill: side in screen px")
     parser.add_argument("--height", type=int, default=90, help="top/plank: height in screen px")
     parser.add_argument("--seam", type=float, default=0.12, help="cross-faded fraction")
     parser.add_argument("--alpha-clip", default="", help="A,B: alpha < A -> 0, > B -> 255")
     parser.add_argument("--trim", type=float, default=0.03, help="plank: cut from each end")
     parser.add_argument("--match", type=float, default=0.0, help="0..1 toward the near layer")
+    parser.add_argument("--pair", default="", help="sprite: another items/<name> cropped and "
+                        "scaled the same way (e.g. an altar unlit and lit)")
     args = parser.parse_args()
     if "/" not in args.name:
         fail("name must be <biome>/<piece>")
@@ -193,8 +208,34 @@ def main():
 
     pygame.init()
     pygame.display.set_mode((1, 1))
-    source = find_source(args.name)
+    source = find_source(args.name, ROOT / "art_src" if args.kind == "sprite" else SRC)
     image = pygame.image.load(str(source)).convert_alpha()
+
+    if args.kind == "sprite":                                # an item, not ground
+        images = {piece: image}
+        if args.pair:                                        # same box, same scale
+            images[args.pair.split("/", 1)[-1]] = pygame.image.load(
+                str(find_source(args.pair, ROOT / "art_src"))).convert_alpha()
+        box = None
+        for im in images.values():
+            if im.get_size() != image.get_size():
+                fail("--pair images must have the same size")
+            b = im.get_bounding_rect(min_alpha=128)
+            box = b if box is None else box.union(b)
+        work = min(1.0, args.height * 4 / box.height)        # clip at 4x the final size
+        size = (round(box.width * work), round(box.height * work))
+        final = (max(1, round(box.width * args.height / box.height)), args.height)
+        for name, im in images.items():
+            im = pygame.transform.smoothscale(im.subsurface(box).copy(), size)
+            if args.alpha_clip:
+                lo, hi = (float(v) for v in args.alpha_clip.split(","))
+                alpha_clip(im, lo, hi)
+            im = pygame.transform.smoothscale(im, final)
+            out = ROOT / "assets" / "items" / f"{name}.png"
+            out.parent.mkdir(parents=True, exist_ok=True)
+            pygame.image.save(im, str(out))
+            print(f"[prep_terrain] -> {out.relative_to(ROOT)}  {final[0]}x{final[1]}")
+        return
 
     if args.kind == "fill":
         pre = round(args.size / (1 - args.seam))             # the seams cut the extra off
@@ -219,7 +260,7 @@ def main():
     image = pygame.transform.smoothscale(image, (round(w1 * args.height / h1), args.height))
     if args.match:
         match(image, biome, args.match)
-    line = surface_line(image)
+    line = surface_line(image) if args.kind != "spikes" else None
     entry = {}
     if args.kind == "plank":
         w, h = image.get_size()
@@ -236,7 +277,9 @@ def main():
                                           "plank_cap_solid": cap.get_width() - fade})
         image = image.subsurface((cut, 0, w - 2 * cut, h)).copy()
     image = seam_x(image, args.seam)
-    entry.update({args.kind: f"{piece}.png", f"{args.kind}_line": line})
+    entry[args.kind] = f"{piece}.png"
+    if line is not None:
+        entry[f"{args.kind}_line"] = line
     save(image, biome, piece, entry)
 
 

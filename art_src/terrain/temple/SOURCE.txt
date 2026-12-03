@@ -1,0 +1,23 @@
+The temple's painted ground (source images). Used by the Sunken Temple Gate. No planks there.
+Processed into assets/terrain/temple/ by tools/prep_terrain.py; the pieces and their
+walkable lines are listed in assets/terrain/temple/terrain.json.
+
+All generated on 3 December 2026 with Artlist, GPT Image 2.6 (Flare, 2K,
+medium quality), image-to-image, in one batch with the other biomes (1,730
+credits for 15 images: fills 130 each, strips and items 110 each). The
+reference was a crop of the bottom half of art_src/backgrounds/temple/near.png,
+so the ground shares the painting's style and palette. Every prompt began
+"Highly detailed digital matte painting in exactly the style, palette and
+brushwork of the reference image" and ended "Smooth realistic brushwork,
+not pixel art, no dithering, no text". Shortened:
+
+fill.png    tileable ancient temple wall: fitted weathered grey stone blocks,
+            a few carved with worn Muisca spirals and geometric bands, earth
+            in the joints, moss and lichen.
+top.png     horizontal strip: worn flat-topped carved capstones with a thin
+            geometric border, low moss, grass tufts and tiny bromeliads in the
+            joints.
+
+Processed with:
+    python3 tools/prep_terrain.py temple/fill --kind fill --size 480
+    python3 tools/prep_terrain.py temple/top --kind top --height 72 --alpha-clip 40,200

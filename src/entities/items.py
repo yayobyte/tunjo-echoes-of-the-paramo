@@ -82,10 +82,12 @@ class GoldDrop:
         return self.age >= self.DELAY
 
     def draw(self, surface, offset, sprites, time):
-        """Nugget sprite."""
-        b = self.body
-        surface.blit(sprites["nugget"], (round((b.x - offset[0]) * WORLD_SCALE),
-                                         round((b.y - offset[1]) * WORLD_SCALE)))
+        """Nugget sprite (painted or drawn), centred on the body, resting on its bottom."""
+        b, sprite = self.body, sprites["nugget"]
+        surface.blit(sprite, (round((b.x + b.width / 2 - offset[0]) * WORLD_SCALE
+                                    - sprite.get_width() / 2),
+                              round((b.y + b.height - offset[1]) * WORLD_SCALE
+                                    - sprite.get_height())))
 
 
 class AbilityPickup:
@@ -157,6 +159,7 @@ class BreakableWall:
         crumbles: a seal whose boss is beaten: it breaks by itself when
         Tunjo comes near (RoomEntities plays the moment)."""
         self.key = key
+        self.is_seal = sealed_by is not None or crumbles     # a seal, not a cracked wall
         self.crumbles = crumbles
         self.crumble_time = 0.0
         self.x, self.y, self.width, self.height = x, y, width, height

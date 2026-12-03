@@ -1,0 +1,27 @@
+The cliff's painted ground (source images). Used by the Updraft Chasm and the Condor Nest.
+Processed into assets/terrain/cliff/ by tools/prep_terrain.py; the pieces and their
+walkable lines are listed in assets/terrain/cliff/terrain.json.
+
+All generated on 3 December 2026 with Artlist, GPT Image 2.6 (Flare, 2K,
+medium quality), image-to-image, in one batch with the other biomes (1,730
+credits for 15 images: fills 130 each, strips and items 110 each). The
+reference was a crop of the bottom half of art_src/backgrounds/cliff/near.png,
+so the ground shares the painting's style and palette. Every prompt began
+"Highly detailed digital matte painting in exactly the style, palette and
+brushwork of the reference image" and ended "Smooth realistic brushwork,
+not pixel art, no dithering, no text". Shortened:
+
+fill.png    tileable cross-section of weathered grey-brown fractured rock in
+            layered strata and slabs, earth seams, moss and lichen in cracks.
+top.png     horizontal strip: bright green mountain grass, small ferns and moss
+            over a lip of grey rock and earth with hanging roots.
+plank.png   (regenerated the same day, 110 credits: the first one, a
+            rope-bridge walkway of slats, read like a mossy mat) a sturdy beam
+            of two thick weathered grey-brown hewn planks laid one on the
+            other, deep grain and cracks, moss on top, bound in three places
+            by thick coils of fibre rope.
+
+Processed with:
+    python3 tools/prep_terrain.py cliff/fill --kind fill --size 480
+    python3 tools/prep_terrain.py cliff/top --kind top --height 90 --alpha-clip 40,200
+    python3 tools/prep_terrain.py cliff/plank --kind plank --height 30 --alpha-clip 40,200

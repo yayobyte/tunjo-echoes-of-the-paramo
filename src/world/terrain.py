@@ -12,9 +12,10 @@ tools/prep_terrain.py from painted images in the backgrounds' style):
      "top": "top.png", "top_line": 18,     the grass edge; its row 18 lies on
                                            the tile top
      "plank": "plank.png", "plank_line": 2,
-     "plank_cap": "plank_cap.png", "plank_cap_solid": 40}
+     "plank_cap": "plank_cap.png", "plank_cap_solid": 40,
                                            the beam's end, drawn at both ends of
                                            a run; its first 40 px replace the beam
+     "spikes": "spikes.png"}               a row of thorns, base along its bottom
 1. Body: horizontal runs of solid tiles are filled white (rectangles), and
    the fill texture is tiled over them, multiplied in (BLEND_RGB_MULT).
 2. Shading: the breadth-first depth (code-drawn step 3, below) times a low-frequency
@@ -32,7 +33,10 @@ tools/prep_terrain.py from painted images in the backgrounds' style):
    curve as the rounded corner.
 5. Planks: the plank strip tiled along each one-way run, its line on the
    tile top, with the end cap at both ends (the right one mirrored).
-6-7. Spikes and stalactites as below.
+6. Spikes: the spike strip tiled along each run of spike tiles, its base on
+   the tile's bottom (or, hanging from a ceiling, flipped, its base on the
+   tile's top). Without spike art: the drawn thorns below.
+7. Stalactites as below.
 A missing or damaged terrain.json gives a notice and the code-drawn look.
 
 Code-drawn ground (no terrain art):
@@ -97,6 +101,7 @@ class TerrainArt:
     plank_line: int = 0
     plank_cap: pygame.Surface = None
     plank_cap_solid: int = 0          # screen px of the cap that fully replaces the beam
+    spikes: pygame.Surface = None
 
 
 def load_terrain_art(biome_name):
@@ -119,7 +124,8 @@ def load_terrain_art(biome_name):
                           top=image("top"), top_line=int(data.get("top_line", 0)),
                           plank=image("plank"), plank_line=int(data.get("plank_line", 0)),
                           plank_cap=image("plank_cap"),
-                          plank_cap_solid=int(data.get("plank_cap_solid", 0)))
+                          plank_cap_solid=int(data.get("plank_cap_solid", 0)),
+                          spikes=image("spikes"))
     except (OSError, ValueError, KeyError, TypeError, pygame.error) as error:
         print(f"[terrain] assets/terrain/{biome_name}/terrain.json: {error}. "
               f"Drawing the ground in code.", flush=True)
@@ -218,7 +224,7 @@ def render_terrain(grid, biome, seed, rock_texture, art=None):
         erode_edges(surface, grid, rng)
         draw_art_tops(surface, grid, art, biome, rng)
         draw_art_planks(surface, grid, art, biome, rng)
-        draw_hazards(surface, grid, biome, rng)
+        draw_hazards(surface, grid, biome, rng, art.spikes)
         return surface.convert_alpha()
 
     # 4a. Dark rim on exposed side and bottom edges.
@@ -249,15 +255,23 @@ def render_terrain(grid, biome, seed, rock_texture, art=None):
     return surface.convert_alpha()
 
 
-def draw_hazards(surface, grid, biome, rng):
-    """Steps 6-7: spikes, and stalactites under cave ceilings."""
-    # 6. Spikes.
-    for ty in range(grid.height):
+def draw_hazards(surface, grid, biome, rng, spike_art=None):
+    """Steps 6-7: spikes (painted strip or drawn thorns), and stalactites
+    under cave ceilings."""
+    # 6. Spikes. Thorns point down only when hanging from a ceiling.
+    hanging = lambda x, y: is_solid(grid, x, y - 1) and not is_solid(grid, x, y + 1)  # noqa: E731
+    if spike_art is not None:
+        flipped = pygame.transform.flip(spike_art, False, True)
+        for down in (False, True):
+            spikes = lambda x, y, d=down: grid.cells[y][x] == SPIKE and hanging(x, y) == d  # noqa: E731
+            for ty, tx0, tx1 in runs(grid, spikes):
+                strip = tile_strip(flipped if down else spike_art, tx0 * TILE, (tx1 + 1) * TILE)
+                y = ty * TILE * K if down else (ty + 1) * TILE * K - strip.get_height()
+                surface.blit(strip, (round(tx0 * TILE * K), round(y)))
+    for ty in range(grid.height if spike_art is None else 0):
         for tx in range(grid.width):
             if grid.cells[ty][tx] == SPIKE:
-                # Thorns point down only when hanging from a ceiling.
-                hanging = is_solid(grid, tx, ty - 1) and not is_solid(grid, tx, ty + 1)
-                pointing_up = not hanging
+                pointing_up = not hanging(tx, ty)
                 draw_spikes(surface, tx * TILE, ty * TILE, pointing_up, biome, rng)
 
     # 7. Stalactites under cave ceilings.

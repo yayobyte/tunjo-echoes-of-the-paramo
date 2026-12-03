@@ -18,6 +18,21 @@ at WORLD_SCALE (src/raster/hires.py) with the hand-written algorithms:
 Creatures are drawn facing right; the AnimationSet mirrors them once for
 the left, and builds the white hit-flash frames.
 
+Pickups and props are painted when their art exists in assets/items/
+(made by tools/prep_terrain.py --kind sprite); without it the code-drawn
+versions below are used:
+    gold_pile, coin          a heap of Muisca tejuelos (the hammered gold
+                             discs the Muisca traded with) and one tejuelo:
+                             the nugget enemies drop, and the HUD's gold icon
+    golden_heart, condor_feather   the two relics
+    altar_dark, altar_lit    the altar, cold and with its flame (used only
+                             as a pair, so the two always match)
+    gate                     the Sunken Temple Gate, scaled to its Tiled rect
+    wall_stone               the breakable walls' stonework (the gold cracks
+                             of each damage stage are still drawn on it)
+    fog_seal                 the Fog Seal, scaled to cover its Tiled rect
+                             (its ends cropped, never stretched)
+
 Tools / AI assistance: written with Claude Code (Claude Opus 5.5, Anthropic).
 """
 
@@ -26,7 +41,7 @@ from math import atan2, cos, pi, sin
 import pygame
 
 from src.core.animation import from_frames
-from src.core.config import GOLD, GOLD_DARK, WORLD_SCALE
+from src.core.config import GAME_ROOT, GOLD, GOLD_DARK, WORLD_SCALE
 from src.raster.hires import canvas, curve, disc, line, pixel, polygon, polyline, rect, ring
 
 OUTLINE = (22, 26, 30)
@@ -200,6 +215,22 @@ def feather_index(vx, vy):
 
 # -- pickups and props ---------------------------------------------------------
 
+ITEMS_DIR = GAME_ROOT / "assets" / "items"
+
+
+def painted_item(name):
+    """assets/items/<name>.png, converted; None if it's missing or unreadable
+    (a notice; the caller draws its own)."""
+    path = ITEMS_DIR / f"{name}.png"
+    if not path.is_file():
+        return None
+    try:
+        return pygame.image.load(str(path)).convert_alpha()
+    except pygame.error as error:
+        print(f"[items] assets/items/{name}.png: {error}. Drawing it in code.", flush=True)
+        return None
+
+
 def make_items():
     """Gold, the Golden Heart and the Condor Feather pickups."""
     gold = canvas(18, 12)
@@ -224,12 +255,17 @@ def make_items():
     polygon(feather, [(9, 0), (16, 10), (14, 30), (9, 38), (4, 30), (2, 10)], GOLD_DARK)
     polygon(feather, [(9, 3), (14, 11), (12, 29), (9, 34), (6, 29), (4, 11)], GOLD)
     curve(feather, (9, 2), (8, 14), (10, 26), (9, 39), (120, 80, 30))
-    return {"gold": gold.convert_alpha(), "nugget": nugget.convert_alpha(),
-            "golden_heart": heart.convert_alpha(), "double_jump": feather.convert_alpha()}
+    return {"gold": painted_item("gold_pile") or gold.convert_alpha(),
+            "nugget": painted_item("coin") or nugget.convert_alpha(),
+            "golden_heart": painted_item("golden_heart") or heart.convert_alpha(),
+            "double_jump": painted_item("condor_feather") or feather.convert_alpha()}
 
 
 def make_altar():
     """Stone altar with a bowl: 'dark' (unlit) and 'lit' (gold flame)."""
+    dark, lit = painted_item("altar_dark"), painted_item("altar_lit")
+    if dark is not None and lit is not None:
+        return {"dark": dark, "lit": lit}
     sprites = {}
     for state in ("dark", "lit"):
         s = canvas(44, 52)
@@ -248,19 +284,36 @@ def make_altar():
     return sprites
 
 
-def make_wall(width, height, hits, rock_texture):
+def make_wall(width, height, hits, rock_texture, sealed=False):
     """Breakable wall: one Surface per damage stage, cracks growing per hit.
-    width, height in world pixels; rock_texture at screen resolution."""
+    width, height in world pixels; rock_texture at screen resolution.
+    sealed: the Fog Seal, one stage: its painting if there is one."""
+    if sealed:
+        seal = painted_item("fog_seal")
+        if seal is not None:                             # cover the rect, keep the aspect
+            w, h = width * WORLD_SCALE, height * WORLD_SCALE
+            k = max(w / seal.get_width(), h / seal.get_height())
+            seal = pygame.transform.smoothscale(seal, (round(seal.get_width() * k),
+                                                       round(seal.get_height() * k)))
+            box = pygame.Rect(0, 0, w, h)
+            box.center = seal.get_rect().center
+            return [seal.subsurface(box).copy().convert_alpha()]
     base = canvas(width, height)
-    base.fill((*STONE_DARK, 255))
     bw, bh = base.get_size()
-    for ty in range(0, bh, rock_texture.get_height()):
-        for tx in range(0, bw, rock_texture.get_width()):
-            base.blit(rock_texture, (tx, ty), special_flags=pygame.BLEND_RGB_MULT)
-    for y in range(0, height, 20):                                   # stacked blocks
-        line(base, (0, y), (width - 1, y), OUTLINE, 0.67)
-        x = 0 if (y // 20) % 2 else width // 2
-        line(base, (x, y), (x, min(y + 19, height - 1)), OUTLINE, 0.67)
+    stone = painted_item("wall_stone")
+    if stone is not None:                                    # painted stonework
+        for ty in range(0, bh, stone.get_height()):
+            for tx in range(0, bw, stone.get_width()):
+                base.blit(stone, (tx, ty))
+    else:
+        base.fill((*STONE_DARK, 255))
+        for ty in range(0, bh, rock_texture.get_height()):
+            for tx in range(0, bw, rock_texture.get_width()):
+                base.blit(rock_texture, (tx, ty), special_flags=pygame.BLEND_RGB_MULT)
+        for y in range(0, height, 20):                               # stacked blocks
+            line(base, (0, y), (width - 1, y), OUTLINE, 0.67)
+            x = 0 if (y // 20) % 2 else width // 2
+            line(base, (x, y), (x, min(y + 19, height - 1)), OUTLINE, 0.67)
     for p0, p1 in (((0, 0), (width - 1, 0)), ((0, 0), (0, height - 1)),
                    ((width - 1, 0), (width - 1, height - 1)),
                    ((0, height - 1), (width - 1, height - 1))):
@@ -280,6 +333,10 @@ def make_wall(width, height, hits, rock_texture):
 
 def make_gate(width, height):
     """The Sunken Temple Gate: a carved stone door with gold inlay."""
+    painted = painted_item("gate")
+    if painted is not None:
+        return pygame.transform.smoothscale(painted, (width * WORLD_SCALE,
+                                                      height * WORLD_SCALE)).convert_alpha()
     s = canvas(width, height)
     polygon(s, [(0, height), (0, 24), (width // 2, 0), (width, 24), (width, height)], OUTLINE)
     polygon(s, [(4, height), (4, 26), (width // 2, 5), (width - 4, 26), (width - 4, height)],

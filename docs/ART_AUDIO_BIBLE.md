@@ -12,7 +12,7 @@ The art direction and plan for the art and audio upgrade (`docs/art-audio-upgrad
   - footsteps, a small code change (§7, §8).
 - **Every paid generation** is still quoted and approved one at a time.
 
-**Credits spent:** Phase C (music) used 2,250, as estimated: 7 Lyria 3 Pro tracks at 300 (one test, then five) and 3 Lyria 3 clips at 150. The balance went from 15,820 to 13,570. Then 150 more replaced the `pickup` cue, which the author found too much like salsa: 13,420 left. Phase D (sound effects) used no credits: Kenney's CC0 packs, which the author downloaded (kenney.nl refuses scripted downloads).
+**Credits spent:** Phase C (music) used 2,250, as estimated: 7 Lyria 3 Pro tracks at 300 (one test, then five) and 3 Lyria 3 clips at 150. The balance went from 15,820 to 13,570. Then 150 more replaced the `pickup` cue, which the author found too much like salsa: 13,420 left. Phase D (sound effects) used no credits: Kenney's CC0 packs, which the author downloaded (kenney.nl refuses scripted downloads). The painted ground, spikes and gold (after the upgrade, December 2026) used 2,080: 350 for the páramo pilot (10,230 → 9,880) 1,730 for the other biomes, the spikes and the gold (9,880 → 8,150), and 900 for the props, the relics and a new cliff plank (8,150 → 7,250); see `art_src/terrain/*/SOURCE.txt` and `art_src/items/SOURCE.txt`.
 
 ## 1. Services available (checked on 30 November 2026)
 

@@ -1,0 +1,60 @@
+The pickups and props (source images). The gold: Muisca tejuelos, the small hammered gold
+discs the Muisca used in trade. gold_pile is the pile on the floor (a Tiled
+`gold` point); coin is one tejuelo: the nugget an enemy drops, and the HUD's
+gold icon (scaled to 12 design units once, src/ui/hud.py). Processed into
+assets/items/ by tools/prep_terrain.py --kind sprite; without them the
+code-drawn gold of src/entities/sprites.py is used.
+
+Generated on 3 December 2026 with Artlist, GPT Image 2.6 (Flare, 2K, medium
+quality, 1:1, transparent background), image-to-image, 110 credits each,
+in the same batch as the terrain. The reference was one frame of Tunjo's
+own sprite sheet (assets/sprites/tunjo/tunjo.png), so the gold is the same
+polished gold as the hero. Shortened:
+
+gold_pile.png  a small loose heap of five or six thick, slightly irregular
+               hammered gold tejuelos (a few stamped with a tiny spiral), a
+               few raw nuggets and gold dust, on a flat base; warm gold, bright
+               highlights, amber shadows; transparent around.
+coin.png       one thick hand-hammered round gold tejuelo almost face-on, a
+               stamped spiral in the centre, a worn rim; transparent around.
+
+Processed with:
+    python3 tools/prep_terrain.py items/gold_pile --kind sprite --height 36 --alpha-clip 40,200
+    python3 tools/prep_terrain.py items/coin      --kind sprite --height 30 --alpha-clip 40,200
+
+The relics and props, generated the same day (GPT Image 2.6, Flare, 2K,
+medium, image-to-image, transparent background unless noted; 900 credits
+in all: 7 images in one batch, 790, then the lit altar, 110). The relics'
+reference was the same Tunjo frame; the props' was a crop of
+art_src/backgrounds/temple/near.png (carved Muisca stones):
+
+golden_heart.png    a plump heart of hammered Muisca gold with a raised
+                    spiral filigree and a beaded rim, softly glowing.
+condor_feather.png  one large Andean condor flight feather of hammered gold,
+                    upright, a clear spine and engraved vanes (it came with a
+                    soft glow, removed by a stronger --alpha-clip).
+altar_dark.png      a squat waist-high Muisca stone pedestal carved with step,
+                    zigzag and spiral bands, a wide shallow bowl on top, empty
+                    and cold, a little moss.
+altar_lit.png       an edit of altar_dark (image-to-image from it, "keep the
+                    altar exactly identical"): a golden flame in the bowl and
+                    the carved spiral glowing faintly gold.
+wall_stone.png      (opaque, 1:1) tileable dry-laid wall of irregular grey
+                    stone blocks with dark gaps, hairline cracks and moss: the
+                    breakable walls (the gold cracks per hit are drawn on it).
+fog_seal.png        (9:16) a tall narrow monolith of dark stone with a deep
+                    glowing spiral seal glyph, wrapped in bands of pale mist
+                    and bound with dark cords.
+gate.png            (9:16) a carved two-leaf stone temple door with a stepped
+                    pointed top, Muisca geometric carvings and a gold-inlaid
+                    sun disc with spiral rings at its centre.
+
+Processed with:
+    python3 tools/prep_terrain.py items/golden_heart   --kind sprite --height 78  --alpha-clip 40,200
+    python3 tools/prep_terrain.py items/condor_feather --kind sprite --height 120 --alpha-clip 110,235
+    python3 tools/prep_terrain.py items/altar_dark     --kind sprite --height 180 --alpha-clip 40,200 --pair items/altar_lit
+    python3 tools/prep_terrain.py items/wall_stone     --kind sprite --height 360
+    python3 tools/prep_terrain.py items/fog_seal       --kind sprite --height 432 --alpha-clip 40,200
+    python3 tools/prep_terrain.py items/gate           --kind sprite --height 504 --alpha-clip 40,200
+The game scales the gate to its Tiled rectangle, and the Fog Seal to cover
+its rectangle (cropping its ends, never stretching it).

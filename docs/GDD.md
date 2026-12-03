@@ -32,7 +32,7 @@ The core experience is **precise, responsive movement in a world that feels aliv
 - swaying frailejones (the tall, furry-leaved plants of the páramo);
 - light glowing from the lagoon.
 
-The playable ground (rock, moss, grass, planks, spikes, water, waterfalls, vines) is drawn from each room's collision tiles by graphics algorithms written by hand for the course. Behind it, each biome has a stack of painted parallax layers of a real Colombian landscape.
+The playable ground (rock, moss, grass, planks, spikes, water, waterfalls, vines) is built from each room's collision tiles by graphics algorithms written by hand for the course; the ground, its grassy edges, the planks and the spikes are filled with painted textures made in each biome's painting style, so the platforms belong to the same world as the backgrounds. Behind it, each biome has a stack of painted parallax layers of a real Colombian landscape.
 
 The project is a **vertical slice**: one zone of 8 rooms, completed in about 15–25 minutes. It is built so it can grow later.
 
@@ -160,7 +160,7 @@ Each rule states what happens, under what condition, and the consequence. One ti
 - **Projectiles can be slashed** out of the air.
 - **Taking damage:** touching an enemy, a projectile or spikes costs 1 health mask. Tunjo flashes white, is knocked back, loses control for 0.2 s, and is **invulnerable for 1.0 s** (blinking).
 - **Spikes and falling out of a room** cost a mask and put Tunjo back on the last safe ground.
-- **Enemies** flash white and are knocked back when hit (except the heavy toad), and drop gold nuggets when defeated.
+- **Enemies** flash white and are knocked back when hit (except the heavy toad), and drop gold when defeated: *tejuelos*, the small hammered gold discs the Muisca traded with (the gold piles in the rooms are heaps of them). The altars, the breakable walls, the Fog Seal, the temple gate and the two relics are painted in the same style.
 - **Hit-stop and shake:** a successful hit freezes the whole world for 45 ms (70 ms on a kill, 90 ms when Tunjo is hurt, 250 ms when the condor falls), and the screen shakes in proportion. The shake can be turned off in Options.
 
 **Health and healing:**
