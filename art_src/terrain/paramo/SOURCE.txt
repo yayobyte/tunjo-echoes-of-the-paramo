@@ -1,0 +1,37 @@
+The páramo's painted ground (source images): the inside of the ground, its
+grass edge and the one-way plank. Used by the frailejón slopes, the Altar
+of Mist and the ridge of frailejones. Processed into assets/terrain/paramo/
+by tools/prep_terrain.py; the pieces and their walkable lines are listed in
+assets/terrain/paramo/terrain.json.
+
+All generated on 3 December 2026 with Artlist, GPT Image 2.6 (Flare, 2K,
+medium quality), image-to-image. The reference was a crop of the bottom
+45 % of art_src/backgrounds/paramo/near.png (its frailejones, rocks and
+grass, on a dark slate backdrop), so the ground shares the painting's
+style and palette. 350 credits in all: fill 130 (1:1, opaque), top 110 and
+plank 110 (16:9, transparent background). Every prompt began "Highly
+detailed digital matte painting in exactly the style, palette and
+brushwork of the reference image (a high Andean páramo at blue dusk)" and
+ended "Smooth realistic brushwork, not pixel art, no dithering, no text".
+Shortened:
+
+fill.png    a seamless, tileable square texture: the inside of the ground in
+            cross-section; dark peaty páramo soil packed with rounded stones
+            under pale grey-green lichen, thin pale roots, pockets of moss;
+            edge to edge, no sky, no grass on top, flat front-on view; even
+            diffuse light, no directional shadow, medium-dark value.
+top.png     one long horizontal strip seen from the side, the top edge of the
+            ground: moss cushions, short tussock grass, tiny silver-green
+            frailejón rosettes and lichen pebbles on a dark peaty soil lip;
+            a level walkable line across the middle, grass rising a little
+            above it, soil with hanging roots fading out below; tileable
+            horizontally; fully transparent above and below.
+plank.png   one long horizontal weathered rough-hewn log beam, side view,
+            grey-brown old wood with cracks, a little lichen and moss on top,
+            lashed with wrapped fibre rope in two or three places; about an
+            eighth of the image's height; fully transparent around it.
+
+Processed with:
+    python3 tools/prep_terrain.py paramo/fill  --kind fill  --size 480
+    python3 tools/prep_terrain.py paramo/top   --kind top   --height 90 --alpha-clip 40,200
+    python3 tools/prep_terrain.py paramo/plank --kind plank --height 30 --alpha-clip 40,200

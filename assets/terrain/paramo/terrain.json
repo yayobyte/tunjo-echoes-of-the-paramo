@@ -1,0 +1,9 @@
+{
+  "fill": "fill.png",
+  "top": "top.png",
+  "top_line": 18,
+  "plank_cap": "plank_cap.png",
+  "plank": "plank.png",
+  "plank_line": 2,
+  "plank_cap_solid": 40
+}

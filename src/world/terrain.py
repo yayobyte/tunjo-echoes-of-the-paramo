@@ -1,9 +1,41 @@
 """
-Procedural terrain: turns a room's collision grid into painted rock.
+Terrain: turns a room's collision grid into the ground Tunjo walks on.
 
-Nothing here is a hand-painted tile. Starting from the grid, built ONCE
-when the room loads, into a single Surface at screen resolution (the room
-in world pixels times WORLD_SCALE; shapes rasterized by src/raster/hires.py):
+Built ONCE when the room loads, into a single Surface at screen resolution
+(the room in world pixels times WORLD_SCALE; shapes rasterized by
+src/raster/hires.py). Nothing is a hand-placed tile: every shape comes from
+the grid. Two looks share those shapes:
+
+Painted ground (a biome with assets/terrain/<biome>/terrain.json, made by
+tools/prep_terrain.py from painted images in the backgrounds' style):
+    {"fill": "fill.png",                   the inside of the ground, tileable
+     "top": "top.png", "top_line": 18,     the grass edge; its row 18 lies on
+                                           the tile top
+     "plank": "plank.png", "plank_line": 2,
+     "plank_cap": "plank_cap.png", "plank_cap_solid": 40}
+                                           the beam's end, drawn at both ends of
+                                           a run; its first 40 px replace the beam
+1. Body: horizontal runs of solid tiles are filled white (rectangles), and
+   the fill texture is tiled over them, multiplied in (BLEND_RGB_MULT).
+2. Shading: the breadth-first depth (code-drawn step 3, below) times a low-frequency
+   value-noise map (one value per tile, fractal_2d, 0.80-1.0), smooth-scaled
+   to room size and multiplied in: darker toward the inside of a mass, and
+   the texture's repeat broken up by soft patches.
+3. Erosion: exposed sides and bottoms are cut 0.5-2.5 world px inward
+   along a chain of cubic Bézier segments, and exposed top corners are
+   rounded (a Bézier quarter), both as scanline-filled polygons written
+   with transparent pixels, so the blocks stop reading as rectangles.
+   Tops are never cut, so what looks walkable is walkable.
+4. Top edge: along each exposed top, the top strip is tiled (aligned to
+   the room, so neighbouring runs continue each other) with its line on
+   the tile top. At an open corner its end is cut along the same Bézier
+   curve as the rounded corner.
+5. Planks: the plank strip tiled along each one-way run, its line on the
+   tile top, with the end cap at both ends (the right one mirrored).
+6-7. Spikes and stalactites as below.
+A missing or damaged terrain.json gives a notice and the code-drawn look.
+
+Code-drawn ground (no terrain art):
 
 1. Rock body: horizontal runs of solid tiles become filled rectangles.
 2. Texture: a tileable value-noise texture is tiled over the room and
@@ -24,16 +56,24 @@ in world pixels times WORLD_SCALE; shapes rasterized by src/raster/hires.py):
 Tools / AI assistance: written with Claude Code (Claude Opus 5.5, Anthropic).
 """
 
+import json
 import random
 from collections import deque
+from dataclasses import dataclass
 
 import pygame
 
-from src.core.config import TILE, WORLD_SCALE
+from src.core.config import GAME_ROOT, TILE, WORLD_SCALE
 from src.physics.tiles import ONEWAY, SOLID, SPIKE
 from src.raster.bezier import sample
 from src.raster.hires import curve, line, polygon, polyline, rect
-from src.raster.noise import tileable_noise_2d
+from src.raster.noise import fractal_2d, tileable_noise_2d
+
+TERRAIN_DIR = GAME_ROOT / "assets" / "terrain"
+K = WORLD_SCALE
+ERODE = (0.5, 2.5)                  # world px cut into exposed sides and bottoms
+CORNER = 3.0                        # world px: radius of a rounded top corner
+CLEAR = (0, 0, 0, 0)
 
 TEXTURE_SIZE = 96 * WORLD_SCALE     # screen px (96 world px), tiled over the rock
 MAX_DEPTH = 5
@@ -43,6 +83,52 @@ RIM = 1.34                          # dark rim on exposed sides, world px
 def scale(color, factor):
     """Darken or lighten an RGB color by a factor."""
     return tuple(max(0, min(255, round(c * factor))) for c in color)
+
+
+@dataclass
+class TerrainArt:
+    """A biome's painted ground pieces (converted Surfaces) and where their
+    walkable line is (rows of the strip, screen px)."""
+
+    fill: pygame.Surface
+    top: pygame.Surface = None
+    top_line: int = 0
+    plank: pygame.Surface = None
+    plank_line: int = 0
+    plank_cap: pygame.Surface = None
+    plank_cap_solid: int = 0          # screen px of the cap that fully replaces the beam
+
+
+def load_terrain_art(biome_name):
+    """The biome's TerrainArt, or None if it has none (or a damaged one: a
+    message, never a crash; the code-drawn ground is used)."""
+    path = TERRAIN_DIR / biome_name / "terrain.json"
+    if not path.is_file():
+        return None
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+
+        def image(key, alpha=True):
+            name = data.get(key)
+            if not name:
+                return None
+            surface = pygame.image.load(str(path.parent / name))
+            return surface.convert_alpha() if alpha else surface.convert()
+
+        return TerrainArt(fill=image("fill", alpha=False) or _missing("fill"),
+                          top=image("top"), top_line=int(data.get("top_line", 0)),
+                          plank=image("plank"), plank_line=int(data.get("plank_line", 0)),
+                          plank_cap=image("plank_cap"),
+                          plank_cap_solid=int(data.get("plank_cap_solid", 0)))
+    except (OSError, ValueError, KeyError, TypeError, pygame.error) as error:
+        print(f"[terrain] assets/terrain/{biome_name}/terrain.json: {error}. "
+              f"Drawing the ground in code.", flush=True)
+        return None
+
+
+def _missing(key):
+    """A required piece is missing from terrain.json."""
+    raise KeyError(f"'{key}' is required")
 
 
 def make_rock_texture():
@@ -98,30 +184,42 @@ def is_solid(grid, tx, ty):
     return grid.get(tx, ty) == SOLID
 
 
-def render_terrain(grid, biome, seed, rock_texture):
-    """Build the cached terrain Surface of one room."""
+def render_terrain(grid, biome, seed, rock_texture, art=None):
+    """Build the cached terrain Surface of one room (art: the biome's
+    TerrainArt, or None for the code-drawn ground)."""
     rng = random.Random(seed)
     width, height = (v * WORLD_SCALE for v in grid.pixel_size)
     surface = pygame.Surface((width, height), pygame.SRCALPHA)
 
-    # 1. Rock body from horizontal runs of solid tiles.
+    # 1. Body from horizontal runs of solid tiles; 2. its texture, multiplied.
+    body = (255, 255, 255) if art else biome.rock
     for ty, tx0, tx1 in runs(grid, lambda x, y: grid.cells[y][x] == SOLID):
-        rect(surface, biome.rock, tx0 * TILE, ty * TILE, (tx1 - tx0 + 1) * TILE, TILE)
+        rect(surface, body, tx0 * TILE, ty * TILE, (tx1 - tx0 + 1) * TILE, TILE)
+    texture = art.fill if art else rock_texture
+    tw, th = texture.get_size()
+    for y in range(0, height, th):
+        for x in range(0, width, tw):
+            surface.blit(texture, (x, y), special_flags=pygame.BLEND_RGB_MULT)
 
-    # 2. Grain: multiply the tiled noise texture (only rock pixels are opaque).
-    for y in range(0, height, TEXTURE_SIZE):
-        for x in range(0, width, TEXTURE_SIZE):
-            surface.blit(rock_texture, (x, y), special_flags=pygame.BLEND_RGB_MULT)
-
-    # 3. Depth shading, one pixel per tile, smooth-scaled to room size.
+    # 3. Depth shading, one pixel per tile, smooth-scaled to room size
+    # (painted ground: times soft value-noise patches that hide the repeat).
     depth = depth_map(grid)
     shade = pygame.Surface((grid.width, grid.height))
     for ty in range(grid.height):
         for tx in range(grid.width):
             g = 255 - depth[ty][tx] * 26 if grid.cells[ty][tx] == SOLID else 255
+            if art:
+                g = round(g * (0.80 + 0.20 * fractal_2d(tx / 5, ty / 5, 3, seed)))
             shade.set_at((tx, ty), (g, g, g))
     shade = pygame.transform.smoothscale(shade, (width, height))
     surface.blit(shade, (0, 0), special_flags=pygame.BLEND_RGB_MULT)
+
+    if art:
+        erode_edges(surface, grid, rng)
+        draw_art_tops(surface, grid, art, biome, rng)
+        draw_art_planks(surface, grid, art, biome, rng)
+        draw_hazards(surface, grid, biome, rng)
+        return surface.convert_alpha()
 
     # 4a. Dark rim on exposed side and bottom edges.
     rim = scale(biome.rock, 0.55)
@@ -147,6 +245,12 @@ def render_terrain(grid, biome, seed, rock_texture):
     for ty, tx0, tx1 in runs(grid, lambda x, y: grid.cells[y][x] == ONEWAY):
         draw_plank(surface, tx0 * TILE, (tx1 + 1) * TILE, ty * TILE, biome, rng)
 
+    draw_hazards(surface, grid, biome, rng)
+    return surface.convert_alpha()
+
+
+def draw_hazards(surface, grid, biome, rng):
+    """Steps 6-7: spikes, and stalactites under cave ceilings."""
     # 6. Spikes.
     for ty in range(grid.height):
         for tx in range(grid.width):
@@ -163,7 +267,131 @@ def render_terrain(grid, biome, seed, rock_texture):
         for ty, tx0, tx1 in ceiling:
             draw_stalactites(surface, tx0 * TILE, (tx1 + 1) * TILE, (ty + 1) * TILE, biome, rng)
 
-    return surface.convert_alpha()
+
+# -- painted ground -----------------------------------------------------------
+
+def bezier_chain(start, end, rng, depth):
+    """Points along a wavy edge from start to end (world px): consecutive
+    cubic Bézier segments whose offset across the edge, depth(rng), varies.
+    Returns (along, across) pairs; the caller maps them onto the edge."""
+    points = []
+    a, off = start, depth(rng)
+    while a < end:
+        b = min(end, a + rng.uniform(8, 20))
+        off2 = depth(rng)
+        p1 = (a + (b - a) / 3, off + rng.uniform(-0.6, 0.6))
+        p2 = (a + 2 * (b - a) / 3, off2 + rng.uniform(-0.6, 0.6))
+        seg = sample((a, off), p1, p2, (b, off2), 8)
+        points.extend(seg if not points else seg[1:])
+        a, off = b, off2
+    return points
+
+
+def vertical_runs(grid, predicate):
+    """Vertical runs (tx, ty_start, ty_end_inclusive) of tiles matching predicate."""
+    result = []
+    for tx in range(grid.width):
+        start = None
+        for ty in range(grid.height + 1):
+            match = ty < grid.height and predicate(tx, ty)
+            if match and start is None:
+                start = ty
+            elif not match and start is not None:
+                result.append((tx, start, ty - 1))
+                start = None
+    return result
+
+
+def open_top(grid, tx, ty):
+    """A solid tile whose top is exposed (Tunjo can stand on it)."""
+    return grid.cells[ty][tx] == SOLID and grid.get(tx, ty - 1) != SOLID
+
+
+def erode_edges(surface, grid, rng):
+    """Step 3: cut exposed sides and bottoms along wavy Bézier edges, and
+    round exposed top corners (transparent scanline polygons)."""
+    depth = lambda r: r.uniform(*ERODE)                        # noqa: E731
+    for side in (-1, 1):                                       # left, right faces
+        exposed = lambda x, y, s=side: (grid.cells[y][x] == SOLID      # noqa: E731
+                                        and not is_solid(grid, x + s, y))
+        for tx, ty0, ty1 in vertical_runs(grid, exposed):
+            edge = tx * TILE + (TILE if side > 0 else 0)
+            top = ty0 * TILE + (CORNER if open_top(grid, tx, ty0) else 0)
+            chain = bezier_chain(top, (ty1 + 1) * TILE, rng, depth)
+            inward = -side
+            pts = [(edge + side, top)] + [(edge + inward * d, y) for y, d in chain]
+            polygon(surface, pts + [(edge + side, (ty1 + 1) * TILE)], CLEAR)
+    bottoms = lambda x, y: (grid.cells[y][x] == SOLID and y + 1 < grid.height  # noqa: E731
+                            and not is_solid(grid, x, y + 1))
+    for ty, tx0, tx1 in runs(grid, bottoms):
+        edge = (ty + 1) * TILE
+        chain = bezier_chain(tx0 * TILE, (tx1 + 1) * TILE, rng, depth)
+        pts = [(tx0 * TILE, edge + 1)] + [(x, edge - d) for x, d in chain]
+        polygon(surface, pts + [((tx1 + 1) * TILE, edge + 1)], CLEAR)
+    for ty, tx0, tx1 in runs(grid, lambda x, y: open_top(grid, x, y)):
+        top = ty * TILE
+        for tx, side in ((tx0, -1), (tx1, 1)):
+            if is_solid(grid, tx + side, ty):
+                continue                                       # a wall, not a corner
+            edge = tx * TILE + (TILE if side > 0 else 0)
+            polygon(surface, corner_cut(edge, top, side), CLEAR)
+
+
+def corner_cut(edge, top, side, radius=CORNER):
+    """The region outside a rounded top corner: a cubic Bézier quarter from
+    the side (radius below the top) to the top (radius inside the edge)."""
+    inward = -side
+    arc = sample((edge, top + radius), (edge, top + radius * 0.45),
+                 (edge + inward * radius * 0.45, top), (edge + inward * radius, top), 8)
+    return [(edge + side, top - 1)] + arc + [(edge + side, top + radius)]
+
+
+def tile_strip(strip, x0, x1):
+    """The strip tiled from room x0 to x1 (world px), aligned to the room's
+    origin so neighbouring runs continue each other. Screen-px Surface."""
+    sw, sh = strip.get_size()
+    left, right = round(x0 * K), round(x1 * K)
+    out = pygame.Surface((right - left, sh), pygame.SRCALPHA)
+    x = -(left % sw)
+    while x < right - left:
+        out.blit(strip, (x, 0))
+        x += sw
+    return out
+
+
+def draw_art_tops(surface, grid, art, biome, rng):
+    """Step 4: the grass strip along each exposed top (or the moss lip)."""
+    for ty, tx0, tx1 in runs(grid, lambda x, y: open_top(grid, x, y)):
+        x0, x1, top = tx0 * TILE, (tx1 + 1) * TILE, ty * TILE
+        if art.top is None:
+            draw_moss_lip(surface, x0, x1, top, biome, rng)
+            continue
+        strip = tile_strip(art.top, x0, x1)
+        line_y = art.top_line / K                           # world px inside the strip
+        for tx, side, edge in ((tx0, -1, 0), (tx1, 1, x1 - x0)):
+            if not is_solid(grid, tx + side, ty):           # an open corner: round it
+                polygon(strip, [(x, y + line_y) for x, y in corner_cut(edge, 0, side)], CLEAR)
+        surface.blit(strip, (round(x0 * K), round(top * K) - art.top_line))
+
+
+def draw_art_planks(surface, grid, art, biome, rng):
+    """Step 5: the plank strip along each one-way run (or the drawn plank)."""
+    for ty, tx0, tx1 in runs(grid, lambda x, y: grid.cells[y][x] == ONEWAY):
+        x0, x1, top = tx0 * TILE, (tx1 + 1) * TILE, ty * TILE
+        if art.plank is None:
+            draw_plank(surface, x0, x1, top, biome, rng)
+            continue
+        strip = tile_strip(art.plank, x0, x1)
+        cap = art.plank_cap
+        if cap is not None and cap.get_width() * 2 <= strip.get_width():
+            # The cap's solid part replaces the beam; its faded inner side
+            # blends over it.
+            cw, solid = cap.get_width(), art.plank_cap_solid
+            strip.fill(CLEAR, (0, 0, solid, strip.get_height()))
+            strip.fill(CLEAR, (strip.get_width() - solid, 0, solid, strip.get_height()))
+            strip.blit(cap, (0, 0))
+            strip.blit(pygame.transform.flip(cap, True, False), (strip.get_width() - cw, 0))
+        surface.blit(strip, (round(x0 * K), round(top * K) - art.plank_line))
 
 
 def draw_moss_lip(surface, x0, x1, top, biome, rng):

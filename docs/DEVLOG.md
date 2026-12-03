@@ -1241,6 +1241,38 @@ How it looks in motion needs the author's eyes on the Ally.
 
 ---
 
+## Painted ground, phase T1: the páramo (pilot)
+
+**Why:** the author found that everything has painted or rendered art except the ground the game is played on: flat grey blocks with a thin green line and 7-px brown planks, out of step with the paintings. The author left the service to Claude: **Artlist, GPT Image 2.6**, the model all the painted backgrounds came from. The plan: the páramo first, then the other biomes after the author's verdict.
+
+- **Art** (Artlist, GPT Image 2.6, image-to-image, 2K medium; 350 credits, balance 10,230 → 9,880). The reference was a crop of the páramo's own `near.png` (its frailejones, rocks and grass), so the style and palette match:
+  - `fill`: the inside of the ground, peaty soil packed with lichen-covered stones and roots (opaque, tiled both ways);
+  - `top`: the ground's edge, moss cushions, tussock grass and small frailejón rosettes on a soil lip with hanging roots (transparent strip);
+  - `plank`: a weathered log beam lashed with fibre rope (transparent strip).
+  Sources and prompts: `art_src/terrain/paramo/` and `SOURCE.txt`; credited in `assets/CREDITS.md`.
+- **`tools/prep_terrain.py`** (new; pygame and the standard library, like `prep_background.py`, whose `mix()` it reuses):
+  - `fill`: scaled to 480 screen px and made seamless on both axes (the cross-fade formula of `prep_background.py`, on columns and then rows);
+  - `top` and `plank`: halo removed (`--alpha-clip`), cropped to their opaque rows, scaled to a height (90 and 30 screen px), made seamless horizontally. Each strip's walkable line (the first row where 60 % of the columns are opaque) is measured and written to `terrain.json`. The plank's real cut end is kept as an end cap.
+- **`src/world/terrain.py`:** a biome with `assets/terrain/<biome>/terrain.json` gets painted ground; the others keep the code-drawn ground unchanged. The shapes are still the hand-written algorithms':
+  - body from tile runs, with the fill texture multiplied in;
+  - the depth shading (BFS) times soft value-noise patches (`fractal_2d`, one value per tile) to hide the texture's repeat;
+  - **erosion:** exposed sides and bottoms are cut 0.5–2.5 world px inward along cubic Bézier chains, and open top corners are rounded with a Bézier quarter (scanline polygons written with transparent pixels). Tops are never cut, so what looks walkable is walkable;
+  - the grass strip along each exposed top, aligned to the room so neighbouring runs continue, its line on the tile top, its end rounded the same way at an open corner;
+  - the plank strip along each one-way run, with the end cap at both ends (the right one mirrored);
+  - spikes and stalactites unchanged.
+  The pieces are loaded once per biome into the AssetCache's "global" scope (`convert()` / `convert_alpha()`); the room's terrain Surface is built once at load, as before. A missing or damaged `terrain.json` prints a notice and falls back to the code-drawn ground.
+- **Collision is unchanged:** no `niveles/` file was touched and no physics code changed.
+- **Verified headless** (scratch folder, dummy drivers):
+  - screenshots of the slopes (three spots), the Altar of Mist and the ridge, before and after;
+  - load time per room is unchanged (slopes 229 ms against 239 before, altar 143 against 174, ridge 172 against 209; the first room of a run includes start-up);
+  - draw cost per frame is unchanged (5.3–6.1 ms against 5.6–6.7 before);
+  - the lagoon, caves, nest and temple still load with the code-drawn ground;
+  - a damaged `terrain.json`, one without `fill`, one naming a missing image, and an absent one: each gives a notice (or nothing, for the absent one) and the code-drawn ground, never a crash;
+  - `tools/build.sh` and the Windows workflow bundle all of `assets/`, so `assets/terrain/` needs no new `--add-data` line (the builds themselves weren't run).
+- **Not verified:** how it looks on a real screen and on the Ally; whether the fill's repeat shows on long floors; walking and landing on the new planks by hand (the collision code is unchanged, but nobody has played it); the spikes are still the light code-drawn thorns and may look out of place against the painted ground (left as they are for readability, to be decided).
+
+---
+
 ## Not verified yet (needs a person, a real screen or the Ally)
 - The menus driven with the Ally's controller. They use the same actions confirmed on the Ally, but haven't been tried there.
 - The Fullscreen toggle in Options, on the Ally.

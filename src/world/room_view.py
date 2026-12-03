@@ -2,7 +2,8 @@
 RoomView: everything visual about the current room, built at load time.
 
 It asks the AssetCache for each piece, so shared assets (rock texture,
-fog texture, glow sprites) are built once per run, and the room's own art
+a biome's painted ground pieces, fog texture, glow sprites) are built once
+per run, and the room's own art
 (terrain, parallax, decor, fog bands) lives in the "room" scope that is
 unloaded on the next room change.
 
@@ -33,7 +34,7 @@ from src.fx.water import WaterLayer
 from src.world.background import ParallaxBackground
 from src.world.biomes import get_biome
 from src.world.decor import place_decor
-from src.world.terrain import make_rock_texture, render_terrain
+from src.world.terrain import load_terrain_art, make_rock_texture, render_terrain
 
 GOLD_GLOW = (232, 176, 80)
 MARKER_COLORS = {"enemy": (220, 80, 80), "gold": (240, 200, 80), "altar": (240, 220, 160),
@@ -66,7 +67,10 @@ class RoomView:
         rock_texture = assets.get("rock_texture", make_rock_texture, "global")
         fog_texture = assets.get(("fog_texture", biome.fog),
                                  lambda: make_fog_texture(biome.fog, seed=11), "global")
-        self.terrain = assets.get("terrain", lambda: render_terrain(grid, biome, seed, rock_texture))
+        terrain_art = assets.get(("terrain_art", biome.name),
+                                 lambda: load_terrain_art(biome.name), "global")
+        self.terrain = assets.get("terrain", lambda: render_terrain(grid, biome, seed, rock_texture,
+                                                                    terrain_art))
         self.fog = assets.get("fog", lambda: Fog(fog_texture, biome.fog, fog_level))
         self.background = assets.get("background", lambda: self.fog.washed(
             ParallaxBackground(biome, room_h)))
