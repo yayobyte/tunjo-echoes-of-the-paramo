@@ -35,3 +35,28 @@ Clean transparency, so no --alpha-clip:
 In layers.json the temple (mid) is raised (lift 0.20) and the stones (near)
 lowered (lift -0.02): at first a carved stele stood in front of the
 temple's doorway and the lake was hidden behind the ground.
+
+Foreground objects (added later; GPT Image 2.6, Flare, 2K medium,
+transparent, image-to-image from the crop of near.png used for the terrain,
+110 credits each). Each prompt asked for the object "very close to the
+camera ... dark and slightly out of focus, as if very near the lens, with
+soft edges, deep shadow and only a little rim light; low contrast",
+standing on the image's bottom edge:
+fore_stela.png  a broken carved Muisca stela, leaning, moss and reeds at its base.
+fore_reeds.png  tall lagoon reeds with seed heads and red bromeliads among stones.
+They are the "props" layer of layers.json (sparse, in front of the
+characters, src/world/painted.py). Processed with:
+    python3 tools/prep_terrain.py temple/fore_stela --kind fore --shade 0.75 --blur 2.5 --opacity 0.9 --alpha-clip 40,200 --height 760
+    python3 tools/prep_terrain.py temple/fore_reeds --kind fore --shade 0.75 --blur 2.5 --opacity 0.9 --alpha-clip 40,200 --height 600
+
+Not used in the game (the author's call): the foreground objects of this
+biome were removed, because the play happens low in the view here and they
+would stand in front of it. The sources stay here; their processed images
+were deleted from assets/.
+
+Later the author asked for the stela at the beginning of the Sunken Temple
+Gate (fore_at "fore_stela.png@430": on screen as soon as Tunjo enters).
+Its only opaque edge pixels are in the bottom 6 % of the object, below the
+screen (the layer's lift puts its bottom 86 px under the view). It was
+processed again; the reeds stay unused (they would stand on Tunjo's first
+steps there).

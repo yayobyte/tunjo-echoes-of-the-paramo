@@ -11,7 +11,7 @@
  "tilewidth": 24,
  "tileheight": 24,
  "nextlayerid": 3,
- "nextobjectid": 6,
+ "nextobjectid": 7,
  "properties": [
   {
    "name": "title",
@@ -37,6 +37,11 @@
    "name": "fog_level",
    "type": "float",
    "value": 0.35
+  },
+  {
+   "name": "fore_at",
+   "type": "string",
+   "value": "fore_palm.png@720"
   }
  ],
  "tilesets": [
@@ -1556,6 +1561,18 @@
        "value": "stone_condor"
       }
      ]
+    },
+    {
+     "id": 6,
+     "name": "nest_entrance",
+     "type": "altar",
+     "x": 420.0,
+     "y": 456,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true
     }
    ]
   }

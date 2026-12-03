@@ -36,12 +36,23 @@ Kinds:
 
 - spikes: a row of thorns, the same way as top but with no line: its
   bottom row is the base, laid on the spike tile's bottom ("spikes").
+- side: a RIGHT side face of the ground (moss and roots on its edge, the
+  rock fading out to its left), tiled down every exposed vertical face
+  (mirrored for left faces). Halo removed, cropped, scaled to --width,
+  seamless vertically; its edge column (the last one where LINE_COVER of
+  the rows are opaque) is saved as "side_edge".
+- fore: a foreground object for the painted parallax
+  (art_src/backgrounds/<biome>/<name> -> assets/backgrounds/<biome>/<name>.png):
+  cropped, scaled to --height, put in soft focus (scaled down by --blur and
+  back up), darkened (* --shade) and made translucent (* --opacity), like
+  something very near the lens. Listed in the biome's layers.json as a
+  "props" layer (src/world/painted.py).
 - sprite: an item or prop (items/<name>: art_src/items/<name> ->
   assets/items/<name>.png, no terrain.json): cropped to its opaque box,
   halo removed (--alpha-clip, at 4x the final size), scaled to --height
-  screen px. --pair items/<other> crops and scales a second image of the
-  same size with the same box (the union of both), so two states of one
-  prop line up (the altar unlit and lit).
+  screen px. --pair items/<other> [...] crops and scales more images of the
+  same size with the same box (the union of all), so the states of one
+  prop line up (the altar unlit and lit, a wall's damage stages).
 
 Optional --match K (0..1): moves each channel's mean and spread K of the
 way toward the ground of the biome's painted near layer
@@ -131,6 +142,18 @@ def opaque_rows(image):
     return rows[0], rows[-1]
 
 
+def side_edge(image):
+    """The last column (from the left) where LINE_COVER of the rows are
+    opaque: the face's edge in a right side strip; the fringe beyond it
+    hangs outside the rock."""
+    w, h = image.get_size()
+    edge = 0
+    for x in range(w):
+        if sum(image.get_at((x, y))[3] >= 128 for y in range(0, h, 2)) >= LINE_COVER * h / 2:
+            edge = x
+    return edge
+
+
 def surface_line(image):
     """The first row where LINE_COVER of the columns are opaque."""
     w, h = image.get_size()
@@ -191,7 +214,8 @@ def main():
     """Process one image into one ground piece."""
     parser = argparse.ArgumentParser(description="Make a ground texture or strip from an image.")
     parser.add_argument("name", help="<biome>/<piece> without extension (e.g. paramo/fill)")
-    parser.add_argument("--kind", choices=("fill", "top", "plank", "spikes", "sprite"),
+    parser.add_argument("--kind", choices=("fill", "top", "plank", "spikes", "sprite", "side",
+                                           "fore"),
                         required=True)
     parser.add_argument("--size", type=int, default=480, help="fill: side in screen px")
     parser.add_argument("--height", type=int, default=90, help="top/plank: height in screen px")
@@ -199,8 +223,13 @@ def main():
     parser.add_argument("--alpha-clip", default="", help="A,B: alpha < A -> 0, > B -> 255")
     parser.add_argument("--trim", type=float, default=0.03, help="plank: cut from each end")
     parser.add_argument("--match", type=float, default=0.0, help="0..1 toward the near layer")
-    parser.add_argument("--pair", default="", help="sprite: another items/<name> cropped and "
-                        "scaled the same way (e.g. an altar unlit and lit)")
+    parser.add_argument("--width", type=int, default=84, help="side: width in screen px")
+    parser.add_argument("--shade", type=float, default=0.6, help="fore: darken (multiply)")
+    parser.add_argument("--blur", type=float, default=3.0, help="fore: soft focus, in screen px")
+    parser.add_argument("--opacity", type=float, default=0.85, help="fore: alpha multiplier")
+    parser.add_argument("--pair", nargs="*", default=[], help="sprite: other items/<name> "
+                        "cropped and scaled the same way (an altar unlit and lit, a wall's "
+                        "damage stages)")
     args = parser.parse_args()
     if "/" not in args.name:
         fail("name must be <biome>/<piece>")
@@ -208,14 +237,15 @@ def main():
 
     pygame.init()
     pygame.display.set_mode((1, 1))
-    source = find_source(args.name, ROOT / "art_src" if args.kind == "sprite" else SRC)
+    base = {"sprite": ROOT / "art_src", "fore": ROOT / "art_src" / "backgrounds"}
+    source = find_source(args.name, base.get(args.kind, SRC))
     image = pygame.image.load(str(source)).convert_alpha()
 
     if args.kind == "sprite":                                # an item, not ground
         images = {piece: image}
-        if args.pair:                                        # same box, same scale
-            images[args.pair.split("/", 1)[-1]] = pygame.image.load(
-                str(find_source(args.pair, ROOT / "art_src"))).convert_alpha()
+        for other in args.pair:                              # same box, same scale
+            images[other.split("/", 1)[-1]] = pygame.image.load(
+                str(find_source(other, ROOT / "art_src"))).convert_alpha()
         box = None
         for im in images.values():
             if im.get_size() != image.get_size():
@@ -245,6 +275,43 @@ def main():
         image = seam_y(seam_x(image, args.seam), args.seam)
         image = image.convert()                              # opaque
         save(image, biome, piece, {"fill": f"{piece}.png"})
+        return
+
+    if args.kind == "side":                                  # a vertical strip
+        w0, h0 = image.get_size()
+        image = pygame.transform.smoothscale(image, (w0 // 2, h0 // 2))
+        if args.alpha_clip:
+            lo, hi = (float(v) for v in args.alpha_clip.split(","))
+            alpha_clip(image, lo, hi)
+        box = image.get_bounding_rect(min_alpha=24)
+        image = image.subsurface(box).copy()
+        w1, h1 = image.get_size()
+        image = pygame.transform.smoothscale(image, (args.width, round(h1 * args.width / w1)))
+        edge = side_edge(image)
+        image = seam_y(image, args.seam)
+        save(image, biome, piece, {"side": f"{piece}.png", "side_edge": edge})
+        return
+
+    if args.kind == "fore":                                  # a foreground object
+        box = image.get_bounding_rect(min_alpha=64)
+        image = image.subsurface(box).copy()
+        work = min(1.0, args.height * 2 / box.height)
+        image = pygame.transform.smoothscale(
+            image, (round(box.width * work), round(box.height * work)))
+        if args.alpha_clip:
+            lo, hi = (float(v) for v in args.alpha_clip.split(","))
+            alpha_clip(image, lo, hi)
+        final = (max(1, round(box.width * args.height / box.height)), args.height)
+        if args.blur > 0:                                    # soft focus: down, then up
+            small = (max(1, round(final[0] / args.blur)), max(1, round(final[1] / args.blur)))
+            image = pygame.transform.smoothscale(image, small)
+        image = pygame.transform.smoothscale(image, final)
+        shade = round(255 * args.shade)
+        image.fill((shade, shade, shade, round(255 * args.opacity)),
+                   special_flags=pygame.BLEND_RGBA_MULT)
+        out = ROOT / "assets" / "backgrounds" / biome / f"{piece}.png"
+        pygame.image.save(image, str(out))
+        print(f"[prep_terrain] -> {out.relative_to(ROOT)}  {final[0]}x{final[1]}")
         return
 
     # top / plank: a horizontal strip.

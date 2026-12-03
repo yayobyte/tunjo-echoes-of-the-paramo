@@ -37,6 +37,11 @@
    "name": "fog_level",
    "type": "float",
    "value": 0.1
+  },
+  {
+   "name": "fore_at",
+   "type": "string",
+   "value": "fore_palm.png@300, fore_banana.png@1560, fore_palm.png@1671"
   }
  ],
  "tilesets": [

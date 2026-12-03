@@ -30,3 +30,9 @@ spikes.png (in assets/terrain/cliff/) is a copy of the páramo's processed
 rock-shard strip (assets/terrain/paramo/spikes.png, see
 art_src/terrain/paramo/SOURCE.txt): the cliff had no spikes until the
 Updraft Chasm's redesign, and broken grey rock suits it. No new generation.
+
+side.png (added later, in a batch of 15 with the foreground objects: GPT
+            Image 2.6, Flare, 2K medium, 9:16, transparent, image-to-image from
+            the same reference, 110 credits) one vertical strip: the RIGHT side
+            face of a ledge, fractured grey-brown rock strata, moss, small ferns, mountain grass and roots in its cracks; the left side fading out; tileable vertically.
+    python3 tools/prep_terrain.py cliff/side --kind side --width 84 --alpha-clip 40,200

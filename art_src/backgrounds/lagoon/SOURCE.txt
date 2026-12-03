@@ -141,3 +141,30 @@ near_b.png (a second panel for near.png)
   near.png is now processed with:
     python3 tools/prep_background.py lagoon/near --append near_b --seam-mode fade
   (3278 x 1080; the panels overlap by 6 % with a cross-fade.)
+
+Foreground objects (added later; GPT Image 2.6, Flare, 2K medium,
+transparent, image-to-image from the crop of near.png used for the terrain,
+110 credits each). Each prompt asked for the object "very close to the
+camera ... dark and slightly out of focus, as if very near the lens, with
+soft edges, deep shadow and only a little rim light; low contrast",
+standing on the image's bottom edge:
+fore_hut.png  a small old coffee-farm hut: whitewashed bahareque, red clay tile roof, banana leaves.
+fore_thicket.png  a thicket of coffee bushes with red berries, banana leaves and tall grass.
+They are the "props" layer of layers.json (sparse, in front of the
+characters, src/world/painted.py). Processed with:
+    python3 tools/prep_terrain.py lagoon/fore_hut --kind fore --shade 0.75 --blur 2.5 --opacity 0.9 --alpha-clip 40,200 --height 560
+    python3 tools/prep_terrain.py lagoon/fore_thicket --kind fore --shade 0.75 --blur 2.5 --opacity 0.9 --alpha-clip 40,200 --height 480
+
+Not used in the game (the author's call): the foreground objects of this
+biome were removed, because the play happens low in the view here and they
+would stand in front of it. The sources stay here; their processed images
+were deleted from assets/.
+
+Later the author asked for some foreground objects back in the Lagoon Shore,
+out of the play's way. The hut (9 % of its left edge opaque) and the
+thicket are cut by their image's edges, so the lagoon borrows the cliff's
+wax palm and banana plant (copies of assets/backgrounds/cliff/fore_palm.png
+and fore_banana.png; sources in art_src/backgrounds/cliff/): the same
+Quindío coffee country as this painting. They are placed by hand with the
+room's fore_at (the palm early, where only its thin trunk crosses Tunjo; the banana after the high platform, settling left of the door); the
+biome's props layer has chance 0, so no other lagoon room gets random ones.

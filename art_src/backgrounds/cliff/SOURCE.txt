@@ -47,3 +47,16 @@ they were processed with --alpha-clip:
 
 The foreground is lowered (lift -0.12) and at 85 % opacity in layers.json,
 as in the páramo.
+
+Foreground objects (added later; GPT Image 2.6, Flare, 2K medium,
+transparent, image-to-image from the crop of near.png used for the terrain,
+110 credits each). Each prompt asked for the object "very close to the
+camera ... dark and slightly out of focus, as if very near the lens, with
+soft edges, deep shadow and only a little rim light; low contrast",
+standing on the image's bottom edge:
+fore_palm.png  a Quindío wax palm: slender ringed trunk, feathery crown, ferns at its foot.
+fore_banana.png  a banana plant with huge torn leaves and ferns.
+They are the "props" layer of layers.json (sparse, in front of the
+characters, src/world/painted.py). Processed with:
+    python3 tools/prep_terrain.py cliff/fore_palm --kind fore --shade 0.75 --blur 2.5 --opacity 0.9 --alpha-clip 40,200 --height 1000
+    python3 tools/prep_terrain.py cliff/fore_banana --kind fore --shade 0.75 --blur 2.5 --opacity 0.9 --alpha-clip 40,200 --height 700

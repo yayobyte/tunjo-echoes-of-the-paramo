@@ -49,3 +49,27 @@ Processed with:
 
 The foreground is lowered (lift -0.12) and at 80 % opacity in layers.json:
 at first it covered the ridge's spike pit.
+
+Foreground objects (added later; GPT Image 2.6, Flare, 2K medium,
+transparent, image-to-image from the crop of near.png used for the terrain,
+110 credits each). Each prompt asked for the object "very close to the
+camera ... dark and slightly out of focus, as if very near the lens, with
+soft edges, deep shadow and only a little rim light; low contrast",
+standing on the image's bottom edge:
+fore_frailejon.png  a giant frailejón: shaggy trunk in a skirt of dead leaves, a big silver-green rosette.
+fore_puya.png  a lichen-covered boulder with a puya and its flower stalk, tussock grass.
+They are the "props" layer of layers.json (sparse, in front of the
+characters, src/world/painted.py). Processed with:
+    python3 tools/prep_terrain.py paramo/fore_frailejon --kind fore --shade 0.75 --blur 2.5 --opacity 0.9 --alpha-clip 40,200 --height 900
+    python3 tools/prep_terrain.py paramo/fore_puya --kind fore --shade 0.75 --blur 2.5 --opacity 0.9 --alpha-clip 40,200 --height 520
+
+Not used in the game (the author's call): the foreground objects of this
+biome were removed, because the play happens low in the view here and they
+would stand in front of it. The sources stay here; their processed images
+were deleted from assets/.
+
+Later the author asked for objects back in the Frailejón Slopes and the Ridge
+of Frailejones, placed by hand (fore_at). fore_frailejon.png is whole (no
+opaque pixels on its sides or top) and was processed again; fore_puya.png
+stays unused (12-16 % of its side edges are opaque: a flat cut). The
+biome's props layer has chance 0, so the Altar of Mist gets none.

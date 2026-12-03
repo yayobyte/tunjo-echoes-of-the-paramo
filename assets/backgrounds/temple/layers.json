@@ -1,9 +1,10 @@
 {
   "layers": [
-    {"image": "sky.png",   "speed": 0.02, "vspeed": 0.01, "lift": 0.42},
-    {"image": "far.png",   "speed": 0.07, "lift": 0.20},
-    {"image": "mid.png",   "speed": 0.16, "lift": 0.20},
-    {"image": "near.png",  "speed": 0.38, "lift": -0.02},
-    {"image": "front.png", "speed": 1.35, "lift": -0.12, "opacity": 0.85, "front": true}
+    {"image": "sky.png", "speed": 0.02, "vspeed": 0.01, "lift": 0.42},
+    {"image": "far.png", "speed": 0.07, "lift": 0.2},
+    {"image": "mid.png", "speed": 0.16, "lift": 0.2},
+    {"image": "near.png", "speed": 0.38, "lift": -0.02},
+    {"image": "front.png", "speed": 1.35, "lift": -0.12, "opacity": 0.85, "front": true},
+    {"props": ["fore_stela.png"], "speed": 1.6, "spacing": 1800, "chance": 0.0, "lift": -0.08, "front": true}
   ]
 }

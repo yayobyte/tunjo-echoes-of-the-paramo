@@ -21,3 +21,9 @@ top.png     horizontal strip: worn flat-topped carved capstones with a thin
 Processed with:
     python3 tools/prep_terrain.py temple/fill --kind fill --size 480
     python3 tools/prep_terrain.py temple/top --kind top --height 72 --alpha-clip 40,200
+
+side.png (added later, in a batch of 15 with the foreground objects: GPT
+            Image 2.6, Flare, 2K medium, 9:16, transparent, image-to-image from
+            the same reference, 110 credits) one vertical strip: the RIGHT side
+            face of a ledge, the worn, chipped corner of fitted carved temple blocks, moss and grass in the joints; the left side fading out; tileable vertically.
+    python3 tools/prep_terrain.py temple/side --kind side --width 84 --alpha-clip 40,200

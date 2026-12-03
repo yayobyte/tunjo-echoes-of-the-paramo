@@ -10,7 +10,10 @@ The contract of a room file (niveles/*.tmj):
   enemy, breakable_wall, sealed_wall, glow, gate, camera_bounds, hint,
   water, waterfall, updraft (rising wind, src/world/updraft.py). Doors need the
   properties target_room and target_door, and their name is the door id;
-- map properties: biome, music, fog_level, parallax_preset.
+- map properties: biome, music, fog_level, parallax_preset, and optionally
+  fore_spacing / fore_chance (the room's own foreground-object spacing and
+  chance) or fore_at (foreground objects placed by hand,
+  "image.png@x, ..."), src/world/painted.py.
 
 Only the collision layer is read as tiles: all room art is generated in
 code from it (terrain.py).

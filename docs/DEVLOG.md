@@ -1360,6 +1360,105 @@ How it looks in motion needs the author's eyes on the Ally.
 
 ---
 
+## Painted side faces, and a foreground layer near the lens
+
+**Why:** the author found the platforms' vertical faces too sharp (only the tops had painted edges), and asked for a parallax layer closest to the screen where a tree, other natural objects or a small house pass now and then in front of Tunjo.
+
+- **Art** (Artlist, GPT Image 2.6, image-to-image from each biome's reference, 15 images, 1,650 credits approved by the author before generating; balance 7,250 → 5,600):
+  - 5 **side strips**, one per biome: a right side face with moss, roots, ferns or worn carved stone on its edge, the rock fading out toward the inside;
+  - 10 **foreground objects**, two per biome, dark and in soft focus (the author's choice): a giant frailejón and a puya with a boulder (páramo), a small farm hut and a coffee and banana thicket (lagoon), a wax palm and a banana plant (cliff), a stalagmite and a mossy boulder (caves), a broken carved stela and reeds with bromeliads (temple).
+  Sources and prompts: the `SOURCE.txt` of each `art_src/terrain/<biome>/` and `art_src/backgrounds/<biome>/`.
+- **Side faces** (`terrain.py`, step 3b `draw_art_sides`): the strip is tiled down every exposed left and right face (mirrored for left faces), its edge column (`side_edge`, measured by the tool) on the face, aligned to the room so faces continue each other, clipped to the face's run; drawn before the grass tops, which cover its upper end. `prep_terrain.py --kind side`.
+- **Foreground layer** (`painted.py`, `PropLayer`; a `"props"` entry in `layers.json`, `front`): the layer's scroll line (speed 1.6, faster than the world) is cut into slots 1,800 world px wide; each slot holds one object, which one and where in the slot drawn from a generator seeded with the slot and the room (the room's seed now reaches `load_painted`). Placement is stable, differs per room, and only visible slots are touched. `prep_terrain.py --kind fore` crops, scales, softens (down and back up by --blur), darkens (×0.75) and makes it 90 % opaque.
+  - A first setting (55 % chance per 1,100-px slot) gave streaks: the lagoon showed no object at all, the temple always one. With one object per wider slot, an object is in view at about 42–54 % of camera positions in the slopes, ridge, lagoon and caves.
+- **Verified headless:** screenshots of every biome with the side faces (the slopes' and ridge's pillars, the chasm's walls, the temple's wall); the foreground objects drawn in front of Tunjo (the temple's stela); a camera sweep measuring how often an object is in view, per room (numbers above); load time unchanged; drawing 5.3–6.3 ms (was 4.8–5.7 ms).
+- **Not verified, and known:**
+  - how the side faces and the passing objects look in motion on a real screen and on the Ally, and whether a passing object ever hides a hazard at a bad moment;
+  - narrow rooms (fixed in the next entry): the temple room is barely wider than the screen, so an object was in view almost all the time; the Updraft Chasm is one screen wide, so its objects never came into view;
+  - the ~0.5–1 ms more per frame on the Ally.
+
+---
+
+## Foreground objects: per-room settings, and a fade over Tunjo
+
+**Why:** the author asked for a per-room setting for the two narrow rooms where the foreground objects were always (temple) or never (chasm) on screen.
+
+- **Per-room settings:** the Tiled map properties `fore_spacing` and `fore_chance` override the biome's `layers.json` for one room (`RoomView` → `ParallaxBackground` → `load_painted`). Measured over every reachable camera position (both axes), then set:
+  - **Sunken Temple Gate:** spacing 2,400 → an object is in view at 48 % of camera positions (95 % before);
+  - **Updraft Chasm:** spacing 900 → 20 %. That is the most this room can show: the layer is anchored to the room's bottom, so its objects only come into view while the camera is near the chasm's floor (higher up they'd be floating in the air). Any spacing up to 900 gives 20 %.
+- **A fade over Tunjo** (`PropLayer`, all rooms): with spacing 700 the chasm's camera barely panned, so a banana plant stood still in front of Tunjo and nearly hid him. Now an object whose opaque box overlaps Tunjo's screen rect (plus a margin) steps down to 30 % opacity, one level per frame (1.0, 0.8, 0.6, 0.45, 0.3), and back up when he's clear. The faded copies are made once at load (alpha multiplied into the pixels). `play_scene` passes Tunjo's screen rect through `draw_foreground`.
+- **Verified headless:** the live layers read the overrides (temple 2,400, chasm 900; the slopes keep the biome's 1,800); behind an object, its level reached 30 % within two frames; screenshots of the chasm's floor (the banana plants framing the screen, Tunjo clear) and of the fade.
+- **Noticed, then fixed at the author's request (next entry):** at the very bottom of the Updraft Chasm, a band of stretched pixels showed just above the floor.
+- **Not verified:** the fade's feel in motion; the other rooms' objects with Tunjo walking behind them on a real screen.
+
+---
+
+## The painted layers' filler: soft instead of streaked
+
+**Why:** at the bottom of the Updraft Chasm a band of vertical streaks showed just above the floor. Each painted back layer continues below its bottom edge with a filler (so the pale sky never shows between a slow layer and the ground); the filler was the image's last row stretched straight down, so every leaf in that row became a streak. The author asked to fix it.
+
+- **`painted.make_filler`** (built once per layer at load):
+  - colour: the layer's bottom 48 px averaged and blurred sideways (smooth-scaled down to 1/64 of the width and back up): the painting's colours without its detail;
+  - it darkens gently with depth (×1.0 down to ×0.7);
+  - its top 48 px overlap the painting with alpha rising 0 → 255, so the detail melts into it instead of stopping on a line (drawn from `bottom − FILLER_FADE`).
+  The fog's colour wash still bakes into it, as before.
+- **Verified headless:** the chasm's floor view, before and after (crops of the same spot: streaks, then a soft fade); a first try with a 1/24 blur still showed steps in tone, so the blur was widened; every room rendered and loaded, drawing 4.8–6.3 ms.
+- **Not verified:** a faint step in tone remains where a layer's image repeats (its tiling seam, at the left of the chasm shot); it reads as a soft shadow, but it's for the author to judge on a real screen.
+
+---
+
+## Foreground objects: fewer rooms, only whole objects, no fade
+
+**Why (the author, after seeing them):** in the first room, the last one and the frailejón rooms the play happens right where the objects pass, so they can't stay there; some objects were cut by their image's edges and showed as a flat cut, not a thing (the caves' boulder, the lagoon's thicket, "etc."); and the fade when Tunjo crosses one didn't feel good.
+
+- **Rooms:** the `props` layer was removed from the lagoon, páramo and temple biomes (Lagoon Shore, Frailejón Slopes, Altar of Mist, Ridge of Frailejones, Sunken Temple Gate). It stays in the cliff rooms (Updraft Chasm, Condor Nest) and the Fog Caves. The temple's `fore_spacing` / `fore_chance` were removed with it; the chasm keeps its own.
+- **Whole objects only:** each source image was checked for opaque pixels on its left, right and top edges. Cut: the caves' boulder (29 % and 31 % of its side edges opaque) and the lagoon's thicket (60 % and 35 %). Whole: the wax palm, the banana plant, the stalagmite (and the frailejón, now unused). The cliff keeps the palm and the banana, the caves the stalagmite.
+- **No fade:** the objects stay solid when Tunjo passes behind them; the fade code (faded copies, per-slot levels, Tunjo's rect passed down through `draw_foreground`) was removed.
+- **Files:** the 7 processed images no longer used were deleted from `assets/backgrounds/` (they would only have added to the build); their sources stay in `art_src/backgrounds/`, each `SOURCE.txt` says why.
+- **Verified headless:** each biome's loaded stack (props in the cliff and the caves only, 2 and 1 images); every room loads (draw 5.0–6.3 ms); screenshots of the caves (a stalagmite passing, whole) and the chasm's floor (banana plants, whole, solid).
+- **Not verified:** with no fade, whether an object ever stands in front of Tunjo at a bad moment in the chasm or the caves (on a real screen).
+
+---
+
+## Foreground objects back in the Lagoon Shore, placed by hand
+
+**Why:** the author missed the foreground objects in the first room, as long as they stay out of the play's way.
+
+- **`fore_at`** (a Tiled map property, `painted.PropLayer`): places named objects by hand instead of the random slots, e.g. `"fore_palm.png@300, fore_banana.png@1560"`. Each object is centred on the screen when the camera's centre is at that room x, and moves at the layer's speed: screen x of its centre = view_w / 2 + (x − camera centre x) × speed × K.
+- **What goes there:** the lagoon's own hut and thicket are cut by their image's edges, so the room borrows the cliff's wax palm and banana plant (copies of the processed images; the lagoon painting is the same Quindío coffee country). The biome's props layer has chance 0, so only rooms that place objects by hand get any.
+- **Where:** the camera stops scrolling at a room's ends, so an object placed there stops moving and can sit on Tunjo (a first try put the banana by the door: it covered him there). Objects must pass where the camera is still moving. Placed at x 300 (the palm: early on, only its thin trunk near Tunjo) and x 1560 (the banana: after the high platform, settling left of the door).
+- **Verified headless:** a scripted walk through the whole room, measuring with the objects' pixel masks how much of Tunjo is covered: the longest stretch with more than 25 % of him hidden is 0.62 s (the banana passing, around x 1480–1640), plus a moment at x 280 (the palm's trunk); clear at the spawn, the jump lesson, the platforms and the door. Screenshots at the spawn, the jump hint, after the platform and at the door. Every room loads.
+- **Not verified:** how the two passes feel in motion on a real screen; the banana briefly passes in front of the gold pile at x 1692.
+
+---
+
+## Foreground objects placed by hand in the slopes, the ridge and the temple
+
+**Why:** the author saw nothing in the Frailejón Slopes, the Ridge of Frailejones and the Sunken Temple Gate, and wanted the temple's object at the room's beginning.
+
+- **Images:** each candidate checked for opaque pixels on its sides and top. The giant frailejón is whole; the puya with its boulder is cut (12–16 % of its side edges opaque) and stays unused; the stela and the reeds have opaque edge pixels only in their bottom 6 % and 11 %, below the screen (the layer's lift puts its bottom 86 px under the view). The frailejón and the stela were processed again; the páramo and temple props layers have chance 0, so only the rooms with `fore_at` get objects (the Altar of Mist gets none).
+- **Spots** (an object covers Tunjo only while he is within about ±50 world px of its spot, as the camera carries it past; so each spot is kept away from enemies, spike pits, holes, walls and gold, and away from the room's ends where the camera stops):
+  - **Frailejón Slopes:** frailejones at x 1560 (between the gold at 1452 and the shaft; 1450 was tried first and covered Tunjo right as he took that gold) and x 2200 (the east side, settled clear of the door);
+  - **Ridge of Frailejones:** x 650 (166 px from the first spike pit) and x 2330 (between the breakable wall and the second moth; 2000 was tried first: 80 px from the second pit);
+  - **Sunken Temple Gate:** the stela at x 430, on screen from the moment Tunjo enters, sliding off to the left as he walks to the gate. The reeds were left out: at the start they would stand on his first steps.
+- **Verified headless:** each spot's distance to the nearest enemy, door, wall, gate or spike pit; screenshots of both objects in the slopes and the ridge and of the temple at its entrance; every room loads.
+- **Measured:** drawing in the páramo rooms rose to 7–8 ms per frame when a frailejón is on screen (it was ~6 ms): a 476×900 image blitted with per-pixel alpha. Within the 16.7 ms of 60 FPS on the Mac; the Ally is not measured.
+- **Not verified:** the passes in motion on a real screen; the frame cost on the Ally.
+
+---
+
+## A save before the condor, a palm in the nest, one more in the lagoon, painted cracked walls
+
+**Why (the author):** the nest's altar only lit after the fight, and the fight can be hard, so a save should come before it; a palm in the middle of the nest; one more object at the end of the Lagoon Shore; better cracked walls, with new art.
+
+- **Save before the fight:** a second altar, `nest_entrance`, on the nest's floor at x 420, near both entrances (the chasm's west door, the caves' drop) and 816 px from the condor (it wakes within 280). No `appears_after`, so it's lit from the start; a lost fight now restarts there. The altar beside the perch still lights after the fight. Verified headless: Tunjo reaches it with the condor still dormant, resting sets `last_altar` to (`condor_nest`, `nest_entrance`) and shows "Game saved".
+- **Nest palm:** `fore_at "fore_palm.png@720"`, the middle of the room: it passes on the way to the fight. During the fight the camera frames further right, so it's off-screen there; the author chose to keep it that way rather than inside the fight view.
+- **Lagoon:** a second palm at x 1671, settling between the banana and the door. The walk-through check: the longest stretch with more than a quarter of Tunjo hidden is still 0.62 s.
+- **Cracked walls** (Artlist, GPT Image 2.6, 330 credits, approved before generating; 5,600 → 5,270): three stages of one wall, the second and third as edits of the first so the stones line up (hairline cracks with a faint gold glow → cracks spreading, gold leaking → about to collapse, gold pouring through). `make_wall` uses them as a set, scaled to cover each wall's rect (`sprites.cover`, shared with the Fog Seal), in place of the drawn crack lines; the stonework and the drawn cracks stay as the fallback. `prep_terrain.py --pair` now takes several images. Verified headless: both walls (the caves' heart wall, the ridge's wall) at each of their three stages.
+- **Not verified:** the fight restarting at the new altar after a real defeat (the respawn path is the same as every altar's); the walls' break moment with the new art on a real screen.
+
+---
+
 ## Not verified yet (needs a person, a real screen or the Ally)
 - The menus driven with the Ally's controller. They use the same actions confirmed on the Ally, but haven't been tried there.
 - The Fullscreen toggle in Options, on the Ally.

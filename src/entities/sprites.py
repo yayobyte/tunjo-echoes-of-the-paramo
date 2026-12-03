@@ -28,8 +28,11 @@ versions below are used:
     altar_dark, altar_lit    the altar, cold and with its flame (used only
                              as a pair, so the two always match)
     gate                     the Sunken Temple Gate, scaled to its Tiled rect
-    wall_stone               the breakable walls' stonework (the gold cracks
-                             of each damage stage are still drawn on it)
+    wall_crack_0, _1, _2     a breakable wall's damage stages, painted (cracks
+                             spreading, gold light leaking through), scaled
+                             to cover its Tiled rect; used only as a set
+    wall_stone               otherwise, the walls' stonework, with the gold
+                             cracks of each damage stage drawn on it
     fog_seal                 the Fog Seal, scaled to cover its Tiled rect
                              (its ends cropped, never stretched)
 
@@ -284,20 +287,30 @@ def make_altar():
     return sprites
 
 
+def cover(image, width, height):
+    """The image scaled to cover a width x height (world px) rect, keeping
+    its aspect, centre-cropped: never stretched."""
+    w, h = width * WORLD_SCALE, height * WORLD_SCALE
+    k = max(w / image.get_width(), h / image.get_height())
+    image = pygame.transform.smoothscale(image, (round(image.get_width() * k),
+                                                 round(image.get_height() * k)))
+    box = pygame.Rect(0, 0, w, h)
+    box.center = image.get_rect().center
+    return image.subsurface(box).copy().convert_alpha()
+
+
 def make_wall(width, height, hits, rock_texture, sealed=False):
     """Breakable wall: one Surface per damage stage, cracks growing per hit.
     width, height in world pixels; rock_texture at screen resolution.
     sealed: the Fog Seal, one stage: its painting if there is one."""
     if sealed:
         seal = painted_item("fog_seal")
-        if seal is not None:                             # cover the rect, keep the aspect
-            w, h = width * WORLD_SCALE, height * WORLD_SCALE
-            k = max(w / seal.get_width(), h / seal.get_height())
-            seal = pygame.transform.smoothscale(seal, (round(seal.get_width() * k),
-                                                       round(seal.get_height() * k)))
-            box = pygame.Rect(0, 0, w, h)
-            box.center = seal.get_rect().center
-            return [seal.subsurface(box).copy().convert_alpha()]
+        if seal is not None:
+            return [cover(seal, width, height)]
+    painted = [painted_item(f"wall_crack_{i}") for i in range(3)]
+    if all(p is not None for p in painted):              # the painted damage stages
+        return [cover(painted[round(i * 2 / max(1, hits - 1))], width, height)
+                for i in range(hits)]
     base = canvas(width, height)
     bw, bh = base.get_size()
     stone = painted_item("wall_stone")

@@ -74,7 +74,10 @@ class RoomView:
                                                                     terrain_art))
         self.fog = assets.get("fog", lambda: Fog(fog_texture, biome.fog, fog_level))
         self.background = assets.get("background", lambda: self.fog.washed(
-            ParallaxBackground(biome, room_h)))
+            ParallaxBackground(biome, room_h, seed, {
+                "spacing": data.props.get("fore_spacing"),
+                "at": data.props.get("fore_at"),
+                "chance": data.props.get("fore_chance")})))
         self.water = assets.get("water", lambda: WaterLayer(data.objects, seed))
         self.decor = assets.get("decor", lambda: place_decor(grid, biome, seed))
 

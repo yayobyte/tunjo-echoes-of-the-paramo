@@ -42,10 +42,12 @@ def build_sky(top, bottom):
 class ParallaxBackground:
     """Sky + painted layers for one room, built once at room load."""
 
-    def __init__(self, biome, room_h):
-        """Build the sky and load the biome's painted layers."""
+    def __init__(self, biome, room_h, seed=0, props_override=None):
+        """Build the sky and load the biome's painted layers (seed: the
+        room's, so its foreground objects are placed differently;
+        props_override: the room's fore_spacing / fore_chance / fore_at, if any)."""
         self.sky = build_sky(biome.sky_top, biome.sky_bottom)
-        self.painted = load_painted(biome.name, room_h)
+        self.painted = load_painted(biome.name, room_h, seed, props_override)
 
     def draw(self, surface, camera_offset):
         """Sky, then the painted layers behind the play."""

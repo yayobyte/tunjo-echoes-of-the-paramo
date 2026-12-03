@@ -6,5 +6,7 @@
   "plank": "plank.png",
   "plank_line": 2,
   "plank_cap_solid": 40,
-  "spikes": "spikes.png"
+  "spikes": "spikes.png",
+  "side": "side.png",
+  "side_edge": 61
 }

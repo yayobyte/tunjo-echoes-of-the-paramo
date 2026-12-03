@@ -33,3 +33,21 @@ These came back with clean transparency (no halo), so no --alpha-clip:
     python3 tools/prep_background.py cave/mid --seam-mode fade --seam 0.06
     python3 tools/prep_background.py cave/near --seam-mode fade --seam 0.06
     python3 tools/prep_background.py cave/front --seam-mode fade --seam 0.06
+
+Foreground objects (added later; GPT Image 2.6, Flare, 2K medium,
+transparent, image-to-image from the crop of near.png used for the terrain,
+110 credits each). Each prompt asked for the object "very close to the
+camera ... dark and slightly out of focus, as if very near the lens, with
+soft edges, deep shadow and only a little rim light; low contrast",
+standing on the image's bottom edge:
+fore_stalagmite.png  a tall wet stalagmite column with moss and a fern.
+fore_boulder.png  a large mossy boulder covered in ferns.
+They are the "props" layer of layers.json (sparse, in front of the
+characters, src/world/painted.py). Processed with:
+    python3 tools/prep_terrain.py cave/fore_stalagmite --kind fore --shade 0.75 --blur 2.5 --opacity 0.9 --alpha-clip 40,200 --height 860
+    python3 tools/prep_terrain.py cave/fore_boulder --kind fore --shade 0.75 --blur 2.5 --opacity 0.9 --alpha-clip 40,200 --height 460
+
+Not used in the game: fore_boulder.png. The generated boulder runs off the
+image's left and right edges (29-31 % of those edge columns are opaque), so
+on screen it showed as a flat cut, not an object. Its processed image was
+deleted from assets/; the source stays here.

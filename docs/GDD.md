@@ -32,7 +32,7 @@ The core experience is **precise, responsive movement in a world that feels aliv
 - swaying frailejones (the tall, furry-leaved plants of the páramo);
 - light glowing from the lagoon.
 
-The playable ground (rock, moss, grass, planks, spikes, water, waterfalls, vines) is built from each room's collision tiles by graphics algorithms written by hand for the course; the ground, its grassy edges, the planks and the spikes are filled with painted textures made in each biome's painting style, so the platforms belong to the same world as the backgrounds. Behind it, each biome has a stack of painted parallax layers of a real Colombian landscape.
+The playable ground (rock, moss, grass, planks, spikes, water, waterfalls, vines) is built from each room's collision tiles by graphics algorithms written by hand for the course; the ground, its grassy edges, its side faces, the planks and the spikes are filled with painted textures made in each biome's painting style, so the platforms belong to the same world as the backgrounds. Closest to the screen, in the cliff rooms and the caves, a sparse layer of dark, soft-focus objects (a wax palm, a banana plant, a stalagmite) passes now and then in front of Tunjo, faster than the world, for depth. In the rooms where the play happens low in the view they are placed by hand, only where they pass Tunjo for a moment: two wax palms and a banana plant in the Lagoon Shore, a wax palm in the middle of the Condor Nest, giant frailejones in the Frailejón Slopes and the Ridge of Frailejones, a broken carved stela at the entrance of the Sunken Temple Gate. The Altar of Mist has none. Behind it, each biome has a stack of painted parallax layers of a real Colombian landscape.
 
 The project is a **vertical slice**: one zone of 8 rooms, completed in about 15–25 minutes. It is built so it can grow later.
 
@@ -219,7 +219,7 @@ One zone, the **Páramo de las Brumas** (the Misty Páramo), in 8 rooms. Rooms a
 | 2 | Frailejón Slopes | 2.5 × 2 | Teaches attacking; shows the shaft that can't be climbed yet | 2 Moss Beetles | 4 gold piles; the tall shaft (gate); the **Fog Seal** between the shaft and the east side, open once the condor is freed | ← 1, ↓ 6 (an open hole marked by a down arrow), ↑ 7 (double jump), → 3 (from the east side) |
 | 3 | Altar of the Mist | 1 × 1 | An altar: rest and save | — | Altar | ← 2 (the east side), → 4 |
 | 4 | Fog Caves | 2 × 2 | Platforming over spikes; teaches the pogo | 1 Moss Beetle, 2 Fog Moths | Breakable wall → **Golden Heart**; 4 gold piles | ← 3, ↓ 5 |
-| 5 | Stone Condor Nest | 1.5 × 1 | Mini-boss arena; the doors lock during the fight | The Stone Condor | **Condor Feather** and an altar, after the fight | ↑ 4, ← 6 |
+| 5 | Stone Condor Nest | 1.5 × 1 | Mini-boss arena; the doors lock during the fight | The Stone Condor | An altar by the entrance, before the fight (a lost fight restarts there); **Condor Feather** and a second altar, after the fight | ↑ 4, ← 6 |
 | 6 | Updraft Chasm | 1 × 3 | An updraft descent: glide over a spike field, weave down a shaft between spike nubs, ride a gust up over a wall, glide down to the nest's door; the same wind carries Tunjo back up | 2 Fog Moths, 1 Lagoon Toad | 4 gold piles (one on the wall's top, one in a spike-guarded alcove) | → 5, ↑ 2 |
 | 7 | Ridge of Frailejones | 3 × 1 | Combines every skill: double jump, pogo, combat | 2 Moss Beetles, 2 Fog Moths, 1 Lagoon Toad | 6 gold piles, a second breakable wall | ↓ 2, → 8 |
 | 8 | Sunken Temple Gate | 1 × 1 | End of the slice | — | The gate: touching it ends the run | ← 7 |

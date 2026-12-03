@@ -1,0 +1,14 @@
+La guia del video juego se encuentra aqui: 
+https://tunjo-echoes-of-the-paramo-web.vercel.app
+
+En esta guia se puede encontrar los pasos para instalar en MacOs, Linux y Windows
+
+Y el repositorio se encuentra aqui:
+https://github.com/yayobyte/tunjo-echoes-of-the-paramo
+
+El video explicatorio esta en la raiz del repositorio:
+
+
+El GDD Se encuentra aqui: 
+https://github.com/yayobyte/tunjo-echoes-of-the-paramo/blob/main/docs/GDD.md
+

@@ -1,5 +1,7 @@
 {
   "fill": "fill.png",
   "top": "top.png",
-  "top_line": 12
+  "top_line": 12,
+  "side": "side.png",
+  "side_edge": 71
 }

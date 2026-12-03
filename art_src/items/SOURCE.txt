@@ -58,3 +58,15 @@ Processed with:
     python3 tools/prep_terrain.py items/gate           --kind sprite --height 504 --alpha-clip 40,200
 The game scales the gate to its Tiled rectangle, and the Fog Seal to cover
 its rectangle (cropping its ends, never stretching it).
+
+The breakable walls' damage stages (added later; 330 credits). wall_crack_0
+was image-to-image from the temple's reference (9:16, transparent): a tall
+narrow wall of weathered dry-laid stones, hairline cracks, one glowing
+faintly gold from behind. wall_crack_1 and _2 are edits of wall_crack_0
+("keep the wall exactly identical ... only change: ..."), so the stones line
+up: 1) the cracks spread, small chips fall, more gold light leaks through;
+2) about to collapse, stones split and shifted, bright gold through the
+gaps. They replace the drawn gold crack lines; the game scales each to
+cover the wall's Tiled rect (never stretched). Processed together, so they
+share one crop:
+    python3 tools/prep_terrain.py items/wall_crack_0 --kind sprite --height 360 --alpha-clip 40,200 --pair items/wall_crack_1 items/wall_crack_2

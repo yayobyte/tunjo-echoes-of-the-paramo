@@ -22,3 +22,9 @@ Processed with:
     python3 tools/prep_terrain.py lagoon/fill --kind fill --size 480
     python3 tools/prep_terrain.py lagoon/top --kind top --height 90 --alpha-clip 40,200
     python3 tools/prep_terrain.py lagoon/plank --kind plank --height 30 --alpha-clip 40,200
+
+side.png (added later, in a batch of 15 with the foreground objects: GPT
+            Image 2.6, Flare, 2K medium, 9:16, transparent, image-to-image from
+            the same reference, 110 credits) one vertical strip: the RIGHT side
+            face of a ledge, dark damp earth with pebbles, lush grass, clover, leafy plants and roots on its edge; the left side fading out; tileable vertically.
+    python3 tools/prep_terrain.py lagoon/side --kind side --width 84 --alpha-clip 40,200

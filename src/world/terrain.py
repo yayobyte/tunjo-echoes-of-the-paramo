@@ -15,7 +15,9 @@ tools/prep_terrain.py from painted images in the backgrounds' style):
      "plank_cap": "plank_cap.png", "plank_cap_solid": 40,
                                            the beam's end, drawn at both ends of
                                            a run; its first 40 px replace the beam
-     "spikes": "spikes.png"}               a row of thorns, base along its bottom
+     "spikes": "spikes.png",               a row of thorns, base along its bottom
+     "side": "side.png", "side_edge": 52}  a RIGHT side face, tileable vertically;
+                                           its column 52 lies on the face's edge
 1. Body: horizontal runs of solid tiles are filled white (rectangles), and
    the fill texture is tiled over them, multiplied in (BLEND_RGB_MULT).
 2. Shading: the breadth-first depth (code-drawn step 3, below) times a low-frequency
@@ -27,6 +29,9 @@ tools/prep_terrain.py from painted images in the backgrounds' style):
    rounded (a Bézier quarter), both as scanline-filled polygons written
    with transparent pixels, so the blocks stop reading as rectangles.
    Tops are never cut, so what looks walkable is walkable.
+3b. Sides: the side strip down every exposed left and right face (mirrored
+   for a left face), its edge column on the face, so the vertical faces
+   get moss, roots and worn stone instead of a cut edge.
 4. Top edge: along each exposed top, the top strip is tiled (aligned to
    the room, so neighbouring runs continue each other) with its line on
    the tile top. At an open corner its end is cut along the same Bézier
@@ -102,6 +107,8 @@ class TerrainArt:
     plank_cap: pygame.Surface = None
     plank_cap_solid: int = 0          # screen px of the cap that fully replaces the beam
     spikes: pygame.Surface = None
+    side: pygame.Surface = None       # a RIGHT side face, tileable vertically
+    side_edge: int = 0                # its column that lies on the face's edge
 
 
 def load_terrain_art(biome_name):
@@ -125,7 +132,8 @@ def load_terrain_art(biome_name):
                           plank=image("plank"), plank_line=int(data.get("plank_line", 0)),
                           plank_cap=image("plank_cap"),
                           plank_cap_solid=int(data.get("plank_cap_solid", 0)),
-                          spikes=image("spikes"))
+                          spikes=image("spikes"), side=image("side"),
+                          side_edge=int(data.get("side_edge", 0)))
     except (OSError, ValueError, KeyError, TypeError, pygame.error) as error:
         print(f"[terrain] assets/terrain/{biome_name}/terrain.json: {error}. "
               f"Drawing the ground in code.", flush=True)
@@ -222,6 +230,7 @@ def render_terrain(grid, biome, seed, rock_texture, art=None):
 
     if art:
         erode_edges(surface, grid, rng)
+        draw_art_sides(surface, grid, art)
         draw_art_tops(surface, grid, art, biome, rng)
         draw_art_planks(surface, grid, art, biome, rng)
         draw_hazards(surface, grid, biome, rng, art.spikes)
@@ -358,6 +367,31 @@ def corner_cut(edge, top, side, radius=CORNER):
     arc = sample((edge, top + radius), (edge, top + radius * 0.45),
                  (edge + inward * radius * 0.45, top), (edge + inward * radius, top), 8)
     return [(edge + side, top - 1)] + arc + [(edge + side, top + radius)]
+
+
+def draw_art_sides(surface, grid, art):
+    """Step 3b: the side strip down every exposed vertical face, its edge
+    column on the face (a right face as painted, a left face mirrored), tiled
+    from the room's top so faces continue each other. The tops are drawn
+    after, so the grass edge covers the strip's upper end."""
+    if art.side is None:
+        return
+    sides = {1: art.side, -1: pygame.transform.flip(art.side, True, False)}
+    sw, sh = art.side.get_size()
+    for side, strip in sides.items():
+        exposed = lambda x, y, s=side: (grid.cells[y][x] == SOLID      # noqa: E731
+                                        and not is_solid(grid, x + s, y))
+        for tx, ty0, ty1 in vertical_runs(grid, exposed):
+            edge = round((tx * TILE + (TILE if side > 0 else 0)) * K)
+            x = edge - art.side_edge if side > 0 else edge - (sw - art.side_edge)
+            top, bottom = round(ty0 * TILE * K), round((ty1 + 1) * TILE * K)
+            y = top - top % sh
+            clip = surface.get_clip()
+            surface.set_clip(pygame.Rect(x, top, sw, bottom - top).clip(surface.get_rect()))
+            while y < bottom:
+                surface.blit(strip, (x, y))
+                y += sh
+            surface.set_clip(clip)
 
 
 def tile_strip(strip, x0, x1):

@@ -37,6 +37,16 @@
    "name": "fog_level",
    "type": "float",
    "value": 0.35
+  },
+  {
+   "name": "fore_spacing",
+   "type": "float",
+   "value": 900.0
+  },
+  {
+   "name": "fore_chance",
+   "type": "float",
+   "value": 1.0
   }
  ],
  "tilesets": [
