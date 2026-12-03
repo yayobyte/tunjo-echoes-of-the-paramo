@@ -27,6 +27,14 @@ Movement model (all values in pixels and seconds):
 - Double jump: one extra air jump, only when the Condor Feather ability is
   unlocked. It recharges on landing.
 
+- Rising wind (src/world/updraft.py): while Tunjo is inside an updraft,
+  `wind` = (rise, drift), set by the play scene before each step. Holding
+  Jump, vy approaches -rise with WIND_ACCEL (he rides the wind up);
+  otherwise gravity works as usual up to `drift`, and a faster fall is
+  braked toward it with the same acceleration (a slow, steerable glide):
+      vy <- vy + clamp(target - vy, -WIND_ACCEL dt, +WIND_ACCEL dt)
+  Inside the wind this replaces gravity instead of adding to it.
+
 - Arrival drift: rising into a room through an open hole in its floor, the
   play scene gives Tunjo a sideways speed and sets `drift_timer`; while it
   runs and no direction is held, the air decel is skipped, so he carries
@@ -82,6 +90,7 @@ HEAL_AMOUNT = 2
 FLASH_TIME = 0.08        # s of white hit flash
 SQUASH_DECAY = 13.0      # 1/s: how fast squash and stretch settle
 LAND_SQUASH_SPEED = 800  # px/s of landing speed that gives the full squash
+WIND_ACCEL = 2600.0      # px/s^2: how fast an updraft brings vy to its target
 
 
 @dataclass(frozen=True)
@@ -141,6 +150,7 @@ class Player:
         self.buffer_timer = 0.0
         self.drop_timer = 0.0
         self.drift_timer = 0.0       # s left of the arrival drift (see the docstring)
+        self.wind = None             # (rise, drift) inside an updraft, set by the scene
         self.air_jumps = 0
         self.can_cut = False
         self.max_hp = self.hp = 5
@@ -168,6 +178,7 @@ class Player:
         self.slash.cancel()
         self.hurt_timer = self.heal_timer = 0.0
         self.drift_timer = 0.0
+        self.wind = None
 
     def refill(self, max_hp, max_gourds):
         """Full health and gourds (altars, respawn, the Golden Heart)."""
@@ -281,7 +292,16 @@ class Player:
             g *= t.fall_mult
         elif abs(body.vy) < t.apex_threshold and inp.jump_held:
             g *= t.apex_mult
-        body.vy = min(body.vy + g * dt, t.max_fall)
+        if self.wind is None:
+            body.vy = min(body.vy + g * dt, t.max_fall)
+        else:                                     # rising wind: it replaces gravity
+            rise, drift = self.wind
+            if inp.jump_held:                     # ride it up
+                body.vy = approach(body.vy, -rise, WIND_ACCEL * dt)
+            elif body.vy > drift:                 # came in fast: brake to the glide
+                body.vy = approach(body.vy, drift, WIND_ACCEL * dt)
+            else:                                 # gravity, up to the glide speed
+                body.vy = min(body.vy + g * dt, drift)
 
         was_on_ground, falling_speed = body.on_ground, body.vy
         body.move(grid, dt, drop_through=self.drop_timer > 0)

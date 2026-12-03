@@ -7,7 +7,8 @@ The contract of a room file (niveles/*.tmj):
   tiles carry the property kind = solid | oneway | spike;
 - object layer "objects": rectangles and points whose type (Tiled
   "class") is one of player_spawn, door, altar, ability_pickup, gold,
-  enemy, breakable_wall, sealed_wall, glow, gate, camera_bounds. Doors need the
+  enemy, breakable_wall, sealed_wall, glow, gate, camera_bounds, hint,
+  water, waterfall, updraft (rising wind, src/world/updraft.py). Doors need the
   properties target_room and target_door, and their name is the door id;
 - map properties: biome, music, fog_level, parallax_preset.
 

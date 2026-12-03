@@ -39,6 +39,11 @@ glyph and a line when Tunjo is inside them; `learned` records the actions
 used this session, so the control hints vanish once used. Messages are
 cards, toasts or rewards (src/ui/cards.py), shown through the HUD.
 
+Rising wind: each room's Tiled "updraft" areas (src/world/updraft.py). Before
+every physics step Tunjo gets the wind of the updraft he's in (Player.wind);
+entering one reports a "gust" cue. The streaks are drawn behind the
+characters, the gust particles come from the shared pool.
+
 Camera: the world view is 640x360 (src/core/config.py). During a boss
 fight the camera aims between Tunjo and the boss (boss_framing) with no
 look-ahead, so the arena's attacks stay on screen.
@@ -79,6 +84,7 @@ from src.ui.hud import Hud
 from src.world.biomes import get_biome
 from src.world.feedback import CUES
 from src.world.hints import HintLayer
+from src.world.updraft import UpdraftLayer
 from src.world.room_entities import RoomEntities, carve_walls
 from src.world.room_view import RoomView
 from src.world.world import door_side
@@ -149,6 +155,7 @@ class PlayScene(Scene):
         self.load_ms = 0.0
         self.learned = set()            # actions used this session (hints "used:<action>")
         self.hints = None
+        self.updrafts = None
         self.room = self.view = self.entities = None
         if progress and progress.last_altar:
             self.enter_room(progress.last_altar[0], altar_name=progress.last_altar[1])
@@ -186,12 +193,15 @@ class PlayScene(Scene):
         self.camera.set_room(*self.room.grid.pixel_size)
         self.camera.snap_to(*self.player.body.center)
         self.hints = HintLayer(self.room, self.progress)
+        self.updrafts = UpdraftLayer(self.room, self.particles)
         self.load_ms = (clock.perf_counter() - started) * 1000
 
     def arrive(self, door, carried_vx):
         """Place Tunjo at a door of the newly loaded room."""
         player, body = self.player, self.player.body
         player.drop_timer = 0.0      # a drop-through must not carry into the new room
+        player.can_cut = False       # nor a jump's cut: releasing Jump after a door
+                                     # would cut the launch up out of a floor hole
         side = door_side(door, self.room.grid)
         feet_y = door.y + door.height
         if side in ("left", "right"):
@@ -433,6 +443,9 @@ class PlayScene(Scene):
         if not self.progress.finished:
             self.progress.time += dt
         was_dead = player.dead
+        player.wind = self.updrafts.wind_at(player.body)
+        if self.updrafts.entered(player.wind) and not player.dead:
+            self.cues.append("gust")
         player.step(dt, step_input, self.room.grid)
         self.kick_dust(dt)
         self.handle_events(self.entities.update(dt, player, step_input))
@@ -476,6 +489,7 @@ class PlayScene(Scene):
         for fx, fy in self.view.water.mist_sources:      # mist rising at waterfall feet
             if abs(fx - self.camera.cx) < VIEW_W and random.random() < dt * 5:
                 self.particles.spawn("mist", fx + random.uniform(-14, 14), fy)
+        self.updrafts.update(dt, view)
         self.particles.update(dt, view)
         self.react()
 
@@ -492,6 +506,7 @@ class PlayScene(Scene):
         particles, front fog. Screen shake moves the whole world layer."""
         offset = self.shaken_offset(alpha)
         self.view.draw_back(surface, offset, self.time)
+        self.updrafts.draw(surface, offset)
         if self.debug.visible:
             self.view.draw_markers(surface, offset)
         self.entities.draw_back(surface, offset)

@@ -107,6 +107,9 @@ SOUNDS = {
                                    decay=0.8, arp_time=0.12, arp_ratio=1.25, volume=0.16),
                              Voice("sine", 1047, delay=0.6, attack=0.1, sustain=0.3,
                                    decay=1.0, volume=0.1)]),
+    # The rising wind: a soft whoosh that swells and falls (an updraft entered).
+    "gust": (DETAIL, [Voice("noise", 700, slide=1.2, attack=0.12, sustain=0.08, decay=0.3,
+                            smooth=0.6, volume=0.22)]),
     "door": (DETAIL, [Voice("noise", 1200, slide=1, attack=0.08, sustain=0.04, decay=0.16,
                             smooth=0.15, volume=0.3)]),
     "finish": (OUTCOME, [Voice("sine", 523, sustain=0.15, decay=0.1, volume=0.28),

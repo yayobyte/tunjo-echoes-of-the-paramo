@@ -64,5 +64,6 @@ CUES = {
     "pickup": Cue("pickup"),
     "rest": Cue("rest"),
     "door": Cue("door"),
+    "gust": Cue("gust"),
     "finish": Cue("finish"),
 }

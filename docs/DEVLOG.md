@@ -1327,6 +1327,39 @@ How it looks in motion needs the author's eyes on the Ally.
 
 ---
 
+## The Updraft Chasm redesigned: an updraft descent
+
+**Why:** the author found the room on the way to the condor too flat: an empty shaft with eight floating planks, where you fell to the floor and walked out. The author chose an "updraft descent" (a level redesign plus rising wind) over a plain switchback layout.
+
+- **The mechanic, rising wind** (`src/world/updraft.py`, new; `Player.wind`):
+  - a Tiled `updraft` rectangle with `rise` (px/s up while Jump is held, default 200) and `drift` (the slowest fall, default 90);
+  - inside one, holding Jump brings vy to −rise at 2,600 px/s²; letting go, gravity works up to `drift` and a faster fall is braked to it. **Inside the wind this replaces gravity** (a first version added the brake on top of gravity: the 2,700 px/s² fall beat the 2,600 brake and never slowed down; caught reading the code, before running);
+  - gusts: both speeds breathe ±15 % with `value_noise_1d`, a seed per updraft;
+  - drawn as a pale haze with wind wisps flowing up: each wisp an S cubic Bézier drawn as Bresenham segments that brighten toward the head, built once per room and tiled and scrolled, clipped to the updraft. The first version used straight streaks: in a still frame they read as rain, and the haze was too faint to show the updraft's edges;
+  - `gust` particles from the shared pool, at a fixed rate per on-screen area (capped); a synthesized `gust` whoosh when Tunjo enters the wind;
+  - the Controls screen has a line for it.
+- **The layout** (`niveles/updraft_chasm.tmj`, same doors and size):
+  1. arrival on a shelf whose only way on is its left end (hint: "Rising wind. Fall into it, and hold Jump to climb.");
+  2. a glide right over a 20-tile spike field to a shelf with a waterfall (the old waterfall, shortened to fall from under the arrival shelf);
+  3. a shaft with spike nubs on alternate sides to weave between while gliding;
+  4. a tunnel with the Lagoon Toad;
+  5. the lift: a pocket of strong wind beside an 11-tile wall that a jump plus a double jump can't clear (hint: "Hold Jump and ride the wind up"); gold on the wall's top;
+  6. a glide down the far side of the wall, a corridor under it, a spike floor with a gold alcove, the door to the nest.
+  Moths over the glide and the far side. The cliff biome had no spike art: the páramo's rock-shard strip was copied in (no generation).
+- **Fixes found while testing:**
+  - the up door's area was one tile deeper than a jump from the arrival shelf could reach (the head stopped at y 49, the door ended at 48): the door is now 72 px tall, so the room can be left upward without the double jump;
+  - **an older bug:** a door taken mid-jump kept the jump's "cut", so releasing Jump after arriving through a floor hole cut the launch to 45 %: Tunjo rose 30 px instead of 156 and fell straight back into the room below. `arrive()` now clears it, as it clears the drop-through timer.
+- **Verified headless** with a scripted bot that steers by position (scratch folder, dummy drivers):
+  - the descent with the wind reaches the Condor Nest without touching a spike (also with the enemies present, invulnerable);
+  - the same descent without the wind lands on the first spike field (100 steps on spikes): the wind is needed;
+  - the lift can't be skipped: without the wind, a jump plus a double jump puts the feet at y 823, the wall's top is at 720;
+  - the climb from the nest's door back to the slopes works without and with the double jump, and Tunjo lands on the ledge beside the slopes' hole;
+  - load time 440–470 ms (the room was ~440 before), drawing 5.2–5.5 ms, the particle pool at 55–74 of 256 during the descent;
+  - screenshots of the glide, the shaft, the lift and the far side.
+- **Not verified:** how the glide and the lift feel with a controller; the gust whoosh by ear; how the wisps read in motion on a real screen; whether the descent is too easy or too hard for a first-time player (the bot isn't a player); the toad in the tunnel and the moths during a real descent (the bot ran invulnerable).
+
+---
+
 ## Not verified yet (needs a person, a real screen or the Ally)
 - The menus driven with the Ally's controller. They use the same actions confirmed on the Ally, but haven't been tried there.
 - The Fullscreen toggle in Options, on the Ally.

@@ -375,7 +375,8 @@ class ControlsScene(MenuScene):
             ("Menu: back", "back")]
     NOTES = ["Up + Attack: slash upward      Down + Attack in the air: pogo",
              "Down + Jump on a plank: drop through      Jump in mid-air: double jump "
-             "(Condor Feather)"]
+             "(Condor Feather)",
+             "In rising wind: hold Jump to ride it up, let go to glide down"]
 
     def __init__(self, app, back_to, underlay=None):
         """back_to: the screen to return to."""
@@ -401,7 +402,7 @@ class ControlsScene(MenuScene):
             for x, value in zip(columns, row):
                 ui.blit(text(value, 24, TEXT), (x, y))
         for i, note in enumerate(self.NOTES):
-            blit_center(ui, text(note, 20, TEXT_DIM), CX, 412 + i * 22)
+            blit_center(ui, text(note, 20, TEXT_DIM), CX, 404 + i * 21)
         self.draw_hints(ui)
 
 

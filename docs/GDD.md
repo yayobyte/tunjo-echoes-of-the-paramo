@@ -129,10 +129,10 @@ Real hours were not logged per phase. The development log (`docs/DEVLOG.md`) rec
 The player moves through connected rooms seen from the side. The camera follows Tunjo inside each room. Leaving through a door fades the screen and loads the neighboring room.
 
 The **goal** is to reach the Sunken Temple Gate (room 8). The way is blocked by a tall shaft in room 2 that cannot be climbed with a single jump. To pass it, the player must:
-1. drop through the open hole in room 2 into the Updraft Chasm (room 6), and fall to the Stone Condor's nest (room 5);
+1. drop through the open hole in room 2 into the Updraft Chasm (room 6) and make the way down it on the rising wind (gliding over spike ledges, weaving down a shaft, riding a gust up over a wall), to the Stone Condor's nest (room 5);
 2. free the Stone Condor to earn the **Condor Feather (double jump)**;
 3. return to room 2 and climb the shaft. There are two ways back up:
-   - up the Updraft Chasm with the double jump, back out of the hole (rising out of an open hole carries Tunjo onto the ledge beside it);
+   - up the Updraft Chasm on its rising wind, back out of the hole (rising out of an open hole carries Tunjo onto the ledge beside it);
    - up the nest's platforms through the Fog Caves (room 4) and the Altar of the Mist (room 3). This side of room 2 is cut off from the shaft by the **Fog Seal**, a stone that can't be broken while the condor is corrupted and is gone once it's freed.
 
 The Fog Caves and the Altar can also be visited before the fight, climbing out of the nest before the condor wakes.
@@ -152,6 +152,7 @@ Each rule states what happens, under what condition, and the consequence. One ti
 - **Coyote time:** a jump pressed up to 0.10 s after walking off a ledge still counts as grounded.
 - **Jump buffer:** a jump pressed up to 0.12 s before landing fires on landing.
 - **One-way platforms:** Tunjo can jump up through them and stand on them. Down + Jump drops through.
+- **Rising wind (updrafts):** columns of air in the Updraft Chasm, seen as a pale haze with wisps flowing up. Inside one, holding Jump carries Tunjo up; letting go, he glides down slowly and can steer. The wind breathes in gusts. It is placed in Tiled (`updraft` areas with a rise and a glide speed) and works with hand-written physics.
 - **Double jump** (after the Condor Feather): one extra jump in mid-air, 3 tiles high. It recharges on landing, and after a pogo.
 
 **Combat:**
@@ -219,7 +220,7 @@ One zone, the **Páramo de las Brumas** (the Misty Páramo), in 8 rooms. Rooms a
 | 3 | Altar of the Mist | 1 × 1 | An altar: rest and save | — | Altar | ← 2 (the east side), → 4 |
 | 4 | Fog Caves | 2 × 2 | Platforming over spikes; teaches the pogo | 1 Moss Beetle, 2 Fog Moths | Breakable wall → **Golden Heart**; 4 gold piles | ← 3, ↓ 5 |
 | 5 | Stone Condor Nest | 1.5 × 1 | Mini-boss arena; the doors lock during the fight | The Stone Condor | **Condor Feather** and an altar, after the fight | ↑ 4, ← 6 |
-| 6 | Updraft Chasm | 1 × 3 | The way down to the nest; later, practice for the double jump on the way back up | 2 Fog Moths, 1 Lagoon Toad | 4 gold piles | → 5, ↑ 2 |
+| 6 | Updraft Chasm | 1 × 3 | An updraft descent: glide over a spike field, weave down a shaft between spike nubs, ride a gust up over a wall, glide down to the nest's door; the same wind carries Tunjo back up | 2 Fog Moths, 1 Lagoon Toad | 4 gold piles (one on the wall's top, one in a spike-guarded alcove) | → 5, ↑ 2 |
 | 7 | Ridge of Frailejones | 3 × 1 | Combines every skill: double jump, pogo, combat | 2 Moss Beetles, 2 Fog Moths, 1 Lagoon Toad | 6 gold piles, a second breakable wall | ↓ 2, → 8 |
 | 8 | Sunken Temple Gate | 1 × 1 | End of the slice | — | The gate: touching it ends the run | ← 7 |
 
@@ -457,7 +458,7 @@ HIGH SCORES                           RESULTS
   - the Fog Seal and its guardian;
   - the two holes on the way to the condor (the slopes' hole to the chasm, the caves' hole to the nest): open, no plank, each marked by a bobbing down arrow until the condor is freed;
   - the cracked heart wall;
-  - climbing the chasm with the feather;
+  - the chasm's rising wind ("Fall into it, and hold Jump to climb" at the top, "Hold Jump and ride the wind up" at the lift);
   - the cracked ridge wall;
   - once the condor is freed, the double jump at the foot of the caves' climb and at the bottom and top of the slopes' shaft;
   - the map ("LB / Tab: Open the map") at the Altar of Mist, and at the slopes' hole (under the arrow's line before the condor, on its own after).

@@ -14,6 +14,7 @@ Kinds (per biome, see biomes.py):
     ash      grey flakes falling slowly
     dust     brown-grey puffs kicked up by Tunjo's feet (jump, landing,
              running); they show at once instead of fading in
+    gust     pale specks carried fast upward by an updraft (src/world/updraft.py)
 Sprites are small midpoint-circle discs, pre-rendered once per kind at
 screen resolution (radius in world pixels, times WORLD_SCALE).
 
@@ -42,6 +43,7 @@ KINDS = {
     "feather": ((226, 226, 220), 1, 220, (6, 11), (-10, 10), (10, 22), 14, False),
     "ash":     ((150, 150, 156), 1, 200, (6, 12), (-5, 5), (6, 14), 6, False),
     "dust":    ((176, 164, 140), 2, 170, (0.25, 0.5), (-55, 55), (-38, -10), 0, False),
+    "gust":    ((236, 244, 248), 1, 220, (0.7, 1.3), (-6, 6), (-190, -120), 5, False),
 }
 INSTANT = {"dust"}          # kinds that skip the fade-in (they're short-lived)
 
