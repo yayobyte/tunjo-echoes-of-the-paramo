@@ -4873,7 +4873,7 @@
       {
        "name": "text",
        "type": "string",
-       "value": "Leap, then {jump} again in mid-air."
+       "value": "Double jump: {jump}, then {jump} again in the air"
       },
       {
        "name": "after",
@@ -4889,6 +4889,11 @@
        "name": "anchor_y",
        "type": "float",
        "value": 144
+      },
+      {
+       "name": "diagram",
+       "type": "string",
+       "value": "double_jump"
       }
      ]
     },
@@ -4906,7 +4911,7 @@
       {
        "name": "text",
        "type": "string",
-       "value": "Leap, then {jump} again in mid-air."
+       "value": "Double jump: {jump}, then {jump} again in the air"
       },
       {
        "name": "after",
@@ -4922,6 +4927,11 @@
        "name": "anchor_y",
        "type": "float",
        "value": 864
+      },
+      {
+       "name": "diagram",
+       "type": "string",
+       "value": "double_jump"
       }
      ]
     },

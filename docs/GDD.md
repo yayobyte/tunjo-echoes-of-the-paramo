@@ -219,8 +219,8 @@ One zone, the **Páramo de las Brumas** (the Misty Páramo), in 8 rooms. Rooms a
 | 2 | Frailejón Slopes | 2.5 × 2 | Teaches attacking; shows the shaft that can't be climbed yet | 2 Moss Beetles | 4 gold piles; the tall shaft (gate); the **Fog Seal** between the shaft and the east side, open once the condor is freed | ← 1, ↓ 6 (an open hole marked by a down arrow), ↑ 7 (double jump), → 3 (from the east side) |
 | 3 | Altar of the Mist | 1 × 1 | An altar: rest and save | — | Altar | ← 2 (the east side), → 4 |
 | 4 | Fog Caves | 2 × 2 | Platforming over spikes; teaches the pogo | 1 Moss Beetle, 2 Fog Moths | Breakable wall → **Golden Heart**; 4 gold piles | ← 3, ↓ 5 |
-| 5 | Stone Condor Nest | 1.5 × 1 | Mini-boss arena; the doors lock during the fight | The Stone Condor | An altar by the entrance, before the fight (a lost fight restarts there); **Condor Feather** and a second altar, after the fight | ↑ 4, ← 6 |
-| 6 | Updraft Chasm | 1 × 3 | An updraft descent: glide over a spike field, weave down a shaft between spike nubs, ride a gust up over a wall, glide down to the nest's door; the same wind carries Tunjo back up | 2 Fog Moths, 1 Lagoon Toad | 4 gold piles (one on the wall's top, one in a spike-guarded alcove) | → 5, ↑ 2 |
+| 5 | Stone Condor Nest | 1.5 × 1 | Mini-boss arena; the doors lock during the fight | The Stone Condor | **Condor Feather** and an altar, after the fight (the save before the fight is at the bottom of the Updraft Chasm) | ↑ 4, ← 6 |
+| 6 | Updraft Chasm | 1 × 3 | An updraft descent: glide over a spike field, weave down a shaft between spike nubs, ride a gust up over a wall, glide down to the nest's door; the same wind carries Tunjo back up | 2 Fog Moths, 1 Lagoon Toad | 4 gold piles (one on the wall's top, one in a spike-guarded alcove); an altar by the door to the nest, the save before the fight (a lost fight restarts there) | → 5, ↑ 2 |
 | 7 | Ridge of Frailejones | 3 × 1 | Combines every skill: double jump, pogo, combat | 2 Moss Beetles, 2 Fog Moths, 1 Lagoon Toad | 6 gold piles, a second breakable wall | ↓ 2, → 8 |
 | 8 | Sunken Temple Gate | 1 × 1 | End of the slice | — | The gate: touching it ends the run | ← 7 |
 
@@ -460,7 +460,7 @@ HIGH SCORES                           RESULTS
   - the cracked heart wall;
   - the chasm's rising wind ("Fall into it, and hold Jump to climb" at the top, "Hold Jump and ride the wind up" at the lift);
   - the cracked ridge wall;
-  - once the condor is freed, the double jump at the foot of the caves' climb and at the bottom and top of the slopes' shaft;
+  - once the condor is freed, the double jump: "Double jump: (Jump), then (Jump) again in the air" with a small drawing of the move (two dashed arcs, a dot for the first press, a ring marked 2 for the second), before the caves' spike fields (seen as soon as Tunjo comes up from the nest), at the foot of the caves' climb, and at the bottom and top of the slopes' shaft;
   - the map ("LB / Tab: Open the map") at the Altar of Mist, and at the slopes' hole (under the arrow's line before the condor, on its own after).
 - **The map screen** has no panel: the paused game, dimmed, behind a soft dark backdrop that fades out toward its edges, with the title and a gold ornament, like the reward moments.
 - **The seal-breaking moment:** when the condor is freed, a reward card says the Fog Seal far away breaks. The first time Tunjo comes near the seal afterwards, it trembles, then bursts into fog, ash and gold, with a strong shake and a reward card. The map marks seals: grey while sealed, gold once broken.

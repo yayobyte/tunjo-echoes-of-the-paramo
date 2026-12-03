@@ -15,6 +15,10 @@ Hints live in the rooms' Tiled data, as rectangles of type "hint":
     arrow   optional "down": an arrow, bobbing toward the anchor, takes
             the place of the glyph (it points into the holes on the way
             to the Stone Condor). Its tip ends just above the anchor.
+    diagram optional "double_jump": a small drawing above the line that
+            shows the move: a dashed arc up from a dot (the first press),
+            a ring in mid-air marked 2 (the second press), a second dashed
+            arc higher, and a landing mark (make_double_jump_diagram).
 Conditions: "boss:stone_condor", "ability:double_jump", "wall:<name>"
 (a breakable or sealed wall of this room is broken), "used:<action>"
 (the player has pressed jump / attack / heal this session).
@@ -29,7 +33,7 @@ the line is drawn on the full-resolution UI layer above it, in a pale,
 quiet color, so it reads as part of the world rather than a system
 message.
 
-Memory: the glyph and the arrow are built once per room; each line is rendered once per
+Memory: the glyph, the arrow and the diagram are built once per room; each line is rendered once per
 device (keyboard or controller) and kept.
 
 Tools / AI assistance: written with Claude Code (Claude Opus 5.5, Anthropic).
@@ -39,10 +43,14 @@ from math import sin
 
 import pygame
 
+from src.raster.bezier import sample
+from src.raster.circle import circle_points, disc_spans
 from src.raster.hires import canvas, line, polygon
+from src.raster.lines import bresenham
+from src.raster.paint import fill_disc_spans, plot
 from src.core.config import UI_SCALE as S, WORLD_SCALE
 from src.ui.glyphs import rich_text
-from src.ui.widgets import blit_center
+from src.ui.widgets import blit_center, text
 
 FADE = 1.6                       # opacity change per second
 WRAP = 560                       # design units: longer hints wrap onto more lines
@@ -81,6 +89,46 @@ def make_arrow():
     return s.convert_alpha()
 
 
+DIAGRAM_W, DIAGRAM_H = 150, 66   # design units of the double-jump drawing
+DIAGRAM_GAP = 6                   # design units between the drawing and the line
+
+
+def make_double_jump_diagram():
+    """The double jump, drawn (design units, rendered at UI_SCALE):
+    two cubic Bezier arcs sampled into short segments, every other one drawn
+    with Bresenham (dashed); a filled midpoint-circle dot where the jump
+    starts (labelled 1), a midpoint-circle ring with four short rays where
+    Jump is pressed again in the air (labelled 2), and a short landing mark."""
+    s = pygame.Surface((DIAGRAM_W * S, DIAGRAM_H * S), pygame.SRCALPHA)
+    color = (*LINE_COLOR, 235)
+
+    def pt(p):
+        return round(p[0] * S), round(p[1] * S)
+
+    def dashed(p0, p1, p2, p3):
+        pts = [pt(q) for q in sample(p0, p1, p2, p3, 36)]
+        for i, (a, b) in enumerate(zip(pts, pts[1:])):
+            if (i // 2) % 2 == 0:                       # two segments on, two off
+                plot(s, bresenham(*a, *b), color, 2)
+
+    ground = 60
+    start, second, land = (14, ground), (64, 30), (136, ground)
+    dashed(start, (22, 22), (48, 18), second)                       # the first jump
+    dashed(second, (78, 4), (112, 0), land)                         # the second, higher
+    fill_disc_spans(s, disc_spans(*pt(start), 3 * S), color)        # press 1: on the ground
+    cx, cy = pt(second)
+    for r in (5 * S, 5 * S - 1):                                     # press 2: in the air
+        plot(s, circle_points(cx, cy, r), color)
+    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):               # a little burst
+        plot(s, bresenham(cx + dx * 8 * S, cy + dy * 8 * S, cx + dx * 11 * S, cy + dy * 11 * S),
+             color, 2)
+    plot(s, bresenham(*pt((land[0] - 8, ground + 2)), *pt((land[0] + 8, ground + 2))), color, 2)
+    for label, (x, y) in (("1", (start[0] - 9, ground - 16)), ("2", (second[0] + 12, second[1] - 16))):
+        digit = text(label, 16, LINE_COLOR, family="hint")
+        s.blit(digit, (round(x * S), round(y * S)))
+    return s.convert_alpha()
+
+
 class Hint:
     """One hint area (see the module docstring)."""
 
@@ -93,6 +141,7 @@ class Hint:
         self.anchor = (float(obj.props.get("anchor_x", obj.x + obj.width / 2)),
                        float(obj.props.get("anchor_y", obj.y)))
         self.arrow = obj.props.get("arrow") == "down"
+        self.diagram = obj.props.get("diagram")
         self.room_id = room_id
         self.alpha = 0.0
         self.lines = {}            # device -> rendered line
@@ -115,6 +164,8 @@ class HintLayer:
         self.hints = [Hint(o, room.room_id) for o in room.objects_of("hint")]
         self.glyph = make_glyph() if self.hints else None
         self.arrow = make_arrow() if any(h.arrow for h in self.hints) else None
+        self.diagram = (make_double_jump_diagram()
+                        if any(h.diagram == "double_jump" for h in self.hints) else None)
         self.time = 0.0
 
     def met(self, condition, learned, room_id):
@@ -172,5 +223,9 @@ class HintLayer:
             # Fixed in the world, like the glyph: it scrolls with the room and
             # never follows Tunjo (anchors are placed so the text fits).
             height = image.get_height() / S
-            blit_center(ui, image, (x - offset[0]) * world_to_ui,
-                        (y - TEXT_LIFT - offset[1]) * world_to_ui - height + rise)
+            ux = (x - offset[0]) * world_to_ui
+            uy = (y - TEXT_LIFT - offset[1]) * world_to_ui - height + rise
+            blit_center(ui, image, ux, uy)
+            if h.diagram == "double_jump" and self.diagram is not None:   # the move, drawn above
+                self.diagram.set_alpha(round(255 * h.alpha))
+                blit_center(ui, self.diagram, ux, uy - DIAGRAM_GAP - DIAGRAM_H)

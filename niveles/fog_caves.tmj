@@ -11,7 +11,7 @@
  "tilewidth": 24,
  "tileheight": 24,
  "nextlayerid": 3,
- "nextobjectid": 16,
+ "nextobjectid": 17,
  "properties": [
   {
    "name": "title",
@@ -3993,7 +3993,7 @@
       {
        "name": "text",
        "type": "string",
-       "value": "Leap, then {jump} again in mid-air."
+       "value": "Double jump: {jump}, then {jump} again in the air"
       },
       {
        "name": "after",
@@ -4009,6 +4009,49 @@
        "name": "anchor_y",
        "type": "float",
        "value": 864
+      },
+      {
+       "name": "diagram",
+       "type": "string",
+       "value": "double_jump"
+      }
+     ]
+    },
+    {
+     "id": 16,
+     "name": "hint_caves_spikes",
+     "type": "hint",
+     "x": 1200,
+     "y": 720,
+     "width": 336,
+     "height": 240,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Double jump: {jump}, then {jump} again in the air"
+      },
+      {
+       "name": "diagram",
+       "type": "string",
+       "value": "double_jump"
+      },
+      {
+       "name": "after",
+       "type": "string",
+       "value": "ability:double_jump"
+      },
+      {
+       "name": "anchor_x",
+       "type": "float",
+       "value": 1290.0
+      },
+      {
+       "name": "anchor_y",
+       "type": "float",
+       "value": 960.0
       }
      ]
     }

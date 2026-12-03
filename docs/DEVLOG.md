@@ -1459,6 +1459,19 @@ How it looks in motion needs the author's eyes on the Ally.
 
 ---
 
+## The save moved to the chasm, and a clearer double-jump hint
+
+**Why (the author):** the save before the condor belongs at the end of the room before the fight, not in the nest; after the condor, the caves have spikes to pass with the double jump before the hint showed; and "Leap, then Jump again in mid-air" wasn't clear for Spanish speakers: name the move, and draw it.
+
+- **Save:** the `nest_entrance` altar was removed; `chasm_altar` stands at the bottom of the Updraft Chasm (x 850), just before the door into the nest. Verified headless: resting there sets `last_altar` to (`updraft_chasm`, `chasm_altar`); a defeat in the nest wakes Tunjo in the chasm at x 890, by that door; the nest keeps only its post-fight altar; the scripted descent through the chasm still reaches the nest with no spike touched.
+- **Caves hint:** a new `hint_caves_spikes` (x 1200–1536, after `ability:double_jump`) between the hole from the nest and the spike fields (x 912–1200). Verified headless: coming up from the nest and jumping the hole, the hint is visible from x 1463, about 260 px before the spikes.
+- **Text:** every double-jump hint (the slopes' shaft top and bottom, the caves' climb and spikes) now reads "Double jump: {jump}, then {jump} again in the air" ({jump} is the A button or Space).
+- **Drawing** (`hints.make_double_jump_diagram`, a `diagram: double_jump` hint property): above the line, two cubic Bézier arcs sampled into segments, every other one drawn with Bresenham (dashed); a midpoint-circle dot where the jump starts (1), a midpoint-circle ring with four short rays where Jump is pressed again in the air (2), a landing mark. Built once per room at UI resolution; it fades with its hint.
+- **Noticed, not changed:** coming up from the nest, Tunjo lands on the one-tile ledge right of the caves' hole (between the hole and the heart wall) and has to jump the hole to go left; walking left drops him back into the nest. A player can jump it (the scripted check did), but it may surprise; moving the landing to the left ledge is possible if the author wants.
+- **Not verified:** how readable the drawing is on the Ally's screen; the restart after a real defeat by hand.
+
+---
+
 ## Not verified yet (needs a person, a real screen or the Ally)
 - The menus driven with the Ally's controller. They use the same actions confirmed on the Ally, but haven't been tried there.
 - The Fullscreen toggle in Options, on the Ally.

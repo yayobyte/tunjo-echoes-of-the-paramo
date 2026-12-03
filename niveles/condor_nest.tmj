@@ -1561,18 +1561,6 @@
        "value": "stone_condor"
       }
      ]
-    },
-    {
-     "id": 6,
-     "name": "nest_entrance",
-     "type": "altar",
-     "x": 420.0,
-     "y": 456,
-     "width": 0,
-     "height": 0,
-     "rotation": 0,
-     "visible": true,
-     "point": true
     }
    ]
   }
