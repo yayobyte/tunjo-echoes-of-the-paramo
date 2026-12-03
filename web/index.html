@@ -53,6 +53,10 @@
       </div>
 
       <nav class="hero-nav" aria-label="Primary sections">
+        <a href="#video" class="nav-btn">
+          <span class="diamond" aria-hidden="true"></span>
+          <span data-i18n="nav.video">Video</span>
+        </a>
         <a href="#install" class="nav-btn is-active">
           <span class="diamond" aria-hidden="true"></span>
           <span data-i18n="nav.install">Install</span>
@@ -111,6 +115,23 @@
           </figure>
         </div>
       </article>
+    </section>
+
+    <!-- Intro Video -->
+    <section class="section-wrap" id="video" aria-labelledby="video-heading">
+      <div class="tunjo-panel" data-panel>
+        <div class="panel-header">
+          <h2 id="video-heading" class="panel-title" data-i18n="video.title">Intro Video</h2>
+          <p class="panel-subtitle" data-i18n="video.subtitle">A first look at Tunjo's climb through the páramo.</p>
+        </div>
+        <div class="video-frame">
+          <video controls playsinline preload="metadata" poster="assets/art/title_background.png">
+            <!-- Single copy: the MP4 lives at the repository root (outside the Vercel root), served from GitHub. -->
+            <source src="https://raw.githubusercontent.com/yayobyte/tunjo-echoes-of-the-paramo/main/intro_video.mp4" type="video/mp4" />
+            <a href="https://github.com/yayobyte/tunjo-echoes-of-the-paramo/blob/main/intro_video.mp4" data-i18n="video.fallback">Download the intro video (MP4)</a>
+          </video>
+        </div>
+      </div>
     </section>
 
     <!-- Installation Instructions -->

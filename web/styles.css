@@ -459,6 +459,21 @@ code {
   font-size: 1rem;
 }
 
+/* Intro Video */
+.video-frame {
+  background: #06080d;
+  border: 1.5px solid var(--gold-dark-dim);
+  line-height: 0;
+}
+
+.video-frame video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1280 / 832;
+  background: #06080d;
+}
+
 /* About Panel */
 .about-grid {
   display: grid;

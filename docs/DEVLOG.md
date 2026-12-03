@@ -1482,6 +1482,15 @@ How it looks in motion needs the author's eyes on the Ally.
 - **Verified headless:** walking onto the feather after the condor opens `AbilityScene` and grants the double jump; a confirm at 0.1 s is ignored, one after 0.5 s returns to the play scene; screenshots with the keyboard (Space) and with a controller (the green A).
 - **Not verified:** the screen with a real controller and on the Ally; the music during it (overlays keep the room's track).
 
+## The intro video on the website and in the README
+
+**Why (the author):** show the intro video on the website and link it from the README without keeping two copies of the file.
+
+- **The video:** the 3.08 GB screen recording (2940×1912, 60 fps) re-encoded with ffmpeg to `intro_video.mp4` at the repository root: 41 MB, 1280×832, 30 fps, H.264 CRF 28 + AAC 128 kb/s, `+faststart` so it starts before it has downloaded. It stays at the root because the author pointed the teacher there.
+- **The website** (`web/index.html`): an "Intro Video" section after the About panel, with a "Video" button in the hero's menu and Spanish strings in `app.js`. Vercel publishes only `web/`, so the `<video>` plays the single root copy from `raw.githubusercontent.com` (which answers range requests, so seeking works); `preload="metadata"` keeps the 41 MB from loading before play.
+- **The README:** the Steam hero banner links to the site's `#video`, plus a link to the file in the repository (a README can't play a repository video inline).
+- **Not verified:** playback on the deployed site (the video's raw URL only works once it's pushed); the new section's look (only the hero's new button was screenshotted locally).
+
 ---
 
 ## Not verified yet (needs a person, a real screen or the Ally)

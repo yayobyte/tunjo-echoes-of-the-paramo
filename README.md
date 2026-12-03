@@ -6,6 +6,10 @@ You play Tunjo, a small golden votive figure awakened at the edge of a drained s
 
 The design lives in [docs/GDD.md](docs/GDD.md).
 
+[![Watch the intro video](web/assets/art/hero_1920x620.png)](https://tunjo-echoes-of-the-paramo-web.vercel.app/#video)
+
+▶ **[Watch the intro video](https://tunjo-echoes-of-the-paramo-web.vercel.app/#video)** on the game's website, or open [intro_video.mp4](intro_video.mp4) in this repository.
+
 > **Status:** all 8 phases done (Phase 7: delivery documents). The full game loop works, from the splash screen to the top-10 table, and runs from source or as a packaged build made with PyInstaller (Linux and macOS). The world is drawn at full 1080p over painted parallax backgrounds of Colombian landscapes, and every character is a sprite sheet rendered from a Tripo AI 3D model (animated placeholders drawn in code are the fallback). Hits have weight (hit-stop, screen shake, squash and stretch, dust), every action has a sound, and six music loops crossfade between areas. For grading: the [GDD](docs/GDD.md), the [rubric checklist](docs/RUBRIC.md) and the [video script](docs/video_script.md).
 >
 > Decisions, fixes and what is still unverified are recorded in [docs/DEVLOG.md](docs/DEVLOG.md).

@@ -251,6 +251,10 @@
   const ES = {
     text: {
       "hero.subtitle": "Un Metroidvania 2D (vertical slice) en el alto páramo andino",
+      "nav.video": "Video",
+      "video.title": "Video de Introducción",
+      "video.subtitle": "Un primer vistazo al ascenso de Tunjo por el páramo.",
+      "video.fallback": "Descargar el video de introducción (MP4)",
       "nav.install": "Instalar",
       "nav.controls": "Controles",
       "nav.gallery": "Galería",
