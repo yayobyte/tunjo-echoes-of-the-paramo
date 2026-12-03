@@ -27,6 +27,11 @@ Movement model (all values in pixels and seconds):
 - Double jump: one extra air jump, only when the Condor Feather ability is
   unlocked. It recharges on landing.
 
+- Arrival drift: rising into a room through an open hole in its floor, the
+  play scene gives Tunjo a sideways speed and sets `drift_timer`; while it
+  runs and no direction is held, the air decel is skipped, so he carries
+  onto a ledge instead of falling straight back down the hole.
+
 Combat and health (Phase 3):
 
 - Attack starts a Slash (combat.py): sideways, up (Up held) or down (Down
@@ -135,6 +140,7 @@ class Player:
         self.coyote_timer = 0.0
         self.buffer_timer = 0.0
         self.drop_timer = 0.0
+        self.drift_timer = 0.0       # s left of the arrival drift (see the docstring)
         self.air_jumps = 0
         self.can_cut = False
         self.max_hp = self.hp = 5
@@ -161,6 +167,7 @@ class Player:
         self.squash = self.flash = 0.0
         self.slash.cancel()
         self.hurt_timer = self.heal_timer = 0.0
+        self.drift_timer = 0.0
 
     def refill(self, max_hp, max_gourds):
         """Full health and gourds (altars, respawn, the Golden Heart)."""
@@ -235,6 +242,7 @@ class Player:
         else:
             self.coyote_timer -= dt
         self.drop_timer = max(0.0, self.drop_timer - dt)
+        self.drift_timer = max(0.0, self.drift_timer - dt)
 
         # Horizontal: approach the target speed (no control while hurt).
         if self.hurt_timer <= 0:
@@ -243,7 +251,8 @@ class Player:
                 rate = t.ground_accel if inp.move_x else t.ground_decel
             else:
                 rate = t.air_accel if inp.move_x else t.air_decel
-            body.vx = approach(body.vx, target, rate * dt)
+            if not (self.drift_timer > 0 and not inp.move_x):   # drifting: keep vx
+                body.vx = approach(body.vx, target, rate * dt)
             if inp.move_x > 0 and not self.slash.visible:
                 self.facing = 1
             elif inp.move_x < 0 and not self.slash.visible:

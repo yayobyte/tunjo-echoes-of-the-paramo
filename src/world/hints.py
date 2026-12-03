@@ -12,6 +12,9 @@ Hints live in the rooms' Tiled data, as rectangles of type "hint":
     until   optional condition after which it is gone for good;
     anchor_x, anchor_y   optional point (room pixels) for the glyph;
             default: the top center of the rectangle.
+    arrow   optional "down": an arrow, bobbing toward the anchor, takes
+            the place of the glyph (it points into the holes on the way
+            to the Stone Condor). Its tip ends just above the anchor.
 Conditions: "boss:stone_condor", "ability:double_jump", "wall:<name>"
 (a breakable or sealed wall of this room is broken), "used:<action>"
 (the player has pressed jump / attack / heal this session).
@@ -20,12 +23,13 @@ While Tunjo is inside the rectangle, the hint's opacity rises toward 1;
 outside, it falls back to 0 (FADE per second), so it breathes in and out
 instead of popping. The glyph is drawn in the world (a Bresenham diamond
 outline around a small scanline-filled diamond, at screen resolution,
-gently pulsing);
+gently pulsing), or the arrow (a scanline-filled shaft and head with a
+Bresenham outline);
 the line is drawn on the full-resolution UI layer above it, in a pale,
 quiet color, so it reads as part of the world rather than a system
 message.
 
-Memory: the glyph is built once per room; each line is rendered once per
+Memory: the glyph and the arrow are built once per room; each line is rendered once per
 device (keyboard or controller) and kept.
 
 Tools / AI assistance: written with Claude Code (Claude Opus 5.5, Anthropic).
@@ -58,6 +62,25 @@ def make_glyph():
     return s.convert_alpha()
 
 
+ARROW_W, ARROW_H = 18, 24        # room px: clearly bigger than the rune, read at a glance
+ARROW_BOB = 4                    # room px the arrow bobs toward the hole
+ARROW_RIM = (18, 22, 26)         # dark rim behind the arrow (contrast)
+
+
+def make_arrow():
+    """A down arrow (18x24): a filled shaft and head, outlined, on a dark rim
+    so it reads over bright grass as well as dark rock."""
+    s = canvas(ARROW_W, ARROW_H)
+    outline = [(6, 1), (12, 1), (12, 12), (17, 12), (9, 23), (1, 12), (6, 12)]
+    edges = list(zip(outline, outline[1:] + outline[:1]))
+    for a, b in edges:
+        line(s, a, b, (*ARROW_RIM, 150), 2.0)
+    polygon(s, outline, (*GLYPH_COLOR, 200))
+    for a, b in edges:
+        line(s, a, b, (*GLYPH_COLOR, 255), 0.67)
+    return s.convert_alpha()
+
+
 class Hint:
     """One hint area (see the module docstring)."""
 
@@ -69,6 +92,7 @@ class Hint:
         self.until = obj.props.get("until")
         self.anchor = (float(obj.props.get("anchor_x", obj.x + obj.width / 2)),
                        float(obj.props.get("anchor_y", obj.y)))
+        self.arrow = obj.props.get("arrow") == "down"
         self.room_id = room_id
         self.alpha = 0.0
         self.lines = {}            # device -> rendered line
@@ -90,6 +114,7 @@ class HintLayer:
         self.progress = progress
         self.hints = [Hint(o, room.room_id) for o in room.objects_of("hint")]
         self.glyph = make_glyph() if self.hints else None
+        self.arrow = make_arrow() if any(h.arrow for h in self.hints) else None
         self.time = 0.0
 
     def met(self, condition, learned, room_id):
@@ -116,9 +141,17 @@ class HintLayer:
             h.alpha = min(target, h.alpha + step) if h.alpha < target else max(target, h.alpha - step)
 
     def draw_world(self, surface, offset):
-        """The glyphs, pulsing softly (world layer)."""
+        """The glyphs, pulsing softly, and the arrows, bobbing (world layer)."""
         for h in self.hints:
             if h.alpha <= 0:
+                continue
+            if h.arrow:
+                bob = ARROW_BOB * (0.5 + 0.5 * sin(self.time * 4.0))
+                self.arrow.set_alpha(round(255 * h.alpha))
+                x, y = h.anchor
+                surface.blit(self.arrow, (round((x - ARROW_W / 2 - offset[0]) * WORLD_SCALE),
+                                          round((y - ARROW_H - ARROW_BOB - 2 + bob - offset[1])
+                                                * WORLD_SCALE)))
                 continue
             pulse = 0.75 + 0.25 * sin(self.time * 2.4)
             self.glyph.set_alpha(round(255 * h.alpha * pulse))

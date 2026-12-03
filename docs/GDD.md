@@ -129,10 +129,10 @@ Real hours were not logged per phase. The development log (`docs/DEVLOG.md`) rec
 The player moves through connected rooms seen from the side. The camera follows Tunjo inside each room. Leaving through a door fades the screen and loads the neighboring room.
 
 The **goal** is to reach the Sunken Temple Gate (room 8). The way is blocked by a tall shaft in room 2 that cannot be climbed with a single jump. To pass it, the player must:
-1. drop through the hatch in room 2 into the Updraft Chasm (room 6), and fall to the Stone Condor's nest (room 5);
+1. drop through the open hole in room 2 into the Updraft Chasm (room 6), and fall to the Stone Condor's nest (room 5);
 2. free the Stone Condor to earn the **Condor Feather (double jump)**;
 3. return to room 2 and climb the shaft. There are two ways back up:
-   - up the Updraft Chasm with the double jump, back through the hatch;
+   - up the Updraft Chasm with the double jump, back out of the hole (rising out of an open hole carries Tunjo onto the ledge beside it);
    - up the nest's platforms through the Fog Caves (room 4) and the Altar of the Mist (room 3). This side of room 2 is cut off from the shaft by the **Fog Seal**, a stone that can't be broken while the condor is corrupted and is gone once it's freed.
 
 The Fog Caves and the Altar can also be visited before the fight, climbing out of the nest before the condor wakes.
@@ -215,7 +215,7 @@ One zone, the **Páramo de las Brumas** (the Misty Páramo), in 8 rooms. Rooms a
 | # | Room | Size (screens) | Purpose | Enemies | Items / features | Exits |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Lagoon Shore | 2 × 1 | Start; teaches movement and jumping, no enemies | — | 5 gold piles, the lagoon's glow | → 2 |
-| 2 | Frailejón Slopes | 2.5 × 2 | Teaches attacking; shows the shaft that can't be climbed yet | 2 Moss Beetles | 4 gold piles; the tall shaft (gate); the **Fog Seal** between the shaft and the east side, open once the condor is freed | ← 1, ↓ 6 (a one-way hatch: Down + Jump drops through), ↑ 7 (double jump), → 3 (from the east side) |
+| 2 | Frailejón Slopes | 2.5 × 2 | Teaches attacking; shows the shaft that can't be climbed yet | 2 Moss Beetles | 4 gold piles; the tall shaft (gate); the **Fog Seal** between the shaft and the east side, open once the condor is freed | ← 1, ↓ 6 (an open hole marked by a down arrow), ↑ 7 (double jump), → 3 (from the east side) |
 | 3 | Altar of the Mist | 1 × 1 | An altar: rest and save | — | Altar | ← 2 (the east side), → 4 |
 | 4 | Fog Caves | 2 × 2 | Platforming over spikes; teaches the pogo | 1 Moss Beetle, 2 Fog Moths | Breakable wall → **Golden Heart**; 4 gold piles | ← 3, ↓ 5 |
 | 5 | Stone Condor Nest | 1.5 × 1 | Mini-boss arena; the doors lock during the fight | The Stone Condor | **Condor Feather** and an altar, after the fight | ↑ 4, ← 6 |
@@ -455,12 +455,12 @@ HIGH SCORES                           RESULTS
 - **In-world hints** (`src/world/hints.py`, Tiled `hint` areas): where a first-time player can get stuck, a faint rune pulses in the world and a short, large pale line fades in above it, clear of Tunjo, while he is near. They fade away once they're no longer needed. There are seven, chosen by the author after an audit of the route:
   - jump and strike at the start (they stay, and show whenever Tunjo passes by);
   - the Fog Seal and its guardian;
-  - dropping through the caves' floor to the nest;
+  - the two holes on the way to the condor (the slopes' hole to the chasm, the caves' hole to the nest): open, no plank, each marked by a bobbing down arrow until the condor is freed;
   - the cracked heart wall;
   - climbing the chasm with the feather;
   - the cracked ridge wall;
   - once the condor is freed, the double jump at the foot of the caves' climb and at the bottom and top of the slopes' shaft;
-  - the map ("LB / Tab: Open the map") at the Altar of Mist, and with the drop instruction at the slopes' drop plank.
+  - the map ("LB / Tab: Open the map") at the Altar of Mist, and at the slopes' hole (under the arrow's line before the condor, on its own after).
 - **The map screen** has no panel: the paused game, dimmed, behind a soft dark backdrop that fades out toward its edges, with the title and a gold ornament, like the reward moments.
 - **The seal-breaking moment:** when the condor is freed, a reward card says the Fog Seal far away breaks. The first time Tunjo comes near the seal afterwards, it trembles, then bursts into fog, ash and gold, with a strong shake and a reward card. The map marks seals: grey while sealed, gold once broken.
 - **Splash:** a short course card before the title: the university and course names, "Final project · Unit 6" and the tools, on a gold-framed card over a night sky with stars, a páramo ridge and drifting fog. Its parts fade in one after another and the ornament grows from the center; everything is drawn by the game's own algorithms (`src/ui/splash.py`). Any button skips it.

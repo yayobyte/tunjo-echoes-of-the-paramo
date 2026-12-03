@@ -11,8 +11,10 @@ Room transitions:
     left/right: standing just inside it, facing into the room, keeping
                 the horizontal speed;
     down:       came up from below: launched upward from the bottom edge
-                with v = sqrt(2 g h), enough to rise through the one-way
-                hatch above the hole and land on it;
+                with v = sqrt(2 g h), enough to rise above the floor; a
+                one-way plank over the hole catches him, and an open hole
+                (no plank) drifts him sideways onto a ledge
+                (drift_to_ledge);
     up:         came down from above: falling in just under the opening.
 - Doors are locked while a boss fight is on.
 
@@ -68,6 +70,7 @@ from src.core.progress import Progress
 from src.core.scene import Scene
 from src.entities.player import Player
 from src.entities.projectiles import ProjectilePool
+from src.physics.tiles import EMPTY
 from src.entities.tunjo_art import make_tunjo
 from src.fx.glow import draw_glow, make_glow
 from src.fx.particles import ParticlePool
@@ -83,6 +86,7 @@ from src.world.world import door_side
 FADE_TIME = 0.18                    # seconds to fade out (and again to fade in)
 ARRIVAL_INSET = 1.2 * TILE          # how far inside a side door Tunjo appears
 RISE_MARGIN = 2.5 * TILE            # extra height when arriving from below
+LEDGE_MARGIN = 6                    # px past a hole's edge when drifting onto a ledge
 DEATH_TIME = 1.2                    # seconds between falling and the fade
 FINISH_TIME = 3.0                   # seconds of the gate banner before the results
 ALTAR_OFFSET = 40                   # px beside the altar where Tunjo wakes
@@ -205,11 +209,43 @@ class PlayScene(Scene):
             rise = room_h - door.y + RISE_MARGIN
             body.vy = -sqrt(2 * player.tuning.gravity * rise)
             player.spawn = (x + body.width / 2, door.y - TILE)
+            if self.hole_is_open(door):
+                self.drift_to_ledge(door, carried_vx, rise)
         else:  # "up": dropped in from above
             x = door.x + door.width / 2 - body.width / 2
             body.teleport(x, door.y + door.height + 2)
             body.vy = 60.0
             player.spawn = (x + body.width / 2, door.y + door.height + body.height + 4)
+
+    def hole_is_open(self, door):
+        """True if nothing covers a floor door: no plank or ground in the
+        two tile rows above it (Tunjo would fall straight back down)."""
+        return all(kind == EMPTY for _, _, kind in
+                   self.room.grid.tiles_in_rect(door.x, door.y - 2 * TILE,
+                                                door.width, 2 * TILE))
+
+    def drift_to_ledge(self, door, carried_vx, rise):
+        """Rising through an open hole: carry Tunjo sideways onto a ledge.
+
+        The ledge is on the side he was moving toward (else facing), or the
+        other side if that one has no ground. The speed covers half the hole
+        plus his width (and a margin) in the time of the rise and the fall
+        back to the floor: t = sqrt(2 rise / g) + sqrt(2 drop / (g fall_mult)).
+        """
+        player, body, grid = self.player, self.player.body, self.room.grid
+        t = player.tuning
+        floor_y = door.y - TILE                       # feet on the ground beside the hole
+        reach = door.width / 2 + body.width / 2 + LEDGE_MARGIN
+        side = (1 if carried_vx > 0 else -1) if carried_vx else player.facing
+        cx = door.x + door.width / 2
+        if grid.get(int((cx + side * reach) // TILE), int(floor_y // TILE)) == EMPTY:
+            side = -side                              # no ground there: the other side
+        drop = max(1.0, floor_y - (grid.pixel_size[1] - 1 - rise))
+        time = sqrt(2 * rise / t.gravity) + sqrt(2 * drop / (t.gravity * t.fall_mult))
+        body.vx = side * min(t.run_speed, reach / time)
+        player.facing = side
+        player.drift_timer = time + 0.1
+        player.spawn = (cx + side * reach, floor_y)
 
     def door_touched(self):
         """The door Tunjo is entering this step, or None."""

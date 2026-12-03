@@ -1225,6 +1225,22 @@ How it looks in motion needs the author's eyes on the Ally.
 
 ---
 
+## The way down to the condor: open holes and a down arrow
+
+**Why:** players didn't find the way down to the Stone Condor. Both holes on the route were covered by a one-way plank, and they didn't know Down + Jump drops through it. The author asked to remove the planks and point the way with an arrow.
+
+- **The planks are gone** (Tiled collision, row 40): the Frailejón Slopes hole to the Updraft Chasm (x 50–53) and the Fog Caves hole to the Condor Nest (x 64–67). The terrain is generated from the collision layer, so the planks vanished from the art without other changes. Walking over the hole now drops Tunjo in.
+- **A down arrow in the hint system** (`src/world/hints.py`): a new `arrow: "down"` property on `hint` objects. The arrow is a scanline-filled shaft and head with a Bresenham outline on a dark rim (it reads over bright grass and dark rock), 18×24 room px, built once per room, bobbing toward the hole. It replaces the rune for that hint.
+- **The hints** (the author's choice: the arrow goes once the condor is freed):
+  - slopes: `hint_drop`, a wider area (x 960–1536) so it appears earlier, "The path drops into the dark below." plus the map line, with the arrow, until `boss:stone_condor`; `hint_map` keeps "{map}  Open the map" there after the condor;
+  - caves: "A cold wind rises from below." with the arrow (the "Hold {down}, press {jump}" line is gone), until `boss:stone_condor`.
+- **Coming back up through an open hole:** arriving from below used to land Tunjo on the plank; without it he would fall straight back down. `PlayScene.arrive` now checks whether the hole is open (`hole_is_open`) and `drift_to_ledge` gives him a sideways speed onto the ledge he was moving toward (else facing; the other side if there is no ground), sized from the rise and fall time. The player keeps that speed while `drift_timer` runs and no direction is held; any input takes over. The spawn point moves to the ledge too.
+- **Kept:** the Controls screen tip "Down + Jump on a plank: drop through"; other planks remain (the chasm's).
+- **Verified headless** (scratch folder, dummy drivers): in both rooms, walking right from the ledge shows the arrow and the line (alpha 1) and drops Tunjo into the chasm / the nest; with the condor freed the slopes' arrow is hidden and the map line shows; rising from below in both rooms with no input, facing either way, carrying speed either way, and holding left or right, Tunjo always ends on the ground beside the hole (never back in it). Screenshots of both arrows.
+- **Not verified:** how the arrow reads and bobs on a real screen and on the Ally; the climb back up by hand with the controller; whether new players now find the drop (needs a playtester).
+
+---
+
 ## Not verified yet (needs a person, a real screen or the Ally)
 - The menus driven with the Ally's controller. They use the same actions confirmed on the Ally, but haven't been tried there.
 - The Fullscreen toggle in Options, on the Ally.

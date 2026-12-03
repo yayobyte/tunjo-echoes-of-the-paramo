@@ -11,7 +11,7 @@
  "tilewidth": 24,
  "tileheight": 24,
  "nextlayerid": 3,
- "nextobjectid": 20,
+ "nextobjectid": 21,
  "properties": [
   {
    "name": "title",
@@ -4107,10 +4107,10 @@
     1,
     1,
     1,
-    2,
-    2,
-    2,
-    2,
+    0,
+    0,
+    0,
+    0,
     1,
     1,
     1,
@@ -4922,7 +4922,45 @@
     },
     {
      "id": 16,
-     "name": "hint_drop_map",
+     "name": "hint_drop",
+     "type": "hint",
+     "x": 960,
+     "y": 720,
+     "width": 576,
+     "height": 240,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "The path drops into the dark below.\n{map}  Open the map"
+      },
+      {
+       "name": "arrow",
+       "type": "string",
+       "value": "down"
+      },
+      {
+       "name": "until",
+       "type": "string",
+       "value": "boss:stone_condor"
+      },
+      {
+       "name": "anchor_x",
+       "type": "float",
+       "value": 1248
+      },
+      {
+       "name": "anchor_y",
+       "type": "float",
+       "value": 960
+      }
+     ]
+    },
+    {
+     "id": 20,
+     "name": "hint_map",
      "type": "hint",
      "x": 1080,
      "y": 768,
@@ -4934,7 +4972,12 @@
       {
        "name": "text",
        "type": "string",
-       "value": "Hold {down}, press {jump} to drop.\n{map}  Open the map"
+       "value": "{map}  Open the map"
+      },
+      {
+       "name": "after",
+       "type": "string",
+       "value": "boss:stone_condor"
       },
       {
        "name": "anchor_x",
