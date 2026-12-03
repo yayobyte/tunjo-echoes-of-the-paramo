@@ -1472,6 +1472,18 @@ How it looks in motion needs the author's eyes on the Ally.
 
 ---
 
+## A full screen for the Condor Feather
+
+**Why (the author):** replace the small card shown when the double jump is gained with a full screen like the map's, with the same dashed-line drawing and the same explanation, and an accept button (Space), so the player understands how to use it.
+
+- **`src/ui/ability_screen.py`** (`AbilityScene`, new): an overlay built like the map screen (the paused game dimmed, the soft backdrop, the gold title "Condor Feather", the splash's ornament), then "New ability: Double jump", the painted feather on a gold glow, the double-jump drawing at 2.2× in a warmer colour, "Press {jump}, then press {jump} again in the air" (A or Space drawn as on the hints), "Reach higher ledges and cross wider gaps", and the button hint "A / Space: continue". Confirm (A, Space or Enter) returns to the game, but only after 0.5 s, so a press already under way can't skip it.
+- **The drawing** (`hints.make_double_jump_diagram(scale, color)`): now scalable for both uses; the lines thicken with the scale (each Bresenham pixel a k×k square), and no dash is drawn inside the "2" ring (it read like a clock hand).
+- **The trigger:** picking up the feather reports an `ability` event (`room_entities`); the play scene opens the screen instead of the card. The Golden Heart keeps its card.
+- **Verified headless:** walking onto the feather after the condor opens `AbilityScene` and grants the double jump; a confirm at 0.1 s is ignored, one after 0.5 s returns to the play scene; screenshots with the keyboard (Space) and with a controller (the green A).
+- **Not verified:** the screen with a real controller and on the Ally; the music during it (overlays keep the room's track).
+
+---
+
 ## Not verified yet (needs a person, a real screen or the Ally)
 - The menus driven with the Ally's controller. They use the same actions confirmed on the Ally, but haven't been tried there.
 - The Fullscreen toggle in Options, on the Ally.

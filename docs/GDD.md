@@ -447,7 +447,7 @@ HIGH SCORES                           RESULTS
 ```
 
 - **Messages** (`src/ui/cards.py`) come in three styles, all drawn with the game's algorithms:
-  - **item messages**, for items gained: floating text near the top, with no box: a drawn icon, a gold title and one line, e.g. *Condor Feather / Press Ⓐ again in mid-air*, over a soft dark band that fades out at every edge;
+  - **item messages**, for items gained: floating text near the top, with no box: a drawn icon, a gold title and one line, e.g. *Golden Heart / Maximum health +1*, over a soft dark band that fades out at every edge;
   - **toasts**, for routine notices like *Game saved*: quiet, in the bottom-right corner, on the same soft band;
   - **rewards**, for milestones (the condor freed, the Fog Seal broken, the temple gate): a gold glow, a large title, and an ornament that grows from the center.
 
@@ -463,6 +463,7 @@ HIGH SCORES                           RESULTS
   - once the condor is freed, the double jump: "Double jump: (Jump), then (Jump) again in the air" with a small drawing of the move (two dashed arcs, a dot for the first press, a ring marked 2 for the second), before the caves' spike fields (seen as soon as Tunjo comes up from the nest), at the foot of the caves' climb, and at the bottom and top of the slopes' shaft;
   - the map ("LB / Tab: Open the map") at the Altar of Mist, and at the slopes' hole (under the arrow's line before the condor, on its own after).
 - **The map screen** has no panel: the paused game, dimmed, behind a soft dark backdrop that fades out toward its edges, with the title and a gold ornament, like the reward moments.
+- **The new-ability screen:** picking up the Condor Feather pauses the game on a full screen in the map's style: "Condor Feather", "New ability: Double jump", the glowing feather, a large drawing of the move (the same dashed arcs as the in-world hints: a dot marked 1 where the jump starts, a ring marked 2 where Jump is pressed again in the air), "Press (Jump), then press (Jump) again in the air" with the button of the device in use, and "Reach higher ledges and cross wider gaps". A or Space continues (after half a second, so a press already under way can't skip it).
 - **The seal-breaking moment:** when the condor is freed, a reward card says the Fog Seal far away breaks. The first time Tunjo comes near the seal afterwards, it trembles, then bursts into fog, ash and gold, with a strong shake and a reward card. The map marks seals: grey while sealed, gold once broken.
 - **Splash:** a short course card before the title: the university and course names, "Final project · Unit 6" and the tools, on a gold-framed card over a night sky with stars, a páramo ridge and drifting fog. Its parts fade in one after another and the ornament grows from the center; everything is drawn by the game's own algorithms (`src/ui/splash.py`). Any button skips it.
 - **Options:** master, music and effects volume (0–10 bars, heard at once), fullscreen on/off, screen shake on/off. Saved when leaving.

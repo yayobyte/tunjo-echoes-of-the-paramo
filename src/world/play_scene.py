@@ -322,6 +322,9 @@ class PlayScene(Scene):
             if name == "message":
                 title, line, icon, *kind = data
                 self.hud.show(title, line, icon, *(kind or ["card"]), inp=self.app.input)
+            elif name == "ability":                # the Condor Feather: learn the move
+                from src.ui.ability_screen import AbilityScene
+                self.next_scene = AbilityScene(self.app, self)
             elif name == "rest":
                 self.rest(data)
             elif name == "spikes":

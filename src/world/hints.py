@@ -93,39 +93,53 @@ DIAGRAM_W, DIAGRAM_H = 150, 66   # design units of the double-jump drawing
 DIAGRAM_GAP = 6                   # design units between the drawing and the line
 
 
-def make_double_jump_diagram():
-    """The double jump, drawn (design units, rendered at UI_SCALE):
+def make_double_jump_diagram(scale=1.0, color=None):
+    """The double jump, drawn (design units, rendered at UI_SCALE x scale):
     two cubic Bezier arcs sampled into short segments, every other one drawn
     with Bresenham (dashed); a filled midpoint-circle dot where the jump
     starts (labelled 1), a midpoint-circle ring with four short rays where
-    Jump is pressed again in the air (labelled 2), and a short landing mark."""
-    s = pygame.Surface((DIAGRAM_W * S, DIAGRAM_H * S), pygame.SRCALPHA)
-    color = (*LINE_COLOR, 235)
+    Jump is pressed again in the air (labelled 2), and a short landing mark.
+    scale: 1 for the in-world hint, larger for the ability screen (the
+    lines thicken with it: each Bresenham pixel becomes a k x k square)."""
+    k = S * scale
+    color = (*(color or LINE_COLOR), 235)
+    s = pygame.Surface((round(DIAGRAM_W * k), round(DIAGRAM_H * k)), pygame.SRCALPHA)
+    thick = max(2, round(2 * scale))
 
     def pt(p):
-        return round(p[0] * S), round(p[1] * S)
+        return round(p[0] * k), round(p[1] * k)
+
+    def stroke(pixels, width=thick):
+        if width <= 2:
+            plot(s, pixels, color, width)
+            return
+        lo = width // 2
+        for x, y in pixels:
+            s.fill(color, (x - lo, y - lo, width, width))
+
+    ground = 60
+    start, second, land = (14, ground), (64, 30), (136, ground)
+    ring = pt(second)
 
     def dashed(p0, p1, p2, p3):
         pts = [pt(q) for q in sample(p0, p1, p2, p3, 36)]
         for i, (a, b) in enumerate(zip(pts, pts[1:])):
-            if (i // 2) % 2 == 0:                       # two segments on, two off
-                plot(s, bresenham(*a, *b), color, 2)
-
-    ground = 60
-    start, second, land = (14, ground), (64, 30), (136, ground)
+            near = (a[0] + b[0]) / 2 - ring[0], (a[1] + b[1]) / 2 - ring[1]
+            if (i // 2) % 2 == 0 and near[0] ** 2 + near[1] ** 2 > (7 * k) ** 2:
+                stroke(bresenham(*a, *b))               # two on, two off; none inside the ring
     dashed(start, (22, 22), (48, 18), second)                       # the first jump
     dashed(second, (78, 4), (112, 0), land)                         # the second, higher
-    fill_disc_spans(s, disc_spans(*pt(start), 3 * S), color)        # press 1: on the ground
+    fill_disc_spans(s, disc_spans(*pt(start), round(3 * k)), color)  # press 1: on the ground
     cx, cy = pt(second)
-    for r in (5 * S, 5 * S - 1):                                     # press 2: in the air
+    for r in range(round(5 * k) - max(1, thick // 2), round(5 * k) + 1):   # press 2: in the air
         plot(s, circle_points(cx, cy, r), color)
     for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):               # a little burst
-        plot(s, bresenham(cx + dx * 8 * S, cy + dy * 8 * S, cx + dx * 11 * S, cy + dy * 11 * S),
-             color, 2)
-    plot(s, bresenham(*pt((land[0] - 8, ground + 2)), *pt((land[0] + 8, ground + 2))), color, 2)
+        stroke(bresenham(cx + round(dx * 8 * k), cy + round(dy * 8 * k),
+                         cx + round(dx * 11 * k), cy + round(dy * 11 * k)))
+    stroke(bresenham(*pt((land[0] - 8, ground + 2)), *pt((land[0] + 8, ground + 2))))
     for label, (x, y) in (("1", (start[0] - 9, ground - 16)), ("2", (second[0] + 12, second[1] - 16))):
-        digit = text(label, 16, LINE_COLOR, family="hint")
-        s.blit(digit, (round(x * S), round(y * S)))
+        digit = text(label, round(16 * scale), color[:3], family="hint")
+        s.blit(digit, (round(x * k), round(y * k)))
     return s.convert_alpha()
 
 

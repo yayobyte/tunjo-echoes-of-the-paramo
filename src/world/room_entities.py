@@ -43,11 +43,10 @@ from src.ui.glyphs import rich_text
 from src.ui.widgets import blit_center
 from src.world.terrain import make_rock_texture
 
-# Message cards for the items: (title, line, icon). {jump} becomes the
-# key or button for Jump on the device in use (src/world/hints.with_buttons).
+# Message cards for the items: (title, line, icon). The Condor Feather has
+# no card: it opens the new-ability screen (src/ui/ability_screen.py).
 MESSAGES = {
     "golden_heart": ("Golden Heart", "Maximum health +1", "heart"),
-    "double_jump": ("Condor Feather", "Press {jump} again in mid-air", "feather"),
 }
 SAFE_MARGIN = TILE        # no spikes this close = safe ground to return to
 CRUMBLE_RANGE = (260, 170)  # px from a freed seal at which it starts to give way (on screen)
@@ -358,7 +357,10 @@ class RoomEntities:
                 self.cues.append("pickup")
                 for _ in range(14):
                     self.particles.spawn("glint", item.x, item.y - 28)
-                self.events.append(("message", MESSAGES.get(item.kind, (item.kind, "", None))))
+                if item.kind == "double_jump":           # a full screen that teaches it
+                    self.events.append(("ability", item.kind))
+                else:
+                    self.events.append(("message", MESSAGES.get(item.kind, (item.kind, "", None))))
         self.pickups = [p for p in self.pickups if not p.taken]
         if self.gate and not progress.finished and overlaps(body, self.gate.rect()):
             progress.finished = True
