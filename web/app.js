@@ -264,9 +264,9 @@
       "win.a.title": "Descargar y jugar (sin instalar Python)",
       "win.b.badge": "Opción B · Auto-actualizable",
       "win.b.title": "Comando en PowerShell (desde código fuente)",
-      "steam.a.badge": "Pasos 1 y 2 · Lanzador",
-      "steam.b.badge": "Pasos 3 y 4 · Primer inicio y mando",
-      "steam.b.title": "Instalación automática, arte y control",
+      "steam.a.badge": "Opción A · Terminal",
+      "steam.b.badge": "Opción B · Steam (Opcional)",
+      "steam.b.title": "Añadir como juego que no es de Steam",
       "mac.a.badge": "Desde código fuente · Desarrollo",
       "mac.a.desc": "Funciona en Mac con Apple Silicon e Intel. Compatible con controles Xbox y PlayStation por Bluetooth/USB o teclado.",
       "mac.b.badge": "Aplicación empaquetada",
@@ -274,6 +274,7 @@
       "btn.copy": "Copiar",
       "controls.title": "Controles",
       "controls.kb": "Teclado",
+      "controls.pad": "Xbox / Control",
       "ctrl.move": "Moverse",
       "ctrl.or": "o",
       "ctrl.stick": "Stick izquierdo / Cruceta",
@@ -305,18 +306,16 @@
         '<li>Pulsa <span class="keycap sm">Win</span>, escribe <code>PowerShell</code> y pulsa <span class="keycap sm">Enter</span> (no requiere administrador).</li>' +
         "<li>Pega y ejecuta:</li>",
       "win.b.note": "Registro de inicio: <code>%LOCALAPPDATA%\\Tunjo\\launch.log</code>. Opcional: añade el acceso directo a Steam como juego que no es de Steam.",
-      "steam.a.title": "Añadir <code>tunjo.sh</code> como juego que no es de Steam",
-      "steam.a.desc": "Requiere <code>git</code> y <code>python3</code> (3.12+), ya incluidos en Bazzite y SteamOS. <code>tunjo.sh</code> debe estar solo en su propia carpeta vacía.",
-      "steam.a.steps1": "<li>En Modo Escritorio, abre una terminal (Konsole) y descarga el lanzador:</li>",
-      "steam.a.steps2":
-        "<li>En Steam: <strong>Juegos &rarr; Añadir un producto que no es de Steam a mi biblioteca… &rarr; Buscar…</strong></li>" +
-        "<li>Cambia el filtro a <strong>Todos los archivos</strong>, elige <code>~/Games/Tunjo/tunjo.sh</code> y haz clic en <strong>Añadir programas seleccionados</strong>.</li>" +
-        "<li>Clic derecho en la entrada &rarr; <strong>Propiedades</strong>: cámbiale el nombre a <strong>Tunjo: Echoes of the Páramo</strong>.</li>",
+      "steam.a.title": "Descargar y ejecutar <code>tunjo.sh</code>",
+      "steam.a.desc": "Requiere <code>git</code> y <code>python3</code> (3.12+). <code>tunjo.sh</code> debe estar solo en su propia carpeta vacía.",
+      "steam.a.steps1": "<li>Abre una terminal, descarga el lanzador y ejecútalo:</li>",
+      "steam.a.note": "La primera ejecución clona el repositorio, crea <code>.venv</code>, instala <code>pygame-ce</code> e inicia el juego. Cada inicio busca actualizaciones en GitHub. Log: <code>~/.local/state/tunjo/launch.log</code>.",
       "steam.b.steps":
-        "<li><strong>Configurar el control:</strong> Abre Configuración del mando en Steam &rarr; <strong>Explorar configuraciones &rarr; Plantillas &rarr; Mando (Gamepad)</strong> &rarr; Aplicar. (Sin esta plantilla el juego solo verá teclas).</li>" +
-        "<li><strong>Primer inicio:</strong> Pulsa <strong>Jugar</strong>. Clona el repositorio, crea <code>.venv</code>, instala <code>pygame-ce</code> y copia el arte de Steam GridDB automáticamente. (La pantalla queda en negro en la primera instalación; luego mostrará <em>&ldquo;Updating…&rdquo;</em>).</li>" +
-        "<li><strong>Reinicia Steam</strong> (o cambia entre Modo Juego y Escritorio) para ver la carátula, el banner y el logo. Pon el ícono desde <code>~/Games/Tunjo/art_src/steamgriddb/icon_256x256.png</code>.</li>",
-      "steam.b.note": "Opciones de lanzamiento: <code>TUNJO_NO_UPDATE=1 %command%</code> omite actualizaciones · <code>%command% --windowed</code> inicia en ventana · Log: <code>~/.local/state/tunjo/launch.log</code>.",
+        "<li>Después de descargar <code>tunjo.sh</code>, abre Steam: <strong>Juegos &rarr; Añadir un producto que no es de Steam a mi biblioteca… &rarr; Buscar…</strong></li>" +
+        "<li>Cambia el filtro a <strong>Todos los archivos</strong>, elige <code>~/Games/Tunjo/tunjo.sh</code> y cámbiale el nombre a <strong>Tunjo: Echoes of the Páramo</strong>.</li>" +
+        "<li><strong>Configurar el control:</strong> En Configuración del mando en Steam, elige <strong>Explorar configuraciones &rarr; Plantillas &rarr; Mando (Gamepad)</strong> &rarr; Aplicar.</li>" +
+        "<li>Pulsa <strong>Jugar</strong> y luego <strong>reinicia Steam</strong> tras el primer inicio para ver el arte en la biblioteca. Pon el ícono desde <code>~/Games/Tunjo/art_src/steamgriddb/icon_256x256.png</code>.</li>",
+      "steam.b.note": "Opciones de lanzamiento: <code>TUNJO_NO_UPDATE=1 %command%</code> omite actualizaciones · <code>%command% --windowed</code> inicia en ventana.",
       "mac.a.title": "Ejecutar con Python 3.12+ y <code>pygame-ce</code>",
       "mac.a.note": "Omite <code>--windowed</code> para pantalla completa. Las partidas se guardan en <code>~/Library/Application Support/Tunjo/</code>.",
       "mac.b.title": "Compilar <code>dist/Tunjo.app</code>",

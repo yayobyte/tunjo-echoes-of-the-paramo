@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Tunjo: Echoes of the Páramo — Install &amp; Art</title>
-  <meta name="description" content="A 2D Metroidvania vertical slice set in the high Andean páramo. Installation guide for Windows, Steam / ROG Ally X, and macOS, controls, and artwork." />
+  <meta name="description" content="A 2D Metroidvania vertical slice set in the high Andean páramo. Installation guide for Windows, Linux, and macOS, controls, and artwork." />
   <link rel="icon" type="image/png" href="assets/art/icon_512x512.png" />
   <link rel="stylesheet" href="styles.css" />
 </head>
@@ -129,7 +129,7 @@
           </button>
           <button type="button" class="platform-tab" role="tab" aria-selected="false" aria-controls="panel-steam" id="tab-steam" data-tab="steam">
             <span class="diamond" aria-hidden="true"></span>
-            <span>Steam / ROG Ally X / Linux</span>
+            <span>Linux</span>
           </button>
           <button type="button" class="platform-tab" role="tab" aria-selected="false" aria-controls="panel-macos" id="tab-macos" data-tab="macos">
             <span class="diamond" aria-hidden="true"></span>
@@ -177,49 +177,48 @@
           </div>
         </div>
 
-        <!-- STEAM / ROG ALLY X / LINUX -->
+        <!-- LINUX -->
         <div class="tab-panel" id="panel-steam" role="tabpanel" aria-labelledby="tab-steam" hidden>
           <div class="install-columns">
             <div class="install-card">
-              <div class="card-badge" data-i18n="steam.a.badge">Steps 1 &amp; 2 · Launcher Setup</div>
-              <h3 data-i18n-html="steam.a.title">Add <code>tunjo.sh</code> as a Non-Steam Game</h3>
+              <div class="card-badge" data-i18n="steam.a.badge">Option A · Terminal</div>
+              <h3 data-i18n-html="steam.a.title">Download &amp; Run <code>tunjo.sh</code></h3>
               <p class="prose-sm" data-i18n-html="steam.a.desc">
-                Requires <code>git</code> and <code>python3</code> (3.12+), both pre-installed on Bazzite and SteamOS. <code>tunjo.sh</code> must sit alone in its own empty folder.
+                Requires <code>git</code> and <code>python3</code> (3.12+). <code>tunjo.sh</code> must sit alone in its own empty folder.
               </p>
               <ol class="step-list" data-i18n-html="steam.a.steps1">
-                <li>In Desktop Mode, open a terminal (Konsole) and download the launcher:</li>
+                <li>Open a terminal, download the launcher, and run it:</li>
               </ol>
               <div class="code-block">
                 <pre><code>mkdir -p ~/Games/Tunjo
 curl -fsSL https://raw.githubusercontent.com/yayobyte/tunjo-echoes-of-the-paramo/main/tunjo.sh -o ~/Games/Tunjo/tunjo.sh
-chmod +x ~/Games/Tunjo/tunjo.sh</code></pre>
+chmod +x ~/Games/Tunjo/tunjo.sh
+~/Games/Tunjo/tunjo.sh</code></pre>
                 <button type="button" class="copy-btn" data-copy="mkdir -p ~/Games/Tunjo
 curl -fsSL https://raw.githubusercontent.com/yayobyte/tunjo-echoes-of-the-paramo/main/tunjo.sh -o ~/Games/Tunjo/tunjo.sh
-chmod +x ~/Games/Tunjo/tunjo.sh" data-i18n="btn.copy">Copy</button>
+chmod +x ~/Games/Tunjo/tunjo.sh
+~/Games/Tunjo/tunjo.sh" data-i18n="btn.copy">Copy</button>
               </div>
-              <ol class="step-list" start="2" data-i18n-html="steam.a.steps2">
-                <li>In Steam: <strong>Games &rarr; Add a Non-Steam Game to My Library… &rarr; Browse…</strong></li>
-                <li>Set file filter to <strong>All Files</strong>, select <code>~/Games/Tunjo/tunjo.sh</code>, and click <strong>Add Selected Programs</strong>.</li>
-                <li>Right-click the entry &rarr; <strong>Properties</strong>: rename to <strong>Tunjo: Echoes of the Páramo</strong>.</li>
-              </ol>
+              <p class="note" data-i18n-html="steam.a.note">
+                The first run clones the repository, creates <code>.venv</code>, installs <code>pygame-ce</code>, and starts the game. Every launch checks GitHub for updates. Log: <code>~/.local/state/tunjo/launch.log</code>.
+              </p>
             </div>
 
             <div class="install-card">
-              <div class="card-badge" data-i18n="steam.b.badge">Steps 3 &amp; 4 · First Launch &amp; Gamepad</div>
-              <h3 data-i18n="steam.b.title">Auto-Install, Library Art &amp; Controller</h3>
+              <div class="card-badge" data-i18n="steam.b.badge">Option B · Steam (Optional)</div>
+              <h3 data-i18n="steam.b.title">Add as a Non-Steam Game</h3>
               <ol class="step-list" data-i18n-html="steam.b.steps">
+                <li>After downloading <code>tunjo.sh</code>, open Steam: <strong>Games &rarr; Add a Non-Steam Game to My Library… &rarr; Browse…</strong></li>
+                <li>Set the file filter to <strong>All Files</strong>, select <code>~/Games/Tunjo/tunjo.sh</code>, and rename it to <strong>Tunjo: Echoes of the Páramo</strong>.</li>
                 <li>
-                  <strong>Set Controller Layout:</strong> Open Steam Controller Settings &rarr; <strong>Browse Configs &rarr; Templates &rarr; Gamepad</strong> &rarr; Apply. (Without Gamepad layout, the game sees keyboard keys instead of the controller.)
+                  <strong>Set Controller Layout:</strong> In Steam Controller Settings, choose <strong>Browse Configs &rarr; Templates &rarr; Gamepad</strong> &rarr; Apply.
                 </li>
                 <li>
-                  <strong>First Launch:</strong> Press <strong>Play</strong>. It clones the repo, creates <code>.venv</code>, installs <code>pygame-ce</code>, and copies Steam GridDB artwork automatically. (The screen stays black during the first-time install; later launches show <em>&ldquo;Updating…&rdquo;</em>.)
-                </li>
-                <li>
-                  <strong>Restart Steam</strong> (or switch Game/Desktop Mode) to see the capsule, wide capsule, hero banner, and logo. Set the icon from <code>~/Games/Tunjo/art_src/steamgriddb/icon_256x256.png</code>.
+                  Press <strong>Play</strong>, then <strong>restart Steam</strong> after the first launch to see the library art. Set the icon from <code>~/Games/Tunjo/art_src/steamgriddb/icon_256x256.png</code>.
                 </li>
               </ol>
               <p class="note" data-i18n-html="steam.b.note">
-                Launch options: <code>TUNJO_NO_UPDATE=1 %command%</code> skips updates · <code>%command% --windowed</code> starts windowed · Log: <code>~/.local/state/tunjo/launch.log</code>.
+                Launch options: <code>TUNJO_NO_UPDATE=1 %command%</code> skips updates · <code>%command% --windowed</code> starts windowed.
               </p>
             </div>
           </div>
@@ -285,7 +284,7 @@ open dist/Tunjo.app" data-i18n="btn.copy">Copy</button>
             </button>
             <button type="button" class="device-btn" data-device="controller">
               <span class="xbox-a sm" aria-hidden="true">A</span>
-              <span>Xbox / ROG Ally X</span>
+              <span data-i18n="controls.pad">Xbox / Gamepad</span>
             </button>
           </div>
         </div>
